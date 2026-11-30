@@ -1,0 +1,185 @@
+# StatusBar
+
+The bottom bar: document facts on the left, zoom on the right.
+
+Category: Editor chrome · Package: `@kition/tessera` (`@kition/tessera/ui`) · [Live examples](https://tessera.kition.ai/docs/status-bar/)
+
+```ts
+import { StatusBar, StatusSpacer, ZoomControl } from '@kition/tessera/ui'
+```
+
+## Example: Zoom
+
+```tsx
+import { useState } from 'react'
+import { StatusBar, StatusSpacer, ZoomControl } from '@kition/tessera/ui'
+
+export default function Demo() {
+  const [zoom, setZoom] = useState(1)
+  return (
+    <div className="demo-frame">
+      <StatusBar>
+        <span>Slide 3 of 12</span>
+        <StatusSpacer />
+        <ZoomControl zoom={zoom} onZoom={setZoom} onFit={() => setZoom(1)} labels={{ out: 'Zoom out', in: 'Zoom in', fit: 'Fit' }} />
+      </StatusBar>
+    </div>
+  )
+}
+```
+
+## Example: Zoom in steps of 10%, a menu on the percentage
+
+`step="tens"` goes to the next multiple of 10%; without `onFit` there is no Fit; `renderValue` draws the percentage (here a menu of presets); `testId` names each part. Zoom out and zoom in draw Tessera’s Minus and Plus icons (`icons` gives others).
+
+```tsx
+import { useState } from 'react'
+import { Button, MenuButton, MenuItem, StatusBar, StatusSpacer, ZoomControl } from '@kition/tessera/ui'
+
+export default function Demo() {
+  const [zoom, setZoom] = useState(1.29)
+  return (
+    <div className="demo-frame">
+      <StatusBar>
+        <span>Sheet1</span>
+        <StatusSpacer />
+        <ZoomControl
+          zoom={zoom}
+          onZoom={setZoom}
+          step="tens"
+          labels={{ out: 'Zoom out', in: 'Zoom in', slider: 'Zoom' }}
+          testId="sheet-zoom"
+          renderValue={(text) => (
+            <MenuButton
+              align="end"
+              placement="auto"
+              trigger={({ open, toggle }) => (
+                <Button variant="ghost" size="2xs" aria-haspopup="menu" aria-expanded={open} onClick={toggle} data-testid="kit-zoom">
+                  {text}
+                </Button>
+              )}
+            >
+              {[50, 100, 150, 200].map((percent) => (
+                <MenuItem key={percent} label={`${percent}%`} checked={Math.round(zoom * 100) === percent} onSelect={() => setZoom(percent / 100)} />
+              ))}
+            </MenuButton>
+          )}
+        />
+      </StatusBar>
+    </div>
+  )
+}
+```
+
+## Example: An office status bar’s zoom row
+
+`parts` says which parts show and in which order, with the kit’s own between them: here 1:1, Fit Page (`fitIcon` draws it as an icon), Fit Width, a percent field with its menu (`renderValue`), −, the slider (`sliderWidth`) and +.
+
+```tsx
+import { useState } from 'react'
+import { IconButton, MenuButton, MenuItem, MenuSeparator, StatusBar, StatusSpacer, TextInput, ZoomControl } from '@kition/tessera/ui'
+import { ChevronDownIcon, ExpandIcon, MaximizeIcon, ScanIcon } from '@kition/tessera/icons/react'
+
+const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 4]
+
+export default function Demo() {
+  const [zoom, setZoom] = useState(1)
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    <StatusBar>
+      <span>Page 1 of 12</span>
+      <StatusSpacer />
+      <ZoomControl
+        zoom={zoom}
+        onZoom={(next) => setZoom(Math.min(8, Math.max(0.1, next)))}
+        onFit={() => setZoom(0.8)}
+        fitIcon={MaximizeIcon}
+        min={0.1}
+        max={8}
+        labels={{ out: 'Zoom out', in: 'Zoom in', fit: 'Fit page', slider: 'Zoom' }}
+        sliderWidth={120}
+        parts={[
+          <IconButton key="actual" icon={ScanIcon} label="Actual size" size="2xs" onClick={() => setZoom(1)} />,
+          'fit',
+          <IconButton key="width" icon={ExpandIcon} label="Fit width" size="2xs" onClick={() => setZoom(1.3)} />,
+          'value',
+          'out',
+          'slider',
+          'in',
+        ]}
+        renderValue={(text) => (
+          <span className="demo-row" style={{ gap: 0 }}>
+            <TextInput
+              aria-label="Zoom"
+              size="2xs"
+              width={56}
+              value={typed ?? text}
+              onChange={(event) => setTyped(event.target.value)}
+              onBlur={() => setTyped(null)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return
+                const percent = Number.parseFloat(typed ?? '')
+                if (Number.isFinite(percent)) setZoom(percent / 100)
+                setTyped(null)
+              }}
+            />
+            <MenuButton portal label="Zoom" trigger={({ toggle }) => <IconButton icon={ChevronDownIcon} label="Zoom presets" size="2xs" onClick={toggle} />}>
+              <MenuItem label="Fit page" onSelect={() => setZoom(0.8)} />
+              <MenuItem label="Actual size" onSelect={() => setZoom(1)} />
+              <MenuSeparator />
+              {STEPS.map((step) => (
+                <MenuItem key={step} label={`${step * 100}%`} checked={zoom === step} onSelect={() => setZoom(step)} />
+              ))}
+            </MenuButton>
+          </span>
+        )}
+        testId="zoom"
+      />
+    </StatusBar>
+  )
+}
+```
+
+## StatusBar props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` (required) | `ReactNode` |  |  |
+| `onClick` | `(event: ReactMouseEvent<HTMLElement>) => void` |  |  |
+
+## StatusSpacer props
+
+## ZoomControl props
+
+Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `max` between them
+(logarithmic, so 100% sits where people expect it), the percentage, and Fit.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `zoom` (required) | `number` |  | The zoom now: 1 is 100%. |
+| `onZoom` (required) | `(zoom: number) => void` |  |  |
+| `onFit` | `() => void` |  | Fits the document in the view. Without it there is no Fit button (a sheet has no page to fit). |
+| `min` | `number` | `0.1` |  |
+| `max` | `number` | `4` |  |
+| `labels` (required) | `{ out: string; in: string; fit?: string; slider?: string }` |  | `out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button; `slider` the slider (by default `fit`'s text). |
+| `step` | `ZoomStep` | `'ratio'` | How zoom out and zoom in step; `ratio` (×1.25) by default. |
+| `icons` | `{ out: IconComponent; in: IconComponent }` |  | The icons of the zoom out and zoom in buttons; Tessera's `MinusIcon` and `PlusIcon` by default. |
+| `renderValue` | `(text: string, zoom: number) => ReactNode` |  | Draws the percentage: given its text (`125%`), return what shows in its place, such as a `MenuButton` whose trigger is a ghost `Button` with the text, or a field to type a zoom into. By default it is text (`kui-zoom-value`, test id `kit-zoom`). |
+| `onSlideEnd` | `() => void` |  | Called when the slider is let go (a pointer up, a key up): to give the keyboard back to the canvas. |
+| `testId` | `string` |  | The test id of the row; its parts are `${testId}-out`, `-slider`, `-in` and `-fit`. |
+| `parts` | `readonly (ZoomPart \| ReactElement)[]` | `ZOOM_PARTS` | Which parts show, in which order, with the kit's own between them (an office status bar's: layout switches, 1:1, Fit Page, Fit Width, the percent field and its menu, −, the slider, +, Full Screen). A name is a part of its own (`fit` only with `onFit`); anything else is drawn as it is. `['out', 'slider', 'in', 'value', 'fit']` by default. |
+| `sliderWidth` | `number \| string` |  | The slider's width (px or any CSS width). |
+| `fitIcon` | `IconComponent` |  | Fit as an icon button (named by `labels.fit`) rather than a text button. |
+| `shortcuts` | `{ out?: string; in?: string; fit?: string }` |  | The keys of zoom out, zoom in and Fit, shown in their tooltips after the name (`Zoom Out (Ctrl+-)`); the accessible names stay `labels`. The kit gives them in its platform's form. |
+| `iconSize` | `number` | `16` | The buttons' icon size, px; 16 by default (a 14 px status bar row takes 14 or 12). |
+| `className` | `string` |  | Class names on the row (`div.kui-zoom`). |
+
+## See also
+
+- [Scrollbar](scrollbar.md): A persistent scrollbar for a virtual document viewport, with a proportional thumb, dragging, track clicks and keyboard navigation.
+- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+- [OverflowStrip](overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
+- [ReferencePointPicker](reference-point-picker.md): Nine points of a box (corners, the middles of its sides, its centre) to place and transform from, one chosen.
+- [TableSizePicker](table-size-picker.md): Pick a table size by hovering a grid.
+- [Gallery](gallery.md): A grid of cells to pick one from, each a character, an icon or a preview: a symbol table, a shape gallery, table styles or layout thumbnails.
+- [Panel parts](panel-parts.md): Pieces of list panels: visibility eyes, in-place rename, footers, thumbnails.

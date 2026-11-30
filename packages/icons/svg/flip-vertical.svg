@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Flip: two triangles mirrored across an axis, top to bottom</title>
+  <path d="M3 12h2"/>
+  <path d="M8 12h2"/>
+  <path d="M13 12h2"/>
+  <path d="M18 12h2"/>
+  <path d="M6.5 9 17.5 3v6z"/>
+  <path d="M6.5 15l11 6v-6z"/>
+</svg>

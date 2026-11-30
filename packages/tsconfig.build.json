@@ -1,0 +1,16 @@
+{
+  "//": "Declarations for the published package (pnpm build:packages): one program over the three parts, written to dist/types/<part>/src/*.d.ts (the published exports name them).",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": ".",
+    "outDir": "dist/types",
+    "types": ["node"],
+    "paths": {}
+  },
+  "include": ["tokens/src", "icons/src", "ui/src", "ui/locales"],
+  "exclude": ["**/*.test.ts", "**/*.test.tsx", "ui/src/test", "ui/src/testElements.tsx"]
+}

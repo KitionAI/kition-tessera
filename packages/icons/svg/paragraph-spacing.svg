@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Paragraph spacing: two paragraphs and the space between them (text)</title>
+  <path d="M11.5 3.5h9.5"/>
+  <path d="M11.5 7h6"/>
+  <path d="M11.5 17h9.5"/>
+  <path d="M11.5 20.5h6"/>
+  <path d="M5.5 6v12"/>
+  <path d="M3 8.5l2.5 -2.5l2.5 2.5"/>
+  <path d="M3 15.5l2.5 2.5l2.5 -2.5"/>
+</svg>

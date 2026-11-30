@@ -1,0 +1,117 @@
+{
+  "name": "@kition/tessera",
+  "version": "0.1.0",
+  "description": "Kition Tessera, the design system for professional editors, in one package: design tokens and skins (@kition/tessera/tokens), Tessera Icons (@kition/tessera/icons), and React components styled only through theme tokens (@kition/tessera/ui).",
+  "license": "Apache-2.0",
+  "homepage": "https://tessera.kition.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KitionAI/kition-tessera.git",
+    "directory": "packages"
+  },
+  "bugs": "https://github.com/KitionAI/kition-tessera/issues",
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "css-variables",
+    "theme",
+    "skin",
+    "icons",
+    "svg",
+    "canvas",
+    "react",
+    "components",
+    "ribbon",
+    "color-picker",
+    "timeline",
+    "editor",
+    "kition",
+    "tessera"
+  ],
+  "type": "module",
+  "//": "No root export: import a subpath. In this repository (and a checkout linked into a kit) `exports` are the TypeScript source of the three parts, tokens/, icons/ and ui/; `pnpm pack` applies publishConfig.exports, so npm consumers load compiled JavaScript and declarations from dist/ (built by scripts/build-packages.mjs). React is an optional peer: /ui and /icons/react need it, /tokens, /icons, /icons/registry and /ui/workspaceTree do not. ./ui/workspaceTree is the frame tree alone, without React, for plain-Node tests.",
+  "exports": {
+    "./tokens": "./tokens/src/index.ts",
+    "./tokens/tokens.css": "./tokens/src/generated/tokens.css",
+    "./tokens/tokens/*": "./tokens/tokens/*",
+    "./icons": "./icons/src/index.ts",
+    "./icons/react": "./icons/src/react.ts",
+    "./icons/registry": "./icons/src/registry.ts",
+    "./icons/kit/*": "./icons/kit/*",
+    "./ui": "./ui/src/index.ts",
+    "./ui/styles.css": "./ui/src/styles.css",
+    "./ui/workspaceTree": "./ui/src/workspaceTree.ts",
+    "./ui/locales/*": "./ui/locales/*"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "build": "node ../scripts/build-packages.mjs",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "cmdk": "1.1.1",
+    "radix-ui": "1.4.3"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "lucide": "1.55.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./tokens": {
+        "types": "./dist/types/tokens/src/index.d.ts",
+        "default": "./dist/tokens/index.js"
+      },
+      "./tokens/tokens.css": "./dist/tokens/tokens.css",
+      "./tokens/tokens/*": "./dist/tokens/tokens/*",
+      "./icons": {
+        "types": "./dist/types/icons/src/index.d.ts",
+        "default": "./dist/icons/index.js"
+      },
+      "./icons/react": {
+        "types": "./dist/types/icons/src/react.d.ts",
+        "default": "./dist/icons/react.js"
+      },
+      "./icons/registry": {
+        "types": "./dist/types/icons/src/registry.d.ts",
+        "default": "./dist/icons/registry.js"
+      },
+      "./icons/kit/*": "./dist/icons/kit/*",
+      "./ui": {
+        "types": "./dist/types/ui/src/index.d.ts",
+        "default": "./dist/ui/index.js"
+      },
+      "./ui/styles.css": "./dist/ui/styles.css",
+      "./ui/workspaceTree": {
+        "types": "./dist/types/ui/src/workspaceTree.d.ts",
+        "default": "./dist/ui/workspaceTree.js"
+      },
+      "./ui/locales/*": "./dist/ui/locales/*"
+    }
+  }
+}

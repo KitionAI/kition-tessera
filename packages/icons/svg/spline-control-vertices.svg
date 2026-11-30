@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>Spline by control vertices: the curve inside its control frame (cad)</title>
+  <path d="M4 19C7 5 17 5 20 19"/>
+  <path d="M4 19 7 5h10l3 14"/>
+  <path d="M3 18h2v2h-2z" fill="currentColor"/>
+  <path d="M6 4h2v2h-2z" fill="currentColor"/>
+  <path d="M16 4h2v2h-2z" fill="currentColor"/>
+  <path d="M19 18h2v2h-2z" fill="currentColor"/>
+</svg>
