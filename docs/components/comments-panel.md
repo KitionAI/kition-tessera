@@ -67,7 +67,7 @@ export default function Demo() {
 
 ## Example: Who may edit and delete, and the kit’s own actions
 
-`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. CommentThread takes the same props.
+`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. `onActivate` runs on a double-click on a thread row (with the comment, on one of its comments) and on Enter while the row has the keyboard (it then takes Tab); without it a double-click does nothing. CommentThread takes the same props.
 
 ```tsx
 import { useState } from 'react'
@@ -157,6 +157,7 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
+| `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. |
 | `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
 | `testId` | `string` | `'comments-panel'` |  |
 

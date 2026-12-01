@@ -81,6 +81,7 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  | Whether the person may delete a comment; by default their own comments only. |
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  | The kit's own actions for the thread, in its action row after Resolve (icon buttons). |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  | The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button. |
+| `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click on the thread (with `comment`, on one of its comments), or Enter on the thread while it has the keyboard (it then takes Tab): the kit's own action, such as editing the annotation. Without it a double-click does nothing. |
 | `labels` | `Partial<CommentLabels>` |  |  |
 | `testId` | `string` | `'comment-thread'` |  |
 

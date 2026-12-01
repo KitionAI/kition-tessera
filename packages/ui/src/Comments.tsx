@@ -316,12 +316,18 @@ export type CommentThreadProps = {
   threadActions?: (thread: CommentThreadData) => ReactNode
   /** The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button. */
   threadMenu?: (thread: CommentThreadData) => ReactNode
+  /**
+   * A double-click on the thread (with `comment`, on one of its comments), or Enter on the thread
+   * while it has the keyboard (it then takes Tab): the kit's own action, such as editing the
+   * annotation. Without it a double-click does nothing.
+   */
+  onActivate?: (thread: CommentThreadData, comment?: CommentData) => void
   labels?: Partial<CommentLabels>
   testId?: string
 }
 
 /** A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen. */
-export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadMenu, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
+export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
   const labels = useCommentLabels(given)
   const [editing, setEditing] = useState<string | null>(null)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
@@ -330,7 +336,22 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
   const social = people !== undefined && people.length > 0
   const shown = compact ? thread.comments.slice(0, 1) : thread.comments
   const replies = thread.comments.length - 1
+  /** A double-click in a field selects a word; anywhere else in the thread it activates. */
+  const inField = (target: EventTarget) => target instanceof Element && target.closest('textarea, input, button, [role="menu"]') !== null
+  const onDoubleClick = onActivate
+    ? (event: ReactMouseEvent<HTMLElement>) => {
+        if (inField(event.target)) return
+        const element = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-comment]') : null
+        const comment = element ? thread.comments.find((each) => each.id === element.dataset.comment) : undefined
+        onActivate(thread, comment)
+      }
+    : undefined
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (onActivate && event.key === 'Enter' && event.target === event.currentTarget && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      onActivate(thread)
+      return
+    }
     if (event.key === 'Escape' && onClose && !event.defaultPrevented) {
       event.preventDefault()
       onClose()
@@ -350,6 +371,8 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
       data-testid={testId}
       onClick={onSelect ? () => onSelect() : undefined}
       onKeyDown={onKeyDown}
+      onDoubleClick={onDoubleClick}
+      tabIndex={onActivate ? 0 : undefined}
       onContextMenu={
         hasMenu
           ? (event) => {
@@ -535,13 +558,15 @@ export type CommentsPanelProps = {
   canDelete?: (comment: CommentData, thread: CommentThreadData) => boolean
   threadActions?: (thread: CommentThreadData) => ReactNode
   threadMenu?: (thread: CommentThreadData) => ReactNode
+  /** A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. */
+  onActivate?: (thread: CommentThreadData, comment?: CommentData) => void
   /** Its width, px or any CSS width; 320 by default. */
   width?: number | string
   testId?: string
 }
 
 /** The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state. */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
   const [ownFilter, setOwnFilter] = useState<CommentFilter>(defaultFilter)
   const filter = heldFilter ?? ownFilter
@@ -651,6 +676,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
               people={people}
               renderReactions={renderReactions ? (comment) => renderReactions(thread, comment) : undefined}
               renderMentions={renderMentions}
+              onActivate={onActivate}
               canEdit={canEdit}
               canDelete={canDelete}
               threadActions={threadActions}

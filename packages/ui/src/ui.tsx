@@ -2303,6 +2303,8 @@ export function parseZoomPercent(text: string): number | null {
 /** The percentage of a `ZoomControl` with `menu`: a field to type a zoom into, and an arrow opening the zoom menu. */
 function ZoomPercent({ zoom, text, min, max, onZoom, onFit, onFitWidth, onActualSize, returnFocus, presets, labels, base, valueTestId, menuTestId }: { zoom: number; text: string; min: number; max: number; onZoom: (zoom: number) => void; onFit?: () => void; onFitWidth?: () => void; onActualSize?: () => void; returnFocus?: () => void; presets: readonly number[]; labels: { percent: string; fit: string; fitWidth: string; actualSize: string }; base: string; valueTestId: string; menuTestId: string }) {
   const [typed, setTyped] = useState<string | null>(null)
+  // A press that focuses the field: its mouseup would place the caret (WebKit) and drop the selection.
+  const focusingPress = useRef(false)
   const commit = (input: HTMLInputElement) => {
     const value = typed === null ? null : parseZoomPercent(typed)
     setTyped(null)
@@ -2321,6 +2323,16 @@ function ZoomPercent({ zoom, text, min, max, onZoom, onFit, onFitWidth, onActual
         inputMode="decimal"
         aria-label={labels.percent}
         value={typed ?? text}
+        onMouseDown={(event) => {
+          focusingPress.current = document.activeElement !== event.currentTarget
+        }}
+        onMouseUp={(event) => {
+          // Only the mouseup of the press that focused it: a later click places the caret as usual.
+          if (!focusingPress.current) return
+          focusingPress.current = false
+          event.preventDefault()
+          event.currentTarget.select()
+        }}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setTyped(event.target.value)}
         onBlur={() => setTyped(null)}

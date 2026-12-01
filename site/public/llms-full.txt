@@ -7961,7 +7961,7 @@ export default function Demo() {
 
 ### Example: The percentage as a field with its menu
 
-`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`).
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). A press on the percentage selects it, and the selection stays through that press’s mouseup (where WebKit would put the caret); a second click places the caret. After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`).
 
 ```tsx
 import { useState } from 'react'
@@ -8216,7 +8216,7 @@ export default function Demo() {
 
 ### Example: History, keys and focus for the caller
 
-`history` (oldest first, kept by the caller) is recalled with Up and Down in the find field. `onKeyDown` sees the keys of both fields first; a key it prevents is not the bar’s. `handleRef` gives `focus()` (the query selected, for Mod+F again) and `focusReplace()`; `inputRef` the find field; `selectOnFocus` selects the query whenever the field takes the keyboard. Enter while an input method composes does not step.
+`history` (oldest first, kept by the caller) is recalled with Up and Down in the find field. `onKeyDown` sees the keys of both fields first; a key it prevents is not the bar’s. `handleRef` gives `focus()` (the query selected, for Mod+F again) and `focusReplace()`; `inputRef` the find field; `selectOnFocus` selects the query whenever the field takes the keyboard. Enter while an input method composes does not step. The bar keeps no text of its own: a `query` the caller sets (empty, as it opens) is what the field shows.
 
 ```tsx
 import { useEffect, useRef, useState } from 'react'
@@ -8358,7 +8358,7 @@ export default function Demo() {
 
 ### Example: Who may edit and delete, and the kit’s own actions
 
-`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. CommentThread takes the same props.
+`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. `onActivate` runs on a double-click on a thread row (with the comment, on one of its comments) and on Enter while the row has the keyboard (it then takes Tab); without it a double-click does nothing. CommentThread takes the same props.
 
 ```tsx
 import { useState } from 'react'
@@ -8448,6 +8448,7 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
+| `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. |
 | `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
 | `testId` | `string` | `'comments-panel'` |  |
 
@@ -8532,6 +8533,7 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  | Whether the person may delete a comment; by default their own comments only. |
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  | The kit's own actions for the thread, in its action row after Resolve (icon buttons). |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  | The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button. |
+| `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click on the thread (with `comment`, on one of its comments), or Enter on the thread while it has the keyboard (it then takes Tab): the kit's own action, such as editing the annotation. Without it a double-click does nothing. |
 | `labels` | `Partial<CommentLabels>` |  |  |
 | `testId` | `string` | `'comment-thread'` |  |
 

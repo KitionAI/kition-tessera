@@ -7908,3 +7908,9 @@ div.kui-divider::after {
   color: var(--kit-text-muted);
   font-size: var(--kui-font-size-sm);
 }
+
+/* A thread that activates (`onActivate`) takes the keyboard: its ring. */
+.kui-comment-thread:focus-visible {
+  outline: 2px solid var(--kit-primary);
+  outline-offset: 1px;
+}

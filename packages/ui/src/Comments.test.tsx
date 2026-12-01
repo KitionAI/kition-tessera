@@ -504,3 +504,44 @@ describe('Comments: policies, the kit’s own actions, the filter at first, and 
     }
   })
 })
+
+describe('Comments: activating a thread or a comment', () => {
+  const dblclick = (element: Element) => act(() => void element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })))
+
+  it('activates the thread or the comment double-clicked, and the thread on Enter', () => {
+    const onActivate = vi.fn()
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onActivate={onActivate} onReply={() => undefined} />)
+    const thread = byTest('comment-thread')!
+    expect(thread.tabIndex).toBe(0)
+    dblclick(allByTest('comment-thread-body')[1])
+    expect(onActivate).toHaveBeenLastCalledWith(THREADS[0], THREADS[0].comments[1])
+    dblclick(thread)
+    expect(onActivate).toHaveBeenLastCalledWith(THREADS[0], undefined)
+    key(thread, 'Enter')
+    expect(onActivate).toHaveBeenCalledTimes(3)
+    // A double-click or Enter in the reply field is the field's.
+    const field = byTest('comment-thread-reply-input')!
+    dblclick(field)
+    key(field, 'Enter')
+    expect(onActivate).toHaveBeenCalledTimes(3)
+  })
+
+  it('does nothing on a double-click without onActivate, and is not in the tab order', () => {
+    render(<CommentThread thread={THREADS[0]} me="user:ann" />)
+    const thread = byTest('comment-thread')!
+    expect(thread.hasAttribute('tabindex')).toBe(false)
+    const event = new MouseEvent('dblclick', { bubbles: true, cancelable: true })
+    act(() => void thread.dispatchEvent(event))
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('passes onActivate through the panel, for compact rows too', () => {
+    const onActivate = vi.fn()
+    render(<CommentsPanel threads={THREADS} me="user:ann" onActivate={onActivate} />)
+    const row = document.querySelector('[data-thread="t2"]')!
+    expect(row.hasAttribute('data-compact')).toBe(true)
+    dblclick(row.querySelector('[data-testid="comments-panel-thread-body"]')!)
+    expect(onActivate).toHaveBeenCalledWith(THREADS[1], THREADS[1].comments[0])
+  })
+})
+

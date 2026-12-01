@@ -143,6 +143,12 @@ export function FindBar({ query, onQueryChange, count = null, current = null, on
   )
   // Where Up and Down stand in `history` (null: the text typed), and that text.
   const recall = useRef<{ at: number | null; typed: string }>({ at: null, typed: '' })
+  // A query set from outside (cleared as the bar opens empty) ends a walk through `history`: the
+  // bar keeps no text of its own, so nothing brings the old query back.
+  useEffect(() => {
+    const now = recall.current
+    if (now.at !== null && history?.[now.at] !== query) recall.current = { at: null, typed: '' }
+  }, [query, history])
   useEffect(() => {
     if (!autoFocus) return
     field.current?.focus()

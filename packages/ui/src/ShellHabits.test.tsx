@@ -517,3 +517,51 @@ describe('FindBar: history, keys, the input method, and focus for the caller', (
   })
 })
 
+describe('Round 4: the zoom field keeps its selection, FindBar keeps no text of its own', () => {
+  it('selects the percentage on the press that focuses it and keeps it through that mouseup; a later click places the caret', () => {
+    render(<ZoomControl zoom={1.25} onZoom={() => undefined} labels={{ out: 'Zoom Out', in: 'Zoom In' }} menu />)
+    const field = byTest('kit-zoom') as HTMLInputElement
+    const mouse = (type: string) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true })
+      act(() => void field.dispatchEvent(event))
+      return event
+    }
+    // The sequence a click makes: mousedown, focus, then mouseup (where WebKit would drop the selection).
+    mouse('mousedown')
+    act(() => field.focus())
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4])
+    act(() => field.setSelectionRange(2, 2))
+    const up = mouse('mouseup')
+    expect(up.defaultPrevented).toBe(true)
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4])
+    // A second click on the focused field is the platform's.
+    mouse('mousedown')
+    expect(mouse('mouseup').defaultPrevented).toBe(false)
+  })
+
+  it('clears its field when the caller sets the query to empty, also after walking the history', () => {
+    function Outside() {
+      const [query, setQuery] = useState('total')
+      return (
+        <>
+          <button data-testid="clear" onClick={() => setQuery('')} />
+          <FindBar query={query} onQueryChange={setQuery} history={['alpha', 'beta']} count={query ? 2 : null} current={query ? 1 : null} onNext={() => undefined} onPrevious={() => undefined} onClose={() => undefined} />
+        </>
+      )
+    }
+    render(<Outside />)
+    const field = byTest('find-bar-input') as HTMLInputElement
+    press(byTest('clear'))
+    expect(field.value).toBe('')
+    expect(byTest('find-bar-count')?.textContent).toBe('')
+    type(field, 'gamma')
+    key(field, 'ArrowUp')
+    expect(field.value).toBe('beta')
+    press(byTest('clear'))
+    expect(field.value).toBe('')
+    // Down does not bring back what was typed before the query was cleared.
+    key(field, 'ArrowDown')
+    expect(field.value).toBe('')
+  })
+})
+

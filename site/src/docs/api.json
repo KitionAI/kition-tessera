@@ -1858,6 +1858,13 @@
     "doc": ""
    },
    {
+    "name": "onActivate",
+    "type": "(thread: CommentThreadData, comment?: CommentData) => void",
+    "required": false,
+    "default": null,
+    "doc": "A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it."
+   },
+   {
     "name": "width",
     "type": "number | string",
     "required": false,
@@ -2030,6 +2037,13 @@
     "required": false,
     "default": null,
     "doc": "The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button."
+   },
+   {
+    "name": "onActivate",
+    "type": "(thread: CommentThreadData, comment?: CommentData) => void",
+    "required": false,
+    "default": null,
+    "doc": "A double-click on the thread (with `comment`, on one of its comments), or Enter on the thread\nwhile it has the keyboard (it then takes Tab): the kit's own action, such as editing the\nannotation. Without it a double-click does nothing."
    },
    {
     "name": "labels",
