@@ -74,6 +74,7 @@ function page(doc) {
   const out = [`# ${doc.title}`, '', doc.summary, '']
   if (!isGuide(doc)) out.push(`Category: ${doc.category} · Package: \`@kition/tessera\` (\`@kition/tessera/ui\`) · [Live examples](${URL}/docs/${doc.id}/)`, '')
   else out.push(`[On the site](${URL}/docs/${doc.id}/)`, '')
+  if (doc.implements) out.push(`Implements ${doc.implements}`, '')
   out.push(...body(doc, 2))
   const related = DOCS.filter((other) => other.category === doc.category && other.id !== doc.id)
   if (related.length) out.push('## See also', '', ...related.map((other) => `- [${other.title}](${isGuide(doc) === isGuide(other) ? '' : `../${isGuide(other) ? 'guides' : 'components'}/`}${other.id}.md): ${other.summary}`), '')
@@ -227,7 +228,7 @@ files.set('tokens.md', tokensPage())
 files.set('icons.md', iconsPage())
 
 const full = ['# Kition Tessera', '', `> ${INTRO}`, '']
-for (const doc of DOCS) full.push(`## ${doc.title}`, '', `${doc.category}. ${doc.summary}`, '', ...body(doc, 3))
+for (const doc of DOCS) full.push(`## ${doc.title}`, '', `${doc.category}. ${doc.summary}`, '', ...(doc.implements ? [`Implements ${doc.implements}`, ''] : []), ...body(doc, 3))
 full.push(...files.get('tokens.md').replace(/^#/gm, '##').split('\n'))
 
 const outputs = new Map([...files].map(([file, text]) => [join(docsDir, file), text]))

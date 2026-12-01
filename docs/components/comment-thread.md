@@ -1,0 +1,112 @@
+# CommentThread and CommentComposer
+
+A comment thread: each comment’s author, time and text, the replies and a reply field; reply, edit and delete the person’s own comments, resolve and reopen.
+
+Category: Editor chrome · Package: `@kition/tessera` (`@kition/tessera/ui`) · [Live examples](https://tessera.kition.ai/docs/comment-thread/)
+
+Implements `KitCommon 1.0`: CM-C5 (the author’s name as the host gives it), CM-C9, CM-C11 (mentions and reactions only with `people`).
+
+```ts
+import { CommentThread, CommentComposer } from '@kition/tessera/ui'
+```
+
+## When to use
+
+- Beside a marker when it is pressed, and (compact) in CommentsPanel.
+
+## Keyboard
+
+| Keys | What they do |
+| --- | --- |
+| Enter | Sends the reply (or saves an edit). |
+| Shift+Enter | Breaks the line. |
+| Escape | Closes the thread (`onClose`); in an edit, leaves the edit. |
+
+## Example: A thread beside its marker
+
+```tsx
+import { useState } from 'react'
+import { CommentThread, type CommentThreadData } from '@kition/tessera/ui'
+
+// A thread beside its marker: Enter sends, Shift+Enter breaks the line, Escape closes.
+export default function Demo() {
+  const [thread, setThread] = useState<CommentThreadData>({
+    id: 't1',
+    anchor: { ids: ['B4'], label: 'B4' },
+    resolved: false,
+    comments: [{ id: 'c1', author: 'user:kai', name: 'Kai', body: 'Should this total include tax?', created: '2026-12-01T09:15:00Z' }],
+  })
+  return (
+    <div style={{ width: 300 }}>
+      <CommentThread
+        thread={thread}
+        me="user:me"
+        autoFocus
+        formatTime={(created) => created.slice(11, 16)}
+        onReply={(body) => setThread((now) => ({ ...now, comments: [...now.comments, { id: `c${now.comments.length + 1}`, author: 'user:me', name: 'Robin', body, created: new Date().toISOString() }] }))}
+        onEdit={(comment, body) => setThread((now) => ({ ...now, comments: now.comments.map((each) => (each.id === comment ? { ...each, body, edited: new Date().toISOString() } : each)) }))}
+        onDelete={(comment) => setThread((now) => ({ ...now, comments: now.comments.filter((each) => each.id !== comment) }))}
+        onResolve={(resolved) => setThread((now) => ({ ...now, resolved }))}
+      />
+    </div>
+  )
+}
+```
+
+## CommentThread props
+
+A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `thread` (required) | `CommentThreadData` |  |  |
+| `me` (required) | `string \| null` |  | The person's identity: their own comments can be edited and deleted. `null`: none are theirs. |
+| `canComment` | `boolean` | `true` | False: the thread is shown and nothing can be written (a viewer, a read-only file). |
+| `compact` | `boolean` | `false` | The panel's row: the first comment and the count of replies, no reply field. |
+| `selected` | `boolean` | `false` |  |
+| `onSelect` | `() => void` |  | A press on the thread (in the panel: select it and show its anchor). |
+| `onReply` | `(body: string) => void` |  |  |
+| `onEdit` | `(comment: string, body: string) => void` |  |  |
+| `onDelete` | `(comment: string) => void` |  | Deletes one comment (the kit deletes the thread with its first comment, if it does so). |
+| `onResolve` | `(resolved: boolean) => void` |  |  |
+| `onClose` | `() => void` |  | Escape: the thread beside its marker closes. |
+| `orphaned` | `boolean` | `false` | The thread's place was deleted: its `quote` and `label` show with a note (CM-C4). |
+| `showAnchor` | `boolean` | `false` | Shows the anchor's `label` and `quote` above the comments (in the panel). |
+| `autoFocus` | `boolean` | `false` | The reply field takes the keyboard as the thread opens. |
+| `formatTime` | `(created: string) => string` | `formatCommentTime` |  |
+| `people` | `readonly CommentPerson[]` |  | The document's people (CM-C11): without them no mentions or reactions show. |
+| `renderReactions` | `(comment: CommentData) => ReactNode` |  | A comment's reactions, drawn under it while `people` is given. |
+| `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end. |
+| `labels` | `Partial<CommentLabels>` |  |  |
+| `testId` | `string` | `'comment-thread'` |  |
+
+## CommentComposer props
+
+A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9).
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `onSubmit` (required) | `(body: string) => void` |  | Sends the text (trimmed, not empty); the field empties. |
+| `onCancel` | `() => void` |  | Escape. |
+| `placeholder` | `string` |  |  |
+| `submitLabel` | `string` |  | The send button's label ("Send", "Save"). |
+| `cancelButton` | `boolean` | `false` | A Cancel button beside it (a new thread, an edit). |
+| `initialValue` | `string` | `''` | The text at first (an edit). |
+| `autoFocus` | `boolean` | `false` |  |
+| `disabled` | `boolean` | `false` |  |
+| `mentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11). |
+| `labels` | `Partial<CommentLabels>` |  |  |
+| `testId` | `string` | `'comment-composer'` |  |
+
+## See also
+
+- [Scrollbar](scrollbar.md): A persistent scrollbar for a virtual document viewport, with a proportional thumb, dragging, track clicks and keyboard navigation.
+- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+- [OverflowStrip](overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
+- [StatusBar](status-bar.md): The bottom bar: document facts on the left, zoom on the right.
+- [CommentsPanel](comments-panel.md): The list of comment threads on the right: “Comments” and the count, a filter (open, resolved, all), previous and next, compact threads with the selected one whole, and an empty state with New Comment.
+- [CommentMarker](comment-marker.md): The mark of a comment on the content, by the anchor’s kind: a pin with an initial or a count, a tint with a flag for text, a corner triangle for a cell.
+- [ReferencePointPicker](reference-point-picker.md): Nine points of a box (corners, the middles of its sides, its centre) to place and transform from, one chosen.
+- [TableSizePicker](table-size-picker.md): Pick a table size by hovering a grid.
+- [Gallery](gallery.md): A grid of cells to pick one from, each a character, an icon or a preview: a symbol table, a shape gallery, table styles or layout thumbnails.
+- [Panel parts](panel-parts.md): Pieces of list panels: visibility eyes, in-place rename, footers, thumbnails.

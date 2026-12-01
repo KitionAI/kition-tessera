@@ -158,6 +158,8 @@ export { MenuSelect, type MenuSelectChoice, type MenuSelectOption, type MenuSele
 export { AnchoredPanel, anchorRectOf, LayerPortal, placeLayer, PortalLayers, useAnchoredPlacement, useLayer, usePortalDefault, type AnchoredPanelProps, type AnchorRect, type LayerAlign, type LayerAnchor, type LayerEscape, type LayerHandle, type LayerOptions, type LayerPlacement, type LayerSide } from './layers'
 export { ColorMenu, type ColorMenuLabels, type ColorMenuPart, type ColorMenuProps } from './ColorMenu'
 export { PreviewDialog, type PreviewDialogPreview, type PreviewDialogProps, type PreviewStatus } from './PreviewDialog'
+export { ExportDialog, formatBytes, type ExportDialogLabels, type ExportDialogProps, type ExportField, type ExportFormat, type ExportPreview, type ExportScope, type ExportState, type ExportValue } from './ExportDialog'
+export { CommentComposer, CommentMarker, CommentsPanel, CommentThread, formatCommentTime, type CommentAnchor, type CommentComposerProps, type CommentData, type CommentFilter, type CommentLabels, type CommentMarkerProps, type CommentPerson, type CommentsPanelProps, type CommentThreadData, type CommentThreadProps } from './Comments'
 /** The workspace frame tree's functions (`workspaceTree.closePanel`, `workspaceTree.validateTree`, …). */
 export * as workspaceTree from './workspaceTree'
 export type { WorkspaceNode, WorkspaceSize, WorkspaceSplit, WorkspaceTabs } from './workspaceTree'

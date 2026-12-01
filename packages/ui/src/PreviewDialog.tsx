@@ -188,8 +188,8 @@ function focusables(root: Element) {
 /** Places whose Enter is their own: a rename field, menus, lists, combo boxes, popovers, open pop-ups, and anything marked. */
 const OWN_ENTER = '.kui-rename, [role="menu"], [role="combobox"], [role="listbox"], .kui-popover, [data-kui-own-enter], [aria-expanded="true"]'
 
-/** Whether Enter in `target` means OK: a one-line field drawn in the dialog, not a button, a checkbox or radio button, a menu, or a multi-line field. */
-function entersOk(target: EventTarget | null, dialog: Element | null | undefined) {
+/** Whether Enter in `target` means OK (or ExportDialog's Export): a one-line field drawn in the dialog, not a button, a checkbox or radio button, a menu, or a multi-line field. */
+export function entersOk(target: EventTarget | null, dialog: Element | null | undefined) {
   if (!(target instanceof HTMLInputElement)) return false
   // A field a portal draws elsewhere (a popover's) is not the dialog's, even though its keys reach it.
   if (!dialog?.contains(target) || target.closest(OWN_ENTER)) return false
@@ -197,7 +197,7 @@ function entersOk(target: EventTarget | null, dialog: Element | null | undefined
 }
 
 /** Keys an input method is composing with (WebKit gives Enter confirming a candidate `isComposing` false and keyCode 229). */
-const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229
+export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229
 
 export function PreviewDialog({
   title,

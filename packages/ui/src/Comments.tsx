@@ -1,0 +1,602 @@
+/** @jsxRuntime automatic */
+/**
+ * Comment threads in every kit (KitCommon 1.0, CM-C3 to CM-C11): the marker on the content
+ * (`CommentMarker`), a thread with its comments, actions and reply field (`CommentThread`), the
+ * field itself (`CommentComposer`), and the list of threads on the right (`CommentsPanel`). They
+ * know no host and no engine: they take the threads (`CommentThreadData`, the model's thread with
+ * its anchor) and the person (`me`), and call back; the kit runs the `comment.*` commands.
+ *
+ * Mentions and reactions appear only when the host gives the document's people (CM-C11).
+ */
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
+import { Segmented } from './BarControls'
+import { useStrings } from './context'
+import { Avatar, Empty } from './data'
+import { Textarea } from './forms'
+import { Button, IconButton, Panel } from './ui'
+
+/** Where a thread is (CM-C3): the same structure in every kit and in the host. */
+export type CommentAnchor = {
+  /** The objects the thread is on. */
+  ids?: readonly string[]
+  /** The field of the object, when the anchor is inside one. */
+  field?: string
+  /** A range of text or cells in that field. */
+  range?: { start: number; end: number }
+  /** A point, in document units, relative to the object or the page. */
+  point?: { x: number; y: number }
+  /** The page, slide, sheet or artboard. */
+  page?: string
+  /** The anchored text, shown when the anchor is gone (CM-C4). */
+  quote?: string
+  /** A short name of the place ("B4", "Slide 3"). */
+  label?: string
+}
+
+/** One comment of a thread. */
+export type CommentData = {
+  id: string
+  /** The author's identity, as the host gives it (CM-C5). */
+  author: string
+  /** The author's display name. */
+  name?: string
+  body: string
+  /** When it was written (ISO 8601). */
+  created: string
+  /** When its text was last changed (ISO 8601). */
+  edited?: string
+}
+
+/** A thread (CM-C3): its anchor, whether it is resolved, and its comments, oldest first. */
+export type CommentThreadData = {
+  id: string
+  anchor: CommentAnchor
+  resolved: boolean
+  comments: readonly CommentData[]
+}
+
+/** A person of the document, given by a host with several people (CM-C11). */
+export type CommentPerson = { id: string; name: string }
+
+export type CommentLabels = {
+  title: string
+  newComment: string
+  placeholder: string
+  replyPlaceholder: string
+  send: string
+  reply: string
+  save: string
+  cancel: string
+  edit: string
+  delete: string
+  resolve: string
+  reopen: string
+  resolved: string
+  edited: string
+  /** `{count}` replies. */
+  replies: string
+  oneReply: string
+  /** The thread's place was deleted (CM-C4). */
+  orphaned: string
+  filterOpen: string
+  filterResolved: string
+  filterAll: string
+  filter: string
+  previous: string
+  next: string
+  empty: string
+  emptyOpen: string
+  emptyResolved: string
+}
+
+function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLabels {
+  const t = useStrings()
+  return {
+    title: t('commentsTitle'),
+    newComment: t('commentsNew'),
+    placeholder: t('commentsPlaceholder'),
+    replyPlaceholder: t('commentsReplyPlaceholder'),
+    send: t('commentsSend'),
+    reply: t('commentsReply'),
+    save: t('commentsSave'),
+    cancel: t('cancel'),
+    edit: t('commentsEdit'),
+    delete: t('commentsDelete'),
+    resolve: t('commentsResolve'),
+    reopen: t('commentsReopen'),
+    resolved: t('commentsResolved'),
+    edited: t('commentsEdited'),
+    replies: t('commentsReplies'),
+    oneReply: t('commentsOneReply'),
+    orphaned: t('commentsOrphaned'),
+    filterOpen: t('commentsFilterOpen'),
+    filterResolved: t('commentsFilterResolved'),
+    filterAll: t('commentsFilterAll'),
+    filter: t('commentsFilter'),
+    previous: t('commentsPrevious'),
+    next: t('commentsNext'),
+    empty: t('commentsEmpty'),
+    emptyOpen: t('commentsEmptyOpen'),
+    emptyResolved: t('commentsEmptyResolved'),
+    ...given,
+  }
+}
+
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match))
+
+/** When a comment was written, for people: the date and time in the page's locale. */
+export function formatCommentTime(created: string): string {
+  const date = new Date(created)
+  if (Number.isNaN(date.getTime())) return created
+  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+const authorName = (comment: CommentData) => comment.name?.trim() || comment.author
+
+/* CommentMarker */
+
+export type CommentMarkerProps = {
+  /**
+   * The anchor's kind (CM-C8): `pin` (a round pin with an initial, or a count) for points and
+   * objects, `range` (a tint with a flag at its start) for text, `cell` (a corner triangle) for cells.
+   */
+  variant: 'pin' | 'range' | 'cell'
+  /** The first author's display name: the pin's letter is its initial, and the marker's name says whose it is. */
+  name?: string
+  /** The pin's letter, over `name`'s initial. */
+  initial?: string
+  /** Several threads at one place: the pin shows the count in place of the initial. */
+  count?: number
+  resolved?: boolean
+  /** Its thread is open or selected. */
+  selected?: boolean
+  /** Its accessible name; by default "Comment by {name}", or "{count} comments". */
+  label?: string
+  /** Opens the thread (CM-C9). */
+  onPress?: (event: ReactMouseEvent<HTMLElement>) => void
+  /** A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text). */
+  children?: ReactNode
+  /** A dot for a comment the person has not read: only when the host gives the document's people (CM-C11). */
+  unread?: boolean
+  /** Where the kit places it (a pin's `left`/`top`, a cell's corner). */
+  style?: CSSProperties
+  className?: string
+  testId?: string
+}
+
+/** The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner. */
+export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, label: givenLabel, onPress, children, unread = false, style, className, testId }: CommentMarkerProps) {
+  const t = useStrings()
+  const many = count !== undefined && count > 1
+  const label = givenLabel ?? (many ? t('commentsMarkerCount', { count }) : t('commentsMarker', { name: name ?? '' }))
+  const letter = (initial ?? name?.trim() ?? '').slice(0, 1).toUpperCase()
+  const state = { 'data-variant': variant, 'data-resolved': resolved || undefined, 'data-selected': selected || undefined, 'data-unread': unread || undefined }
+  const classes = className ? `kui-comment-marker ${className}` : 'kui-comment-marker'
+  const press = (event: ReactMouseEvent<HTMLElement>) => {
+    event.stopPropagation()
+    onPress?.(event)
+  }
+  if (variant === 'range') {
+    const flag = <button type="button" className="kui-comment-flag" aria-label={label} aria-pressed={selected} onClick={press} data-testid={testId ? `${testId}-flag` : undefined} />
+    return children === undefined ? (
+      <span className={classes} {...state} style={style} data-testid={testId}>
+        {flag}
+      </span>
+    ) : (
+      <span className={classes} {...state} style={style} data-testid={testId}>
+        {flag}
+        <span className="kui-comment-tint" onClick={press}>
+          {children}
+        </span>
+      </span>
+    )
+  }
+  return (
+    <button type="button" className={classes} {...state} aria-label={label} aria-pressed={selected} style={style} onClick={press} data-testid={testId}>
+      {variant === 'pin' ? <span className="kui-comment-pin-face">{many ? count : letter}</span> : null}
+    </button>
+  )
+}
+
+/* CommentComposer */
+
+export type CommentComposerProps = {
+  /** Sends the text (trimmed, not empty); the field empties. */
+  onSubmit: (body: string) => void
+  /** Escape. */
+  onCancel?: () => void
+  placeholder?: string
+  /** The send button's label ("Send", "Save"). */
+  submitLabel?: string
+  /** A Cancel button beside it (a new thread, an edit). */
+  cancelButton?: boolean
+  /** The text at first (an edit). */
+  initialValue?: string
+  autoFocus?: boolean
+  disabled?: boolean
+  /** Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11). */
+  mentions?: (insert: (text: string) => void) => ReactNode
+  labels?: Partial<CommentLabels>
+  testId?: string
+}
+
+/** A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9). */
+export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialValue = '', autoFocus = false, disabled = false, mentions, labels: given, testId = 'comment-composer' }: CommentComposerProps) {
+  const labels = useCommentLabels(given)
+  const [body, setBody] = useState(initialValue)
+  const field = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (!autoFocus) return
+    const element = field.current
+    element?.focus()
+    // An edit starts with the caret after the text.
+    element?.setSelectionRange(element.value.length, element.value.length)
+  }, [autoFocus])
+  const send = () => {
+    const text = body.trim()
+    if (!text || disabled) return
+    onSubmit(text)
+    setBody('')
+  }
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
+      event.preventDefault()
+      send()
+    } else if (event.key === 'Escape' && onCancel) {
+      event.preventDefault()
+      event.stopPropagation()
+      onCancel()
+    }
+  }
+  const name = placeholder ?? labels.placeholder
+  return (
+    <div className="kui-comment-composer" data-testid={testId}>
+      <Textarea ref={field} value={body} placeholder={name} aria-label={name} rows={1} autoSize={{ minRows: 1, maxRows: 8 }} disabled={disabled} onChange={(event) => setBody(event.target.value)} onKeyDown={onKeyDown} data-testid={`${testId}-input`} />
+      <div className="kui-comment-composer-actions">
+        {mentions?.((text) => {
+          setBody((now) => now + text)
+          field.current?.focus()
+        })}
+        {cancelButton && onCancel ? (
+          <Button size="xs" onClick={onCancel} data-testid={`${testId}-cancel`}>
+            {labels.cancel}
+          </Button>
+        ) : null}
+        <Button size="xs" variant="primary" disabled={disabled || !body.trim()} onClick={send} data-testid={`${testId}-send`}>
+          {submitLabel ?? labels.send}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/* CommentThread */
+
+export type CommentThreadProps = {
+  thread: CommentThreadData
+  /** The person's identity: their own comments can be edited and deleted. `null`: none are theirs. */
+  me: string | null
+  /** False: the thread is shown and nothing can be written (a viewer, a read-only file). */
+  canComment?: boolean
+  /** The panel's row: the first comment and the count of replies, no reply field. */
+  compact?: boolean
+  selected?: boolean
+  /** A press on the thread (in the panel: select it and show its anchor). */
+  onSelect?: () => void
+  onReply?: (body: string) => void
+  onEdit?: (comment: string, body: string) => void
+  /** Deletes one comment (the kit deletes the thread with its first comment, if it does so). */
+  onDelete?: (comment: string) => void
+  onResolve?: (resolved: boolean) => void
+  /** Escape: the thread beside its marker closes. */
+  onClose?: () => void
+  /** The thread's place was deleted: its `quote` and `label` show with a note (CM-C4). */
+  orphaned?: boolean
+  /** Shows the anchor's `label` and `quote` above the comments (in the panel). */
+  showAnchor?: boolean
+  /** The reply field takes the keyboard as the thread opens. */
+  autoFocus?: boolean
+  formatTime?: (created: string) => string
+  /** The document's people (CM-C11): without them no mentions or reactions show. */
+  people?: readonly CommentPerson[]
+  /** A comment's reactions, drawn under it while `people` is given. */
+  renderReactions?: (comment: CommentData) => ReactNode
+  /** Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end. */
+  renderMentions?: (insert: (text: string) => void) => ReactNode
+  labels?: Partial<CommentLabels>
+  testId?: string
+}
+
+/** A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen. */
+export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, renderReactions, renderMentions, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
+  const labels = useCommentLabels(given)
+  const [editing, setEditing] = useState<string | null>(null)
+  const social = people !== undefined && people.length > 0
+  const shown = compact ? thread.comments.slice(0, 1) : thread.comments
+  const replies = thread.comments.length - 1
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Escape' && onClose && !event.defaultPrevented) {
+      event.preventDefault()
+      onClose()
+    }
+  }
+  const anchor = thread.anchor
+  return (
+    <div
+      className="kui-comment-thread"
+      role="group"
+      aria-label={anchor.label ? `${labels.title}: ${anchor.label}` : labels.title}
+      data-thread={thread.id}
+      data-resolved={thread.resolved || undefined}
+      data-selected={selected || undefined}
+      data-compact={compact || undefined}
+      data-orphaned={orphaned || undefined}
+      data-testid={testId}
+      onClick={onSelect ? () => onSelect() : undefined}
+      onKeyDown={onKeyDown}
+    >
+      {showAnchor || orphaned ? (
+        anchor.label || anchor.quote || orphaned ? (
+          <div className="kui-comment-anchor" data-testid={`${testId}-anchor`}>
+            {anchor.label ? <span className="kui-comment-anchor-label">{anchor.label}</span> : null}
+            {anchor.quote ? <q className="kui-comment-quote">{anchor.quote}</q> : null}
+            {orphaned ? (
+              <span className="kui-comment-orphaned" data-testid={`${testId}-orphaned`}>
+                {labels.orphaned}
+              </span>
+            ) : null}
+          </div>
+        ) : null
+      ) : null}
+      {shown.map((comment, index) => {
+        const own = canComment && me !== null && comment.author === me
+        const name = authorName(comment)
+        return (
+          <div key={comment.id} className="kui-comment" data-comment={comment.id} data-author={comment.author} data-testid={`${testId}-comment`}>
+            <div className="kui-comment-byline">
+              <Avatar name={name} size={24} />
+              <span className="kui-comment-author">{name}</span>
+              <time className="kui-comment-time" dateTime={comment.created}>
+                {formatTime(comment.created)}
+              </time>
+              {comment.edited ? <span className="kui-comment-edited">{labels.edited}</span> : null}
+              <span className="kui-comment-tools">
+                {index === 0 && canComment && onResolve ? (
+                  <IconButton
+                    icon={thread.resolved ? RotateCcwIcon : CheckIcon}
+                    label={thread.resolved ? labels.reopen : labels.resolve}
+                    size="2xs"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onResolve(!thread.resolved)
+                    }}
+                    data-testid={`${testId}-resolve`}
+                  />
+                ) : null}
+                {own && onEdit && !compact ? (
+                  <IconButton
+                    icon={PencilIcon}
+                    label={labels.edit}
+                    size="2xs"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      setEditing(comment.id)
+                    }}
+                    data-testid={`${testId}-edit`}
+                  />
+                ) : null}
+                {own && onDelete ? (
+                  <IconButton
+                    icon={TrashIcon}
+                    label={labels.delete}
+                    size="2xs"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onDelete(comment.id)
+                    }}
+                    data-testid={`${testId}-delete`}
+                  />
+                ) : null}
+              </span>
+            </div>
+            {editing === comment.id && onEdit ? (
+              <div onClick={(event) => event.stopPropagation()}>
+                <CommentComposer
+                  initialValue={comment.body}
+                  autoFocus
+                  cancelButton
+                  submitLabel={labels.save}
+                  labels={given}
+                  onCancel={() => setEditing(null)}
+                  onSubmit={(body) => {
+                    setEditing(null)
+                    if (body !== comment.body) onEdit(comment.id, body)
+                  }}
+                  testId={`${testId}-editor`}
+                />
+              </div>
+            ) : (
+              <div className="kui-comment-body" data-testid={`${testId}-body`}>
+                {comment.body}
+              </div>
+            )}
+            {social && renderReactions ? <div className="kui-comment-reactions">{renderReactions(comment)}</div> : null}
+          </div>
+        )
+      })}
+      {compact && replies > 0 ? (
+        <div className="kui-comment-replies" data-testid={`${testId}-replies`}>
+          {replies === 1 ? labels.oneReply : fill(labels.replies, { count: replies })}
+        </div>
+      ) : null}
+      {thread.resolved && !compact ? <div className="kui-comment-status">{labels.resolved}</div> : null}
+      {!compact && canComment && onReply && !thread.resolved ? (
+        <div onClick={(event) => event.stopPropagation()}>
+          <CommentComposer
+            placeholder={labels.replyPlaceholder}
+            submitLabel={labels.reply}
+            autoFocus={autoFocus}
+            labels={given}
+            onSubmit={onReply}
+            onCancel={onClose}
+            mentions={social ? renderMentions : undefined}
+            testId={`${testId}-reply`}
+          />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/* CommentsPanel */
+
+/** Which threads the panel lists. */
+export type CommentFilter = 'open' | 'resolved' | 'all'
+
+export type CommentsPanelProps = {
+  threads: readonly CommentThreadData[]
+  me: string | null
+  canComment?: boolean
+  /** The filter, when the kit holds it (with `onFilterChange`); open threads at first otherwise. */
+  filter?: CommentFilter
+  onFilterChange?: (filter: CommentFilter) => void
+  /** The selected thread: drawn whole, with its reply field, and scrolled into view. */
+  selected?: string | null
+  /** A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). */
+  onSelect?: (thread: string) => void
+  /** New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). */
+  onNew?: () => void
+  /** Where a new thread goes: its field shows first, with the anchor's label. */
+  newThread?: CommentAnchor | null
+  onAdd?: (anchor: CommentAnchor, body: string) => void
+  onCancelNew?: () => void
+  onReply?: (thread: string, body: string) => void
+  onEdit?: (thread: string, comment: string, body: string) => void
+  onDelete?: (thread: string, comment: string) => void
+  onResolve?: (thread: string, resolved: boolean) => void
+  /** Whether a thread's place is gone (CM-C4): it stays listed with its quote and label. */
+  isOrphaned?: (thread: CommentThreadData) => boolean
+  formatTime?: (created: string) => string
+  people?: readonly CommentPerson[]
+  renderReactions?: (thread: CommentThreadData, comment: CommentData) => ReactNode
+  renderMentions?: (insert: (text: string) => void) => ReactNode
+  labels?: Partial<CommentLabels>
+  /** Its width, px or any CSS width; 320 by default. */
+  width?: number | string
+  testId?: string
+}
+
+/** The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state. */
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+  const labels = useCommentLabels(given)
+  const [ownFilter, setOwnFilter] = useState<CommentFilter>('open')
+  const filter = heldFilter ?? ownFilter
+  const setFilter = (next: CommentFilter) => {
+    if (heldFilter === undefined) setOwnFilter(next)
+    onFilterChange?.(next)
+  }
+  const listed = threads.filter((thread) => (filter === 'all' ? true : filter === 'open' ? !thread.resolved : thread.resolved))
+  const body = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!selected) return
+    const shown = [...(body.current?.querySelectorAll<HTMLElement>('[data-thread]') ?? [])].find((element) => element.dataset.thread === selected)
+    shown?.scrollIntoView?.({ block: 'nearest' })
+  }, [selected])
+  const at = listed.findIndex((thread) => thread.id === selected)
+  const step = (direction: 1 | -1) => {
+    if (!listed.length || !onSelect) return
+    const next = at < 0 ? (direction > 0 ? 0 : listed.length - 1) : (at + direction + listed.length) % listed.length
+    onSelect(listed[next].id)
+  }
+  const title = (
+    <span className="kui-comments-title">
+      {labels.title}
+      <span className="kui-comments-count" data-testid={`${testId}-count`}>
+        {listed.length}
+      </span>
+    </span>
+  )
+  const actions = (
+    <>
+      <IconButton icon={ChevronUpIcon} label={labels.previous} size="2xs" disabled={!listed.length || !onSelect} onClick={() => step(-1)} data-testid={`${testId}-previous`} />
+      <IconButton icon={ChevronDownIcon} label={labels.next} size="2xs" disabled={!listed.length || !onSelect} onClick={() => step(1)} data-testid={`${testId}-next`} />
+      {onNew && canComment ? <IconButton icon={MessageSquarePlusIcon} label={labels.newComment} size="2xs" onClick={onNew} data-testid={`${testId}-new`} /> : null}
+    </>
+  )
+  const filterRow = (
+    <div className="kui-comments-filter">
+      <Segmented
+        label={labels.filter}
+        value={filter}
+        fill
+        size="2xs"
+        segments={[
+          { value: 'open', label: labels.filterOpen },
+          { value: 'resolved', label: labels.filterResolved },
+          { value: 'all', label: labels.filterAll },
+        ]}
+        onChange={setFilter}
+        testId={`${testId}-filter`}
+        groupTestId={`${testId}-filter`}
+      />
+    </div>
+  )
+  const empty = threads.length === 0 && !newThread
+  return (
+    <Panel side="right" width={width} title={title} actions={actions} before={filterRow} testId={testId} className="kui-comments-panel" aria-label={labels.title} bodyRef={body} bodyProps={{ className: 'kui-comments-body' }}>
+      {newThread && canComment && onAdd ? (
+        <div className="kui-comment-thread" data-new="true" data-testid={`${testId}-new-thread`}>
+          {newThread.label || newThread.quote ? (
+            <div className="kui-comment-anchor">
+              {newThread.label ? <span className="kui-comment-anchor-label">{newThread.label}</span> : null}
+              {newThread.quote ? <q className="kui-comment-quote">{newThread.quote}</q> : null}
+            </div>
+          ) : null}
+          <CommentComposer autoFocus cancelButton labels={given} onSubmit={(text) => onAdd(newThread, text)} onCancel={onCancelNew} mentions={people?.length ? renderMentions : undefined} testId={`${testId}-composer`} />
+        </div>
+      ) : null}
+      {empty ? (
+        <Empty title={labels.empty} image={<MessageSquareIcon size={32} strokeWidth={1.5} />} className="kui-comments-empty">
+          {onNew && canComment ? (
+            <Button variant="primary" onClick={onNew} data-testid={`${testId}-empty-new`}>
+              {labels.newComment}
+            </Button>
+          ) : null}
+        </Empty>
+      ) : listed.length === 0 && !newThread ? (
+        <div className="kui-comments-none" data-testid={`${testId}-none`}>
+          {filter === 'resolved' ? labels.emptyResolved : labels.emptyOpen}
+        </div>
+      ) : (
+        listed.map((thread) => {
+          const open = thread.id === selected
+          return (
+            <CommentThread
+              key={thread.id}
+              thread={thread}
+              me={me}
+              canComment={canComment}
+              compact={!open}
+              selected={open}
+              showAnchor
+              orphaned={isOrphaned?.(thread) ?? false}
+              onSelect={onSelect ? () => onSelect(thread.id) : undefined}
+              onReply={onReply ? (text) => onReply(thread.id, text) : undefined}
+              onEdit={onEdit ? (comment, text) => onEdit(thread.id, comment, text) : undefined}
+              onDelete={onDelete ? (comment) => onDelete(thread.id, comment) : undefined}
+              onResolve={onResolve ? (resolved) => onResolve(thread.id, resolved) : undefined}
+              formatTime={formatTime}
+              people={people}
+              renderReactions={renderReactions ? (comment) => renderReactions(thread, comment) : undefined}
+              renderMentions={renderMentions}
+              labels={given}
+              testId={`${testId}-thread`}
+            />
+          )
+        })
+      )}
+    </Panel>
+  )
+}

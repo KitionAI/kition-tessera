@@ -6279,6 +6279,158 @@ export default function Demo() {
 | `position` | `{ x: number; y: number } \| null` |  | Where the dialog sits (with `onMove`), as `Dialog`'s; absent: where the layout puts it. |
 | `onMove` | `(position: { x: number; y: number }) => void` |  | Makes the dialog movable by its title, as `Dialog`'s (a kit keeps the place); absent, it does not move. |
 
+## ExportDialog
+
+Menus and overlays. The one export dialog of every kit: format, scope, the format’s options and destination, a preview beside them, and Cancel then Export; it shows progress, Stop, and a failure inside it.
+
+Implements `KitCommon 1.0`: CM-F7, CM-F8, CM-F11 (Choose… only with the host’s save dialog), CM-F12 (the failure inside the dialog), CM-F13, CM-F14, CM-S5.
+
+```ts
+import { ExportDialog } from '@kition/tessera/ui'
+```
+
+### When to use
+
+- File ▸ Export… and the editor frame’s export button: a form over the kit’s `file.export` command, whose values are its parameters by name.
+
+### When not to
+
+- Save a Copy and Save As: they write the kit’s own format and belong to the host.
+- A filter people tune by eye: use PreviewDialog.
+
+### Keyboard
+
+| Keys | What they do |
+| --- | --- |
+| Enter | In a one-line field: Export, once the field has committed its value. |
+| Escape | Cancel (not while an export runs). |
+
+### Example: Formats, scopes and options
+
+Up to six formats show as a segmented choice, more as a drop-down; up to four scopes likewise. A field with `formats` shows only for those formats. `scale` draws 1×, 2×, 3× and Custom, and with `ppi` a Resolution field linked to it. Remembering the last values and writing the file are the SDK’s (`useExport`).
+
+```tsx
+import { useState } from 'react'
+import { Button, ExportDialog, type ExportField, type ExportValue } from '@kition/tessera/ui'
+
+// The kit's formats, scopes and the options of each format; the values are the parameters of `file.export`.
+const FORMATS = [
+  { id: 'png', label: 'PNG', extension: 'png' },
+  { id: 'jpg', label: 'JPEG', extension: 'jpg' },
+  { id: 'pdf', label: 'PDF', extension: 'pdf' },
+  { id: 'svg', label: 'SVG', extension: 'svg' },
+]
+const SCOPES = [
+  { id: 'all', label: 'All artboards' },
+  { id: 'current', label: 'Current artboard' },
+  { id: 'selection', label: 'Selection' },
+]
+const FIELDS: ExportField[] = [
+  { kind: 'scale', name: 'scale', label: 'Scale', formats: ['png', 'jpg'], ppi: 72 },
+  { kind: 'slider', name: 'quality', label: 'Quality', formats: ['jpg'], default: 85 },
+  { kind: 'color', name: 'background', label: 'Background', formats: ['png', 'jpg', 'svg'] },
+  { kind: 'boolean', name: 'outlineText', label: 'Text as outlines', formats: ['svg', 'pdf'] },
+]
+
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState<ExportValue>({ format: 'png', scale: 2, background: 'transparent' })
+  const [scope, setScope] = useState('all')
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Export…</Button>
+      {open ? (
+        <ExportDialog
+          formats={FORMATS}
+          scopes={SCOPES}
+          scope={scope}
+          onScopeChange={setScope}
+          fields={FIELDS}
+          value={value}
+          onChange={setValue}
+          destination={{ label: 'Documents/Brochure', onChoose: () => undefined }}
+          onExport={() => setOpen(false)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+```
+
+### Example: Progress, Stop and a failure
+
+`state` is `running` with a fraction and a phrase, or `error` with a reason (“Export failed: {reason}”). Stop shows only with `onStop`; Cancel and Escape wait while an export runs. `preview` draws on the left with the result’s pixel and byte size.
+
+```tsx
+import { useEffect, useState } from 'react'
+import { Button, ExportDialog, type ExportState, type ExportValue } from '@kition/tessera/ui'
+
+// A slow export: the dialog shows its progress and a phrase for the step, and Stop because it can be stopped.
+// A failure stays in the dialog with the values.
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState<ExportValue>({ format: 'mp4' })
+  const [state, setState] = useState<ExportState>({ status: 'idle' })
+  useEffect(() => {
+    if (state.status !== 'running') return
+    const timer = setTimeout(() => {
+      const done = (state.progress ?? 0) + 0.1
+      if (done >= 1) setState({ status: 'error', reason: 'the disk is full' })
+      else setState({ status: 'running', progress: done, phrase: `Rendering frame ${Math.round(done * 240)} of 240` })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [state])
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Export…</Button>
+      {open ? (
+        <ExportDialog
+          formats={[
+            { id: 'mp4', label: 'MP4', extension: 'mp4' },
+            { id: 'gif', label: 'GIF', extension: 'gif' },
+          ]}
+          value={value}
+          onChange={setValue}
+          preview={{ content: <span>Frame 1</span>, width: 1920, height: 1080, bytes: 48_200_000 }}
+          state={state}
+          onExport={() => setState({ status: 'running', progress: 0, phrase: 'Starting' })}
+          onStop={() => setState({ status: 'idle' })}
+          onClose={() => {
+            setOpen(false)
+            setState({ status: 'idle' })
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+```
+
+### ExportDialog props
+
+The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, destination; Cancel, then Export.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `formats` (required) | `readonly ExportFormat[]` |  | The formats, in the manifest's order. Up to 6 show as a segmented choice, more as a drop-down. |
+| `scopes` | `readonly ExportScope[]` | `[]` | The scopes the kit has; none (or one) draws no scope row. |
+| `scope` | `string` |  | The chosen scope's id. |
+| `onScopeChange` | `(scope: string) => void` |  |  |
+| `fields` | `readonly ExportField[]` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. |
+| `value` (required) | `ExportValue` |  |  |
+| `onChange` (required) | `(value: ExportValue) => void` |  | The new values, whole: a changed key and every other key as it was. |
+| `preview` | `ExportPreview` |  |  |
+| `destination` | `{ label: string; onChoose?: () => void }` |  | Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row. |
+| `state` | `ExportState` | `{ status: 'idle' }` |  |
+| `onExport` (required) | `() => void` |  | Export, or Enter in a field: once per press. |
+| `onStop` | `() => void` |  | Stops a running export; absent: the export cannot be stopped and no Stop shows. |
+| `onClose` (required) | `() => void` |  | Cancel, Escape, a press outside. Not while an export runs. |
+| `exportDisabled` | `boolean` | `false` | Export is disabled (a value that does not read). |
+| `labels` | `Partial<ExportDialogLabels>` |  |  |
+| `uiId` | `string` |  | The dialog's Kit UI id. |
+| `testId` | `string` | `'export-dialog'` | The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-error`, `-cancel`, `-export`, `-stop`. |
+
 ## Toast
 
 Menus and overlays. A short notice at the top. Render Toaster once; call toast() or toast.success(), .error(), .loading(), .promise() anywhere, with an id to replace a notice and an action button.
@@ -7770,6 +7922,279 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `shortcuts` | `{ out?: string; in?: string; fit?: string }` |  | The keys of zoom out, zoom in and Fit, shown in their tooltips after the name (`Zoom Out (Ctrl+-)`); the accessible names stay `labels`. The kit gives them in its platform's form. |
 | `iconSize` | `number` | `16` | The buttons' icon size, px; 16 by default (a 14 px status bar row takes 14 or 12). |
 | `className` | `string` |  | Class names on the row (`div.kui-zoom`). |
+
+## CommentsPanel
+
+Editor chrome. The list of comment threads on the right: “Comments” and the count, a filter (open, resolved, all), previous and next, compact threads with the selected one whole, and an empty state with New Comment.
+
+Implements `KitCommon 1.0`: CM-C3 (the anchor), CM-C4 (a thread whose place is gone keeps its quote and label), CM-C10, CM-C11, CM-S9.
+
+```ts
+import { CommentsPanel } from '@kition/tessera/ui'
+```
+
+### When to use
+
+- A kit’s comments, toggled by the editor frame’s comments button (`view.comments`); the kit runs the `comment.*` commands from its callbacks.
+
+### Example: Threads
+
+A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose.
+
+```tsx
+import { useState } from 'react'
+import { CommentsPanel, type CommentThreadData } from '@kition/tessera/ui'
+
+const START: CommentThreadData[] = [
+  {
+    id: 't1',
+    anchor: { ids: ['title'], label: 'Slide 2' },
+    resolved: false,
+    comments: [
+      { id: 'c1', author: 'user:me', name: 'Robin', body: 'Make the title larger?', created: '2026-12-01T09:15:00Z' },
+      { id: 'c2', author: 'user:kai', name: 'Kai', body: 'Done, 44 pt now.', created: '2026-12-01T09:40:00Z' },
+    ],
+  },
+  {
+    id: 't2',
+    anchor: { ids: ['p-4'], quote: 'grew by a third', label: 'Slide 5' },
+    resolved: false,
+    comments: [{ id: 'c3', author: 'user:kai', name: 'Kai', body: 'Is this figure from Q3?', created: '2026-12-01T10:05:00Z' }],
+  },
+]
+
+// The kit holds the threads and runs comment.reply, comment.edit, comment.resolve and comment.delete.
+export default function Demo() {
+  const [threads, setThreads] = useState(START)
+  const [selected, setSelected] = useState<string | null>('t1')
+  const change = (id: string, edit: (thread: CommentThreadData) => CommentThreadData) => setThreads((all) => all.map((thread) => (thread.id === id ? edit(thread) : thread)))
+  return (
+    <div style={{ height: 460, display: 'flex', justifyContent: 'flex-end' }}>
+      <CommentsPanel
+        threads={threads}
+        me="user:me"
+        selected={selected}
+        onSelect={setSelected}
+        onNew={() => undefined}
+        isOrphaned={(thread) => thread.id === 't2'}
+        formatTime={(created) => created.slice(11, 16)}
+        onReply={(id, body) => change(id, (thread) => ({ ...thread, comments: [...thread.comments, { id: `c${Date.now()}`, author: 'user:me', name: 'Robin', body, created: new Date().toISOString() }] }))}
+        onEdit={(id, comment, body) => change(id, (thread) => ({ ...thread, comments: thread.comments.map((each) => (each.id === comment ? { ...each, body, edited: new Date().toISOString() } : each)) }))}
+        onResolve={(id, resolved) => change(id, (thread) => ({ ...thread, resolved }))}
+        onDelete={(id, comment) => change(id, (thread) => ({ ...thread, comments: thread.comments.filter((each) => each.id !== comment) }))}
+      />
+    </div>
+  )
+}
+```
+
+### Example: No comments yet
+
+```tsx
+import { CommentsPanel } from '@kition/tessera/ui'
+
+export default function Demo() {
+  return (
+    <div style={{ height: 320, display: 'flex', justifyContent: 'flex-end' }}>
+      <CommentsPanel threads={[]} me="user:me" onNew={() => undefined} />
+    </div>
+  )
+}
+```
+
+### CommentsPanel props
+
+The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `threads` (required) | `readonly CommentThreadData[]` |  |  |
+| `me` (required) | `string \| null` |  |  |
+| `canComment` | `boolean` | `true` |  |
+| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` |  | The filter, when the kit holds it (with `onFilterChange`); open threads at first otherwise. |
+| `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
+| `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view. |
+| `onSelect` | `(thread: string) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). |
+| `onNew` | `() => void` |  | New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). |
+| `newThread` | `CommentAnchor \| null` | `null` | Where a new thread goes: its field shows first, with the anchor's label. |
+| `onAdd` | `(anchor: CommentAnchor, body: string) => void` |  |  |
+| `onCancelNew` | `() => void` |  |  |
+| `onReply` | `(thread: string, body: string) => void` |  |  |
+| `onEdit` | `(thread: string, comment: string, body: string) => void` |  |  |
+| `onDelete` | `(thread: string, comment: string) => void` |  |  |
+| `onResolve` | `(thread: string, resolved: boolean) => void` |  |  |
+| `isOrphaned` | `(thread: CommentThreadData) => boolean` |  | Whether a thread's place is gone (CM-C4): it stays listed with its quote and label. |
+| `formatTime` | `(created: string) => string` |  |  |
+| `people` | `readonly CommentPerson[]` |  |  |
+| `renderReactions` | `(thread: CommentThreadData, comment: CommentData) => ReactNode` |  |  |
+| `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  |  |
+| `labels` | `Partial<CommentLabels>` |  |  |
+| `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
+| `testId` | `string` | `'comments-panel'` |  |
+
+## CommentThread and CommentComposer
+
+Editor chrome. A comment thread: each comment’s author, time and text, the replies and a reply field; reply, edit and delete the person’s own comments, resolve and reopen.
+
+Implements `KitCommon 1.0`: CM-C5 (the author’s name as the host gives it), CM-C9, CM-C11 (mentions and reactions only with `people`).
+
+```ts
+import { CommentThread, CommentComposer } from '@kition/tessera/ui'
+```
+
+### When to use
+
+- Beside a marker when it is pressed, and (compact) in CommentsPanel.
+
+### Keyboard
+
+| Keys | What they do |
+| --- | --- |
+| Enter | Sends the reply (or saves an edit). |
+| Shift+Enter | Breaks the line. |
+| Escape | Closes the thread (`onClose`); in an edit, leaves the edit. |
+
+### Example: A thread beside its marker
+
+```tsx
+import { useState } from 'react'
+import { CommentThread, type CommentThreadData } from '@kition/tessera/ui'
+
+// A thread beside its marker: Enter sends, Shift+Enter breaks the line, Escape closes.
+export default function Demo() {
+  const [thread, setThread] = useState<CommentThreadData>({
+    id: 't1',
+    anchor: { ids: ['B4'], label: 'B4' },
+    resolved: false,
+    comments: [{ id: 'c1', author: 'user:kai', name: 'Kai', body: 'Should this total include tax?', created: '2026-12-01T09:15:00Z' }],
+  })
+  return (
+    <div style={{ width: 300 }}>
+      <CommentThread
+        thread={thread}
+        me="user:me"
+        autoFocus
+        formatTime={(created) => created.slice(11, 16)}
+        onReply={(body) => setThread((now) => ({ ...now, comments: [...now.comments, { id: `c${now.comments.length + 1}`, author: 'user:me', name: 'Robin', body, created: new Date().toISOString() }] }))}
+        onEdit={(comment, body) => setThread((now) => ({ ...now, comments: now.comments.map((each) => (each.id === comment ? { ...each, body, edited: new Date().toISOString() } : each)) }))}
+        onDelete={(comment) => setThread((now) => ({ ...now, comments: now.comments.filter((each) => each.id !== comment) }))}
+        onResolve={(resolved) => setThread((now) => ({ ...now, resolved }))}
+      />
+    </div>
+  )
+}
+```
+
+### CommentThread props
+
+A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `thread` (required) | `CommentThreadData` |  |  |
+| `me` (required) | `string \| null` |  | The person's identity: their own comments can be edited and deleted. `null`: none are theirs. |
+| `canComment` | `boolean` | `true` | False: the thread is shown and nothing can be written (a viewer, a read-only file). |
+| `compact` | `boolean` | `false` | The panel's row: the first comment and the count of replies, no reply field. |
+| `selected` | `boolean` | `false` |  |
+| `onSelect` | `() => void` |  | A press on the thread (in the panel: select it and show its anchor). |
+| `onReply` | `(body: string) => void` |  |  |
+| `onEdit` | `(comment: string, body: string) => void` |  |  |
+| `onDelete` | `(comment: string) => void` |  | Deletes one comment (the kit deletes the thread with its first comment, if it does so). |
+| `onResolve` | `(resolved: boolean) => void` |  |  |
+| `onClose` | `() => void` |  | Escape: the thread beside its marker closes. |
+| `orphaned` | `boolean` | `false` | The thread's place was deleted: its `quote` and `label` show with a note (CM-C4). |
+| `showAnchor` | `boolean` | `false` | Shows the anchor's `label` and `quote` above the comments (in the panel). |
+| `autoFocus` | `boolean` | `false` | The reply field takes the keyboard as the thread opens. |
+| `formatTime` | `(created: string) => string` | `formatCommentTime` |  |
+| `people` | `readonly CommentPerson[]` |  | The document's people (CM-C11): without them no mentions or reactions show. |
+| `renderReactions` | `(comment: CommentData) => ReactNode` |  | A comment's reactions, drawn under it while `people` is given. |
+| `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end. |
+| `labels` | `Partial<CommentLabels>` |  |  |
+| `testId` | `string` | `'comment-thread'` |  |
+
+### CommentComposer props
+
+A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9).
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `onSubmit` (required) | `(body: string) => void` |  | Sends the text (trimmed, not empty); the field empties. |
+| `onCancel` | `() => void` |  | Escape. |
+| `placeholder` | `string` |  |  |
+| `submitLabel` | `string` |  | The send button's label ("Send", "Save"). |
+| `cancelButton` | `boolean` | `false` | A Cancel button beside it (a new thread, an edit). |
+| `initialValue` | `string` | `''` | The text at first (an edit). |
+| `autoFocus` | `boolean` | `false` |  |
+| `disabled` | `boolean` | `false` |  |
+| `mentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11). |
+| `labels` | `Partial<CommentLabels>` |  |  |
+| `testId` | `string` | `'comment-composer'` |  |
+
+## CommentMarker
+
+Editor chrome. The mark of a comment on the content, by the anchor’s kind: a pin with an initial or a count, a tint with a flag for text, a corner triangle for a cell.
+
+Implements `KitCommon 1.0`: CM-C8 (and CM-C9: a press opens the thread).
+
+```ts
+import { CommentMarker } from '@kition/tessera/ui'
+```
+
+### When not to
+
+- Markup a file format draws itself (a page archive’s highlight): it keeps its own look.
+- Resolved threads, unless the person chose to show them.
+
+### Example: Pin, range and cell
+
+```tsx
+import { useState } from 'react'
+import { CommentMarker } from '@kition/tessera/ui'
+
+// The marker follows the anchor's kind: a pin for points and objects, a tint and a flag for text, a corner for cells.
+export default function Demo() {
+  const [selected, setSelected] = useState<string | null>(null)
+  const pick = (id: string) => setSelected((now) => (now === id ? null : id))
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
+      <CommentMarker variant="pin" name="Kai" selected={selected === 'pin'} onPress={() => pick('pin')} />
+      <CommentMarker variant="pin" count={3} selected={selected === 'cluster'} onPress={() => pick('cluster')} />
+      <CommentMarker variant="pin" name="Robin" resolved />
+      <p style={{ margin: 0 }}>
+        Revenue{' '}
+        <CommentMarker variant="range" name="Kai" selected={selected === 'range'} onPress={() => pick('range')}>
+          grew by a third
+        </CommentMarker>{' '}
+        this year.
+      </p>
+      <div style={{ position: 'relative', width: 80, height: 24, border: '1px solid var(--kit-border)', padding: '2px 6px' }}>
+        1,250
+        <CommentMarker variant="cell" name="Kai" selected={selected === 'cell'} onPress={() => pick('cell')} />
+      </div>
+    </div>
+  )
+}
+```
+
+### CommentMarker props
+
+The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` (required) | `'pin' \| 'range' \| 'cell'` |  | The anchor's kind (CM-C8): `pin` (a round pin with an initial, or a count) for points and objects, `range` (a tint with a flag at its start) for text, `cell` (a corner triangle) for cells. |
+| `name` | `string` |  | The first author's display name: the pin's letter is its initial, and the marker's name says whose it is. |
+| `initial` | `string` |  | The pin's letter, over `name`'s initial. |
+| `count` | `number` |  | Several threads at one place: the pin shows the count in place of the initial. |
+| `resolved` | `boolean` | `false` |  |
+| `selected` | `boolean` | `false` | Its thread is open or selected. |
+| `label` | `string` |  | Its accessible name; by default "Comment by {name}", or "{count} comments". |
+| `onPress` | `(event: ReactMouseEvent<HTMLElement>) => void` |  | Opens the thread (CM-C9). |
+| `children` | `ReactNode` |  | A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text). |
+| `unread` | `boolean` | `false` | A dot for a comment the person has not read: only when the host gives the document's people (CM-C11). |
+| `style` | `CSSProperties` |  | Where the kit places it (a pin's `left`/`top`, a cell's corner). |
+| `className` | `string` |  |  |
+| `testId` | `string` |  |  |
 
 ## ReferencePointPicker
 

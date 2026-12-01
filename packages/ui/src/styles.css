@@ -1641,6 +1641,455 @@ select.kui-ribbon-field:disabled {
   font-size: var(--kui-font-size-sm);
 }
 
+/* ExportDialog: a preview on the left when given, the rows on the right (label, control). */
+.kui-export {
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+}
+
+.kui-export-rows-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.kui-export-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kui-export-row {
+  display: contents;
+}
+
+.kui-export-label {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+}
+
+.kui-export-control {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.kui-export-slider,
+.kui-export-scale,
+.kui-export-color,
+.kui-export-destination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.kui-export-slider .kui-range {
+  flex: 1;
+}
+
+.kui-export-swatch {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-control);
+  background: var(--kit-surface);
+  cursor: pointer;
+}
+
+.kui-export-swatch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.kui-export-folder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kui-export-preview {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+}
+
+.kui-export-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  overflow: hidden;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-control);
+  background: var(--kit-canvas);
+}
+
+.kui-export-picture > :is(img, canvas, svg) {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.kui-export-preview[aria-busy='true'] .kui-export-picture {
+  opacity: 0.6;
+}
+
+.kui-export-preview-error {
+  padding: 8px;
+  color: var(--kit-danger);
+  font-size: var(--kui-font-size-sm);
+  text-align: center;
+}
+
+.kui-export-facts {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.kui-export-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.kui-export-phrase {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+}
+
+/* A progress bar: the done part in the primary colour; with no fraction, a part that moves. */
+.kui-progress {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--kui-radius-xs);
+  background: var(--kit-surface-muted);
+}
+
+.kui-progress-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kit-primary);
+  transition: width 0.2s ease;
+}
+
+.kui-progress[data-indeterminate] .kui-progress-bar {
+  width: 30%;
+  animation: kui-progress-move 1.2s ease-in-out infinite;
+}
+
+@keyframes kui-progress-move {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kui-progress[data-indeterminate] .kui-progress-bar {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* Comments: markers on the content, threads, the composer, and the panel. */
+.kui-comment-marker {
+  --kui-comment-color: var(--kit-primary);
+  box-sizing: border-box;
+}
+
+.kui-comment-marker[data-resolved] {
+  --kui-comment-color: var(--kit-text-muted);
+}
+
+.kui-comment-marker[data-variant='pin'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--kit-surface);
+  border-radius: 12px 12px 12px 2px;
+  background: var(--kui-comment-color);
+  box-shadow: var(--kit-shadow-card);
+  color: var(--kit-primary-text);
+  font-size: var(--kui-font-size-xs);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kui-comment-marker[data-variant='pin'][data-selected] {
+  outline: 2px solid var(--kui-comment-color);
+  outline-offset: 1px;
+}
+
+.kui-comment-marker[data-variant='pin']:focus-visible,
+.kui-comment-flag:focus-visible,
+.kui-comment-marker[data-variant='cell']:focus-visible {
+  outline: 2px solid var(--kit-primary);
+  outline-offset: 2px;
+}
+
+.kui-comment-marker[data-unread]::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--kit-surface);
+  border-radius: 50%;
+  background: var(--kit-danger);
+}
+
+.kui-comment-marker[data-variant='pin'],
+.kui-comment-marker[data-variant='range'] {
+  position: relative;
+}
+
+.kui-comment-tint {
+  background: var(--kit-primary-soft);
+  cursor: pointer;
+}
+
+.kui-comment-marker[data-variant='range'][data-selected] .kui-comment-tint {
+  background: color-mix(in srgb, var(--kit-primary) 32%, transparent);
+}
+
+.kui-comment-marker[data-variant='range'][data-resolved] .kui-comment-tint {
+  background: color-mix(in srgb, var(--kit-text-muted) 16%, transparent);
+}
+
+/* The flag at a range's start: a small triangle above the line. */
+.kui-comment-flag {
+  display: inline-block;
+  width: 8px;
+  height: 10px;
+  margin-right: 1px;
+  padding: 0;
+  border: 0;
+  vertical-align: text-top;
+  background: var(--kui-comment-color);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  cursor: pointer;
+}
+
+/* A cell's corner: a triangle in its top right corner (the kit places it in the cell). */
+.kui-comment-marker[data-variant='cell'] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  background: var(--kui-comment-color);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  cursor: pointer;
+}
+
+.kui-comment-marker[data-variant='cell'][data-selected] {
+  width: 11px;
+  height: 11px;
+}
+
+.kui-comment-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  color: var(--kit-text);
+  font-size: var(--kui-font-size-sm);
+}
+
+.kui-comment-thread[data-compact] {
+  cursor: pointer;
+}
+
+.kui-comment-thread[data-compact]:hover {
+  border-color: color-mix(in srgb, var(--kit-primary) 40%, var(--kit-border));
+}
+
+.kui-comment-thread[data-selected] {
+  border-color: var(--kit-primary);
+  box-shadow: 0 0 0 1px var(--kit-primary);
+}
+
+.kui-comment-thread[data-resolved] .kui-comment-body {
+  color: var(--kit-text-muted);
+}
+
+.kui-comment-anchor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+}
+
+.kui-comment-anchor-label {
+  font-weight: 600;
+}
+
+.kui-comment-quote {
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 6px;
+  border-left: 2px solid var(--kit-border);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kui-comment-orphaned {
+  color: var(--kui-warning);
+}
+
+.kui-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kui-comment-byline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+}
+
+.kui-comment-author {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kui-comment-time,
+.kui-comment-edited,
+.kui-comment-replies,
+.kui-comment-status {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+  white-space: nowrap;
+}
+
+.kui-comment-tools {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* The tools show on hover and with the keyboard inside; always in the selected thread. */
+.kui-comment-thread:not([data-selected]) .kui-comment:not(:hover, :focus-within) .kui-comment-tools {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .kui-comment-thread .kui-comment .kui-comment-tools {
+    opacity: 1;
+  }
+}
+
+.kui-comment-body {
+  padding-left: 30px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.kui-comment-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 30px;
+}
+
+.kui-comment-replies {
+  padding-left: 30px;
+}
+
+.kui-comment-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kui-comment-composer .kui-textarea {
+  width: 100%;
+  resize: none;
+}
+
+.kui-comment-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.kui-comments-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kit-text);
+}
+
+.kui-comments-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--kit-surface);
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+}
+
+.kui-comments-filter {
+  padding: 0 12px 8px;
+}
+
+.kui-comments-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.kui-comments-none {
+  padding: 24px 0;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+  text-align: center;
+}
+
 .kui-toasts {
   position: fixed;
   top: 12px;

@@ -84,6 +84,11 @@ export function DocsPage({ id }: { id: string }) {
           <p>
             <Prose text={entry.summary} />
           </p>
+          {entry.implements ? (
+            <p className="docs-implements">
+              Implements <Prose text={entry.implements} />
+            </p>
+          ) : null}
           {importLine ? (
             <div className="docs-import">
               <code>{highlight(importLine)}</code>

@@ -1,0 +1,403 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { act, useState, type ReactNode } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import ts from 'typescript'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createStrings, StringsProvider, TESSERA_CATALOGS } from './context'
+import { CommentComposer, CommentMarker, CommentsPanel, CommentThread, type CommentFilter, type CommentsPanelProps, type CommentThreadData } from './index'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const here = dirname(fileURLToPath(import.meta.url))
+const nativeTextareaValue = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')!.set!
+
+let root: Root | null = null
+let host: HTMLDivElement | null = null
+afterEach(() => {
+  if (root) act(() => root!.unmount())
+  root = null
+  host?.remove()
+  host = null
+  document.body.innerHTML = ''
+})
+
+function render(node: ReactNode) {
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  act(() => root!.render(node))
+}
+
+const byTest = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
+const allByTest = (id: string) => [...document.querySelectorAll(`[data-testid="${id}"]`)] as HTMLElement[]
+const press = (element: Element | null) => act(() => (element as HTMLElement).click())
+function type(field: HTMLTextAreaElement, text: string) {
+  act(() => {
+    nativeTextareaValue.call(field, text)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+function key(target: EventTarget, name: string, init: KeyboardEventInit = {}) {
+  let event!: KeyboardEvent
+  act(() => {
+    event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init })
+    target.dispatchEvent(event)
+  })
+  return event
+}
+
+const time = (created: string) => created.slice(11, 16)
+
+const THREADS: CommentThreadData[] = [
+  {
+    id: 't1',
+    anchor: { ids: ['shape-1'], label: 'Slide 2' },
+    resolved: false,
+    comments: [
+      { id: 'c1', author: 'user:ann', name: 'Ann', body: 'Make the title larger', created: '2026-12-01T09:15:00Z' },
+      { id: 'c2', author: 'user:bo', name: 'Bo', body: 'Done', created: '2026-12-01T09:20:00Z', edited: '2026-12-01T09:21:00Z' },
+    ],
+  },
+  {
+    id: 't2',
+    anchor: { ids: ['p-7'], field: 'text', range: { start: 4, end: 12 }, quote: 'quarterly results', label: 'Page 3' },
+    resolved: true,
+    comments: [{ id: 'c3', author: 'user:bo', name: 'Bo', body: 'Check the figure', created: '2026-12-01T10:00:00Z' }],
+  },
+  {
+    id: 't3',
+    anchor: { ids: ['gone'], quote: 'an old paragraph', label: 'Page 1' },
+    resolved: false,
+    comments: [{ id: 'c4', author: 'user:ann', name: 'Ann', body: 'Cut this?', created: '2026-12-01T11:00:00Z' }],
+  },
+]
+
+describe('CommentMarker', () => {
+  it('draws a pin with the author’s initial, or the count of threads at one place (CM-C8)', () => {
+    const onPress = vi.fn()
+    render(
+      <>
+        <CommentMarker variant="pin" name="ann" onPress={onPress} testId="one" />
+        <CommentMarker variant="pin" name="Ann" count={3} testId="many" />
+      </>,
+    )
+    const one = byTest('one')!
+    expect(one.tagName).toBe('BUTTON')
+    expect(one.dataset.variant).toBe('pin')
+    expect(one.textContent).toBe('A')
+    expect(one.getAttribute('aria-label')).toBe('Comment by ann')
+    expect(byTest('many')!.textContent).toBe('3')
+    expect(byTest('many')!.getAttribute('aria-label')).toBe('3 comments')
+    press(one)
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks resolved and selected markers, and does not pass the press to the content under it', () => {
+    const under = vi.fn()
+    render(
+      <div onClick={under}>
+        <CommentMarker variant="pin" initial="B" resolved selected label="Bo's comment" testId="pin" />
+      </div>,
+    )
+    const pin = byTest('pin')!
+    expect(pin.hasAttribute('data-resolved')).toBe(true)
+    expect(pin.hasAttribute('data-selected')).toBe(true)
+    expect(pin.getAttribute('aria-pressed')).toBe('true')
+    expect(pin.getAttribute('aria-label')).toBe("Bo's comment")
+    press(pin)
+    expect(under).not.toHaveBeenCalled()
+  })
+
+  it('draws a range as a tint with a flag at its start, and a cell as a corner triangle', () => {
+    const onPress = vi.fn()
+    render(
+      <>
+        <CommentMarker variant="range" name="Ann" onPress={onPress} testId="range">
+          quarterly results
+        </CommentMarker>
+        <CommentMarker variant="range" name="Ann" testId="flag" />
+        <CommentMarker variant="cell" name="Ann" testId="cell" />
+      </>,
+    )
+    const range = byTest('range')!
+    expect(range.firstElementChild).toBe(byTest('range-flag'))
+    expect(range.querySelector('.kui-comment-tint')?.textContent).toBe('quarterly results')
+    press(range.querySelector('.kui-comment-tint'))
+    press(byTest('range-flag'))
+    expect(onPress).toHaveBeenCalledTimes(2)
+    expect(byTest('flag')!.querySelector('.kui-comment-tint')).toBeNull()
+    expect(byTest('cell')!.dataset.variant).toBe('cell')
+    expect(byTest('cell')!.textContent).toBe('')
+  })
+})
+
+describe('CommentComposer', () => {
+  it('sends on Enter, breaks the line on Shift+Enter, cancels on Escape (CM-C9)', () => {
+    const onSubmit = vi.fn()
+    const onCancel = vi.fn()
+    render(<CommentComposer onSubmit={onSubmit} onCancel={onCancel} />)
+    const field = byTest('comment-composer-input') as HTMLTextAreaElement
+    type(field, '  First line  ')
+    expect(key(field, 'Enter', { shiftKey: true }).defaultPrevented).toBe(false)
+    expect(onSubmit).not.toHaveBeenCalled()
+    key(field, 'Enter')
+    expect(onSubmit).toHaveBeenCalledWith('First line')
+    expect(field.value).toBe('')
+    key(field, 'Escape')
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing empty, and nothing while an input method composes', () => {
+    const onSubmit = vi.fn()
+    render(<CommentComposer onSubmit={onSubmit} />)
+    const field = byTest('comment-composer-input') as HTMLTextAreaElement
+    key(field, 'Enter')
+    type(field, '   ')
+    key(field, 'Enter')
+    expect((byTest('comment-composer-send') as HTMLButtonElement).disabled).toBe(true)
+    type(field, '批注')
+    key(field, 'Enter', { isComposing: true })
+    expect(onSubmit).not.toHaveBeenCalled()
+    press(byTest('comment-composer-send'))
+    expect(onSubmit).toHaveBeenCalledWith('批注')
+  })
+})
+
+describe('CommentThread', () => {
+  it('shows each comment’s author, time and text, and the person’s own actions only on their comments', () => {
+    render(<CommentThread thread={THREADS[0]} me="user:ann" formatTime={time} onReply={() => undefined} onEdit={() => undefined} onDelete={() => undefined} onResolve={() => undefined} />)
+    const comments = allByTest('comment-thread-comment')
+    expect(comments.map((comment) => comment.querySelector('.kui-comment-author')?.textContent)).toEqual(['Ann', 'Bo'])
+    expect(comments.map((comment) => comment.querySelector('time')?.textContent)).toEqual(['09:15', '09:20'])
+    expect(allByTest('comment-thread-body').map((body) => body.textContent)).toEqual(['Make the title larger', 'Done'])
+    expect(comments[1].querySelector('.kui-comment-edited')?.textContent).toBe('(edited)')
+    // Edit and delete on Ann's comment only; resolve on the thread's first comment.
+    expect(comments[0].querySelector('[data-testid="comment-thread-edit"]')).not.toBeNull()
+    expect(comments[0].querySelector('[data-testid="comment-thread-delete"]')).not.toBeNull()
+    expect(comments[1].querySelector('[data-testid="comment-thread-edit"]')).toBeNull()
+    expect(comments[1].querySelector('[data-testid="comment-thread-delete"]')).toBeNull()
+    expect(allByTest('comment-thread-resolve')).toHaveLength(1)
+    expect(byTest('comment-thread-reply-input')).not.toBeNull()
+  })
+
+  it('replies, resolves, reopens and deletes through its callbacks', () => {
+    const onReply = vi.fn()
+    const onResolve = vi.fn()
+    const onDelete = vi.fn()
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onReply={onReply} onResolve={onResolve} onDelete={onDelete} />)
+    const field = byTest('comment-thread-reply-input') as HTMLTextAreaElement
+    expect(field.placeholder).toBe('Reply…')
+    type(field, 'Thanks')
+    key(field, 'Enter')
+    expect(onReply).toHaveBeenCalledWith('Thanks')
+    expect(byTest('comment-thread-resolve')?.getAttribute('aria-label')).toBe('Resolve')
+    press(byTest('comment-thread-resolve'))
+    expect(onResolve).toHaveBeenCalledWith(true)
+    press(byTest('comment-thread-delete'))
+    expect(onDelete).toHaveBeenCalledWith('c1')
+    act(() => root!.unmount())
+    render(<CommentThread thread={THREADS[1]} me="user:bo" onReply={onReply} onResolve={onResolve} />)
+    expect(byTest('comment-thread-resolve')?.getAttribute('aria-label')).toBe('Reopen')
+    press(byTest('comment-thread-resolve'))
+    expect(onResolve).toHaveBeenLastCalledWith(false)
+    // A resolved thread takes no replies until it is reopened.
+    expect(byTest('comment-thread-reply-input')).toBeNull()
+  })
+
+  it('edits the person’s own comment in place: Enter saves, Escape keeps the text and the thread open', () => {
+    const onEdit = vi.fn()
+    const onClose = vi.fn()
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onEdit={onEdit} onClose={onClose} onReply={() => undefined} />)
+    press(byTest('comment-thread-edit'))
+    const editor = byTest('comment-thread-editor-input') as HTMLTextAreaElement
+    expect(editor.value).toBe('Make the title larger')
+    expect(document.activeElement).toBe(editor)
+    key(editor, 'Escape')
+    expect(byTest('comment-thread-editor-input')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(onEdit).not.toHaveBeenCalled()
+    press(byTest('comment-thread-edit'))
+    const again = byTest('comment-thread-editor-input') as HTMLTextAreaElement
+    type(again, 'Make the title much larger')
+    key(again, 'Enter')
+    expect(onEdit).toHaveBeenCalledWith('c1', 'Make the title much larger')
+    expect(byTest('comment-thread-editor-input')).toBeNull()
+  })
+
+  it('closes on Escape (CM-C9)', () => {
+    const onClose = vi.fn()
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onClose={onClose} onReply={() => undefined} autoFocus />)
+    const field = byTest('comment-thread-reply-input') as HTMLTextAreaElement
+    expect(document.activeElement).toBe(field)
+    key(field, 'Escape')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('writes nothing when the person cannot comment', () => {
+    render(<CommentThread thread={THREADS[0]} me="user:ann" canComment={false} onReply={() => undefined} onDelete={() => undefined} onEdit={() => undefined} onResolve={() => undefined} />)
+    expect(byTest('comment-thread-reply-input')).toBeNull()
+    expect(byTest('comment-thread-delete')).toBeNull()
+    expect(byTest('comment-thread-edit')).toBeNull()
+    expect(byTest('comment-thread-resolve')).toBeNull()
+  })
+
+  it('shows the first comment and the count of replies in its compact form', () => {
+    render(<CommentThread thread={THREADS[0]} me="user:ann" compact onReply={() => undefined} />)
+    expect(allByTest('comment-thread-comment')).toHaveLength(1)
+    expect(byTest('comment-thread-replies')?.textContent).toBe('1 reply')
+    expect(byTest('comment-thread-reply-input')).toBeNull()
+  })
+
+  it('shows mentions and reactions only when the host gives the document’s people (CM-C11)', () => {
+    const reactions = () => <span data-testid="reactions">+1</span>
+    const mentions = (insert: (text: string) => void) => (
+      <button type="button" data-testid="mention" onClick={() => insert('@Bo ')}>
+        @
+      </button>
+    )
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onReply={() => undefined} renderReactions={reactions} renderMentions={mentions} />)
+    expect(byTest('reactions')).toBeNull()
+    expect(byTest('mention')).toBeNull()
+    act(() => root!.unmount())
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onReply={() => undefined} renderReactions={reactions} renderMentions={mentions} people={[{ id: 'user:bo', name: 'Bo' }]} />)
+    expect(allByTest('reactions')).toHaveLength(2)
+    press(byTest('mention'))
+    expect((byTest('comment-thread-reply-input') as HTMLTextAreaElement).value).toBe('@Bo ')
+  })
+})
+
+type PanelHarnessProps = Partial<CommentsPanelProps> & { onPick?: (id: string) => void }
+
+function PanelHarness({ onPick, ...props }: PanelHarnessProps) {
+  const [selected, setSelected] = useState<string | null>(null)
+  return (
+    <CommentsPanel
+      threads={THREADS}
+      me="user:ann"
+      selected={selected}
+      onSelect={(id) => {
+        onPick?.(id)
+        setSelected(id)
+      }}
+      formatTime={time}
+      {...props}
+    />
+  )
+}
+
+describe('CommentsPanel', () => {
+  it('has the title "Comments" with the count, a filter of open threads at first, and Previous and Next (CM-C10)', () => {
+    render(<PanelHarness />)
+    const panel = byTest('comments-panel')!
+    expect(panel.tagName).toBe('ASIDE')
+    expect(panel.dataset.side).toBe('right')
+    expect(panel.style.width).toBe('320px')
+    expect(panel.querySelector('.kui-panel-header')?.textContent).toContain('Comments')
+    expect(byTest('comments-panel-count')?.textContent).toBe('2')
+    expect([...byTest('comments-panel-filter')!.querySelectorAll('button')].map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
+      ['Open', 'true'],
+      ['Resolved', 'false'],
+      ['All', 'false'],
+    ])
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t1', 't3'])
+    expect(byTest('comments-panel-previous')?.getAttribute('aria-label')).toBe('Previous Comment')
+    expect(byTest('comments-panel-next')?.getAttribute('aria-label')).toBe('Next Comment')
+  })
+
+  it('filters open, resolved and all threads', () => {
+    const changes: CommentFilter[] = []
+    render(<PanelHarness onFilterChange={(filter) => changes.push(filter)} />)
+    press(byTest('comments-panel-filter-resolved'))
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t2'])
+    expect(byTest('comments-panel-count')?.textContent).toBe('1')
+    press(byTest('comments-panel-filter-all'))
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t1', 't2', 't3'])
+    expect(changes).toEqual(['resolved', 'all'])
+  })
+
+  it('goes to the next and previous thread of the list, round', () => {
+    const picked: string[] = []
+    render(<PanelHarness onPick={(id) => picked.push(id)} />)
+    press(byTest('comments-panel-next'))
+    press(byTest('comments-panel-next'))
+    press(byTest('comments-panel-next'))
+    press(byTest('comments-panel-previous'))
+    expect(picked).toEqual(['t1', 't3', 't1', 't3'])
+  })
+
+  it('lists threads compact and draws the selected one whole, with its reply field', () => {
+    const onReply = vi.fn()
+    render(<PanelHarness onReply={onReply} />)
+    const [first] = allByTest('comments-panel-thread')
+    expect(first.hasAttribute('data-compact')).toBe(true)
+    expect(first.querySelector('[data-testid="comments-panel-thread-anchor"]')?.textContent).toBe('Slide 2')
+    press(first)
+    const selected = document.querySelector('[data-thread="t1"]') as HTMLElement
+    expect(selected.hasAttribute('data-selected')).toBe(true)
+    expect(selected.hasAttribute('data-compact')).toBe(false)
+    const field = byTest('comments-panel-thread-reply-input') as HTMLTextAreaElement
+    type(field, 'On it')
+    key(field, 'Enter')
+    expect(onReply).toHaveBeenCalledWith('t1', 'On it')
+  })
+
+  it('keeps a thread whose place is gone, with its quote and label (CM-C4)', () => {
+    render(<PanelHarness isOrphaned={(thread) => thread.id === 't3'} />)
+    const orphan = document.querySelector('[data-thread="t3"]') as HTMLElement
+    expect(orphan.hasAttribute('data-orphaned')).toBe(true)
+    const anchor = orphan.querySelector('[data-testid="comments-panel-thread-anchor"]')!
+    expect(anchor.querySelector('.kui-comment-anchor-label')?.textContent).toBe('Page 1')
+    expect(anchor.querySelector('q')?.textContent).toBe('an old paragraph')
+    expect(orphan.querySelector('[data-testid="comments-panel-thread-orphaned"]')?.textContent).toBe('Its place was deleted')
+  })
+
+  it('says so in one sentence when there are no comments, with a New Comment button (CM-C10)', () => {
+    const onNew = vi.fn()
+    render(<CommentsPanel threads={[]} me="user:ann" onNew={onNew} />)
+    const panel = byTest('comments-panel')!
+    expect(panel.querySelector('.kui-empty-title')?.textContent).toBe('No comments yet. Select something and add one.')
+    expect(byTest('comments-panel-empty-new')?.textContent).toBe('New Comment')
+    press(byTest('comments-panel-empty-new'))
+    expect(onNew).toHaveBeenCalledTimes(1)
+    expect(byTest('comments-panel-count')?.textContent).toBe('0')
+  })
+
+  it('says when the filter leaves nothing', () => {
+    render(<CommentsPanel threads={[THREADS[1]]} me="user:ann" />)
+    expect(byTest('comments-panel-none')?.textContent).toBe('No open comments.')
+  })
+
+  it('starts a thread at the anchor the kit gives, and cancels it on Escape', () => {
+    const onAdd = vi.fn()
+    const onCancelNew = vi.fn()
+    const anchor = { ids: ['cell-B4'], label: 'B4' }
+    render(<CommentsPanel threads={[]} me="user:ann" newThread={anchor} onAdd={onAdd} onCancelNew={onCancelNew} />)
+    expect(byTest('comments-panel-new-thread')?.textContent).toContain('B4')
+    const field = byTest('comments-panel-composer-input') as HTMLTextAreaElement
+    expect(document.activeElement).toBe(field)
+    type(field, 'Is this total right?')
+    key(field, 'Enter')
+    expect(onAdd).toHaveBeenCalledWith(anchor, 'Is this total right?')
+    key(field, 'Escape')
+    expect(onCancelNew).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes its labels from the editor’s strings', () => {
+    render(
+      <StringsProvider strings={createStrings(TESSERA_CATALOGS, 'zh-CN')}>
+        <PanelHarness />
+      </StringsProvider>,
+    )
+    expect(byTest('comments-panel')!.querySelector('.kui-panel-header')?.textContent).toContain('批注')
+    expect([...byTest('comments-panel-filter')!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['未解决', '已解决', '全部'])
+  })
+
+  it('knows no host and no engine: it imports React and Tessera only', () => {
+    const source = readFileSync(join(here, 'Comments.tsx'), 'utf8')
+    const imports = ts.preProcessFile(source, true, true).importedFiles.map((file) => file.fileName)
+    for (const name of imports) expect(name === 'react' || name.startsWith('./') || name === '@kition/tessera/icons/react', name).toBe(true)
+  })
+})

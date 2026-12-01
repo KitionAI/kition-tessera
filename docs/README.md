@@ -71,6 +71,7 @@ These files are the same docs as [tessera.kition.ai](https://tessera.kition.ai),
 - [ContextMenu](components/context-menu.md): A menu at a point, for right-clicks.
 - [Dialog](components/dialog.md): A modal (or modeless) dialog with a title, content, and actions, on the layer stack: Escape closes the newest open dialog, after any menu or popover open above it.
 - [PreviewDialog](components/preview-dialog.md): A dialog whose values preview live in the document: the kit supplies begin, update and end.
+- [ExportDialog](components/export-dialog.md): The one export dialog of every kit: format, scope, the format’s options and destination, a preview beside them, and Cancel then Export; it shows progress, Stop, and a failure inside it.
 - [Toast](components/toast.md): A short notice at the top. Render Toaster once; call toast() or toast.success(), .error(), .loading(), .promise() anywhere, with an id to replace a notice and an action button.
 - [Modal](components/modal.md): A composable modal dialog for host apps: header, content, footer; it traps focus and closes on Escape or an outside press.
 - [Tooltip](components/tooltip.md): A short label shown on hover or keyboard focus, for an icon or a status that needs a word.
@@ -87,6 +88,9 @@ These files are the same docs as [tessera.kition.ai](https://tessera.kition.ai),
 - [Ribbon](components/ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 - [OverflowStrip](components/overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
 - [StatusBar](components/status-bar.md): The bottom bar: document facts on the left, zoom on the right.
+- [CommentsPanel](components/comments-panel.md): The list of comment threads on the right: “Comments” and the count, a filter (open, resolved, all), previous and next, compact threads with the selected one whole, and an empty state with New Comment.
+- [CommentThread and CommentComposer](components/comment-thread.md): A comment thread: each comment’s author, time and text, the replies and a reply field; reply, edit and delete the person’s own comments, resolve and reopen.
+- [CommentMarker](components/comment-marker.md): The mark of a comment on the content, by the anchor’s kind: a pin with an initial or a count, a tint with a flag for text, a corner triangle for a cell.
 - [ReferencePointPicker](components/reference-point-picker.md): Nine points of a box (corners, the middles of its sides, its centre) to place and transform from, one chosen.
 - [TableSizePicker](components/table-size-picker.md): Pick a table size by hovering a grid.
 - [Gallery](components/gallery.md): A grid of cells to pick one from, each a character, an icon or a preview: a symbol table, a shape gallery, table styles or layout thumbnails.

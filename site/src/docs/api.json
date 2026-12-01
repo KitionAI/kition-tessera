@@ -1477,6 +1477,509 @@
   "props": [],
   "domProps": true
  },
+ "CommentComposer": {
+  "description": "A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9).",
+  "props": [
+   {
+    "name": "onSubmit",
+    "type": "(body: string) => void",
+    "required": true,
+    "default": null,
+    "doc": "Sends the text (trimmed, not empty); the field empties."
+   },
+   {
+    "name": "onCancel",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Escape."
+   },
+   {
+    "name": "placeholder",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "submitLabel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "The send button's label (\"Send\", \"Save\")."
+   },
+   {
+    "name": "cancelButton",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "A Cancel button beside it (a new thread, an edit)."
+   },
+   {
+    "name": "initialValue",
+    "type": "string",
+    "required": false,
+    "default": "''",
+    "doc": "The text at first (an edit)."
+   },
+   {
+    "name": "autoFocus",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": ""
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": ""
+   },
+   {
+    "name": "mentions",
+    "type": "(insert: (text: string) => void) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<CommentLabels>",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": "'comment-composer'",
+    "doc": ""
+   }
+  ],
+  "domProps": false
+ },
+ "CommentMarker": {
+  "description": "The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner.",
+  "props": [
+   {
+    "name": "variant",
+    "type": "'pin' | 'range' | 'cell'",
+    "required": true,
+    "default": null,
+    "doc": "The anchor's kind (CM-C8): `pin` (a round pin with an initial, or a count) for points and\nobjects, `range` (a tint with a flag at its start) for text, `cell` (a corner triangle) for cells.",
+    "options": [
+     "range",
+     "cell",
+     "pin"
+    ]
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "The first author's display name: the pin's letter is its initial, and the marker's name says whose it is."
+   },
+   {
+    "name": "initial",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "The pin's letter, over `name`'s initial."
+   },
+   {
+    "name": "count",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "doc": "Several threads at one place: the pin shows the count in place of the initial."
+   },
+   {
+    "name": "resolved",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": ""
+   },
+   {
+    "name": "selected",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "Its thread is open or selected."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "Its accessible name; by default \"Comment by {name}\", or \"{count} comments\"."
+   },
+   {
+    "name": "onPress",
+    "type": "(event: ReactMouseEvent<HTMLElement>) => void",
+    "required": false,
+    "default": null,
+    "doc": "Opens the thread (CM-C9)."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text)."
+   },
+   {
+    "name": "unread",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "A dot for a comment the person has not read: only when the host gives the document's people (CM-C11)."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "doc": "Where the kit places it (a pin's `left`/`top`, a cell's corner)."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": ""
+   }
+  ],
+  "domProps": false
+ },
+ "CommentsPanel": {
+  "description": "The list of threads, on the right (CM-C10): \"Comments\" and the count, a filter, Previous and Next, the threads, and an empty state.",
+  "props": [
+   {
+    "name": "threads",
+    "type": "readonly CommentThreadData[]",
+    "required": true,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "me",
+    "type": "string | null",
+    "required": true,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "canComment",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "doc": ""
+   },
+   {
+    "name": "filter",
+    "type": "CommentFilter",
+    "required": false,
+    "default": null,
+    "doc": "The filter, when the kit holds it (with `onFilterChange`); open threads at first otherwise.",
+    "options": [
+     "resolved",
+     "open",
+     "all"
+    ]
+   },
+   {
+    "name": "onFilterChange",
+    "type": "(filter: CommentFilter) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "selected",
+    "type": "string | null",
+    "required": false,
+    "default": "null",
+    "doc": "The selected thread: drawn whole, with its reply field, and scrolled into view."
+   },
+   {
+    "name": "onSelect",
+    "type": "(thread: string) => void",
+    "required": false,
+    "default": null,
+    "doc": "A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`)."
+   },
+   {
+    "name": "onNew",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`)."
+   },
+   {
+    "name": "newThread",
+    "type": "CommentAnchor | null",
+    "required": false,
+    "default": "null",
+    "doc": "Where a new thread goes: its field shows first, with the anchor's label."
+   },
+   {
+    "name": "onAdd",
+    "type": "(anchor: CommentAnchor, body: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onCancelNew",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onReply",
+    "type": "(thread: string, body: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onEdit",
+    "type": "(thread: string, comment: string, body: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onDelete",
+    "type": "(thread: string, comment: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onResolve",
+    "type": "(thread: string, resolved: boolean) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "isOrphaned",
+    "type": "(thread: CommentThreadData) => boolean",
+    "required": false,
+    "default": null,
+    "doc": "Whether a thread's place is gone (CM-C4): it stays listed with its quote and label."
+   },
+   {
+    "name": "formatTime",
+    "type": "(created: string) => string",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "people",
+    "type": "readonly CommentPerson[]",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "renderReactions",
+    "type": "(thread: CommentThreadData, comment: CommentData) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "renderMentions",
+    "type": "(insert: (text: string) => void) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "labels",
+    "type": "Partial<CommentLabels>",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "width",
+    "type": "number | string",
+    "required": false,
+    "default": "320",
+    "doc": "Its width, px or any CSS width; 320 by default."
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": "'comments-panel'",
+    "doc": ""
+   }
+  ],
+  "domProps": false
+ },
+ "CommentThread": {
+  "description": "A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen.",
+  "props": [
+   {
+    "name": "thread",
+    "type": "CommentThreadData",
+    "required": true,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "me",
+    "type": "string | null",
+    "required": true,
+    "default": null,
+    "doc": "The person's identity: their own comments can be edited and deleted. `null`: none are theirs."
+   },
+   {
+    "name": "canComment",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "doc": "False: the thread is shown and nothing can be written (a viewer, a read-only file)."
+   },
+   {
+    "name": "compact",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The panel's row: the first comment and the count of replies, no reply field."
+   },
+   {
+    "name": "selected",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": ""
+   },
+   {
+    "name": "onSelect",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "A press on the thread (in the panel: select it and show its anchor)."
+   },
+   {
+    "name": "onReply",
+    "type": "(body: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onEdit",
+    "type": "(comment: string, body: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onDelete",
+    "type": "(comment: string) => void",
+    "required": false,
+    "default": null,
+    "doc": "Deletes one comment (the kit deletes the thread with its first comment, if it does so)."
+   },
+   {
+    "name": "onResolve",
+    "type": "(resolved: boolean) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onClose",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Escape: the thread beside its marker closes."
+   },
+   {
+    "name": "orphaned",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The thread's place was deleted: its `quote` and `label` show with a note (CM-C4)."
+   },
+   {
+    "name": "showAnchor",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "Shows the anchor's `label` and `quote` above the comments (in the panel)."
+   },
+   {
+    "name": "autoFocus",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The reply field takes the keyboard as the thread opens."
+   },
+   {
+    "name": "formatTime",
+    "type": "(created: string) => string",
+    "required": false,
+    "default": "formatCommentTime",
+    "doc": ""
+   },
+   {
+    "name": "people",
+    "type": "readonly CommentPerson[]",
+    "required": false,
+    "default": null,
+    "doc": "The document's people (CM-C11): without them no mentions or reactions show."
+   },
+   {
+    "name": "renderReactions",
+    "type": "(comment: CommentData) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "A comment's reactions, drawn under it while `people` is given."
+   },
+   {
+    "name": "renderMentions",
+    "type": "(insert: (text: string) => void) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<CommentLabels>",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": "'comment-thread'",
+    "doc": ""
+   }
+  ],
+  "domProps": false
+ },
  "ConfirmProvider": {
   "description": "Lets `useConfirm` ask from anywhere inside it; asks queue and show one at a time.",
   "props": [
@@ -2367,6 +2870,131 @@
     "required": false,
     "default": null,
     "doc": ""
+   }
+  ],
+  "domProps": false
+ },
+ "ExportDialog": {
+  "description": "The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, destination; Cancel, then Export.",
+  "props": [
+   {
+    "name": "formats",
+    "type": "readonly ExportFormat[]",
+    "required": true,
+    "default": null,
+    "doc": "The formats, in the manifest's order. Up to 6 show as a segmented choice, more as a drop-down."
+   },
+   {
+    "name": "scopes",
+    "type": "readonly ExportScope[]",
+    "required": false,
+    "default": "[]",
+    "doc": "The scopes the kit has; none (or one) draws no scope row."
+   },
+   {
+    "name": "scope",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "The chosen scope's id."
+   },
+   {
+    "name": "onScopeChange",
+    "type": "(scope: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "fields",
+    "type": "readonly ExportField[]",
+    "required": false,
+    "default": "[]",
+    "doc": "The options; a field whose `formats` does not name `value.format` is not shown."
+   },
+   {
+    "name": "value",
+    "type": "ExportValue",
+    "required": true,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onChange",
+    "type": "(value: ExportValue) => void",
+    "required": true,
+    "default": null,
+    "doc": "The new values, whole: a changed key and every other key as it was."
+   },
+   {
+    "name": "preview",
+    "type": "ExportPreview",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "destination",
+    "type": "{ label: string; onChoose?: () => void }",
+    "required": false,
+    "default": null,
+    "doc": "Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row."
+   },
+   {
+    "name": "state",
+    "type": "ExportState",
+    "required": false,
+    "default": "{ status: 'idle' }",
+    "doc": ""
+   },
+   {
+    "name": "onExport",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "doc": "Export, or Enter in a field: once per press."
+   },
+   {
+    "name": "onStop",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Stops a running export; absent: the export cannot be stopped and no Stop shows."
+   },
+   {
+    "name": "onClose",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "doc": "Cancel, Escape, a press outside. Not while an export runs."
+   },
+   {
+    "name": "exportDisabled",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "Export is disabled (a value that does not read)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ExportDialogLabels>",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "uiId",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "The dialog's Kit UI id."
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": "'export-dialog'",
+    "doc": "The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-error`, `-cancel`, `-export`, `-stop`."
    }
   ],
   "domProps": false
