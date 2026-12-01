@@ -485,6 +485,38 @@ describe('Gallery pointer drags let go outside it', () => {
   })
 })
 
+describe('Gallery pointer drag order', () => {
+  it('a drop calls onDrop before onEnd, so a kit that clears its drag in onEnd still has it in onDrop', () => {
+    const calls: string[] = []
+    let held: string | null = null
+    const shapes = ['s1', 's2'].map((key) => ({ key, label: key, glyph: key, testId: key }))
+    render(
+      <Gallery
+        label="Shapes"
+        items={shapes}
+        columns={2}
+        pointerDrag={{
+          onStart: (drag) => {
+            held = drag.from
+          },
+          onDrop: (target) => calls.push(`drop ${held} ${target.key} ${target.position}`),
+          onEnd: (dropped, end) => {
+            calls.push(`end ${dropped} ${end.cancelled}`)
+            held = null
+          },
+        }}
+        testId="lib"
+      />,
+    )
+    box(find('lib')!, 0, 0, 200, 100)
+    shapes.forEach((shape, at) => box(find(shape.key)!.parentElement!, at * 100, 0, 90, 100))
+    pointer(find('s1')!, 'pointerdown', { clientX: 40, clientY: 50 })
+    pointer(window, 'pointermove', { clientX: 170, clientY: 50 })
+    pointer(window, 'pointerup', { clientX: 170, clientY: 50 })
+    expect(calls).toEqual(['drop s1 s2 after', 'end true false'])
+  })
+})
+
 describe('Gallery card covers', () => {
   it('a cover is a button of its own filling the preview: its press opens it, not the record', () => {
     const onPick = vi.fn()

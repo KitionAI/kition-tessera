@@ -140,7 +140,7 @@ export type GalleryPointerDragOptions = {
   resolveDrop?: (over: { key: string | null; fraction: number; vertical: number }, drag: GalleryPointerDrag) => GalleryDropTarget | null
   /** Whether the cells may land at `target`. A target on a moving cell is never one. */
   canDrop?: (target: GalleryDropTarget, drag: GalleryPointerDrag) => boolean
-  /** The cells let go at `target`. */
+  /** The cells let go at `target`; called before `onEnd`, so the kit's drag state is still there. */
   onDrop: (target: GalleryDropTarget, drag: GalleryPointerDrag) => void
   /** The press became a drag (past `threshold`). */
   onStart?: (drag: GalleryPointerDrag) => void
@@ -153,7 +153,7 @@ export type GalleryPointerDragOptions = {
    * The drag ended: `dropped` false when let go where nothing takes it, cancelled by Escape, or the
    * window lost the focus. `end` says where: the pointer's place and the element under it at the
    * release (`null` when cancelled), so a kit can take a cell let go outside the gallery (on its
-   * canvas) itself.
+   * canvas) itself. Called last, after `onDrop` (a kit clears its drag state here).
    */
   onEnd?: (dropped: boolean, end: GalleryDragEnd) => void
   /** How far the pointer moves before a press is a drag, px; 4 by default. */
@@ -752,8 +752,12 @@ export function Gallery({ items, label, selected, onPick, onActivate, onContextM
       at = { x: pointerEvent.clientX, y: pointerEvent.clientY }
       aim(pointerEvent)
       const landing = target
-      end(landing !== null, false)
-      if (landing) latestDrag.current.pointerDrag?.onDrop(landing, dragOf(pointerEvent))
+      // The drop first, then the end: a kit that clears its drag in `onEnd` still has it in `onDrop`.
+      try {
+        if (landing) latestDrag.current.pointerDrag?.onDrop(landing, dragOf(pointerEvent))
+      } finally {
+        end(landing !== null, false)
+      }
     }
     function onCancel() {
       finish()

@@ -348,9 +348,14 @@ export function Tabs({
   const setRenameText = (text: string) => {
     if (renaming != null) setRenameEdit({ key: renaming, text })
   }
+  /** The rename ended because its field was dragged out of the tab (`renameDrag`): its own end is not heard again. */
+  const renameDragged = useRef<string | null>(null)
   useLayoutEffect(() => {
     setRenameEdit(null)
     setProblem(null)
+    // A dragged rename's field is gone by now, with or without the blur it waits for (WebKit sends
+    // none to a removed field): the next rename, of any tab, ends on its own Enter.
+    renameDragged.current = null
   }, [renaming])
   // The tab whose rename ended with the keyboard in it: it takes the focus back once it is a tab
   // again (it is drawn as one only after the kit clears `renaming`).
@@ -677,8 +682,6 @@ export function Tabs({
     if (!onReorder || item.disabled || event.button !== 0) return
     beginDrag(item, event.currentTarget, { x: event.clientX, y: event.clientY }, event.pointerId, false)
   }
-  /** The rename ended because its field was dragged out of the tab (`renameDrag`): its own end is not heard again. */
-  const renameDragged = useRef<string | null>(null)
   /** `renameDrag`: a press in the rename field becomes a drag of the tab once it leaves the tab's box. */
   const renamePress = (item: TabItem, event: PointerEvent<HTMLSpanElement>) => {
     if (!renameDrag || !onReorder || event.button !== 0) return

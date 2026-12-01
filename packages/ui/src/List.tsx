@@ -186,11 +186,14 @@ export type ListPointerDragOptions = {
   keys?: (key: string) => readonly string[]
   /** Whether the rows may land at `target` (after `resolveDrop`). Without it every target takes them; a row that is moving is never one. */
   canDrop?: (target: ListDropTarget, drag: ListPointerDrag) => boolean
-  /** The rows let go at `target`. */
+  /** The rows let go at `target`; called before `onEnd`, so the kit's drag state is still there. */
   onDrop: (target: ListDropTarget, drag: ListPointerDrag) => void
   /** The press became a drag (past `threshold`). */
   onStart?: (drag: ListPointerDrag) => void
-  /** The drag ended: `dropped` false when it was let go where nothing takes it, cancelled with Escape, or the window lost the focus. */
+  /**
+   * The drag ended: `dropped` false when it was let go where nothing takes it, cancelled with Escape, or the window lost the focus.
+   * Called last, after `onDrop` (a kit clears its drag state here).
+   */
   onEnd?: (dropped: boolean, end: ListDragEnd) => void
   /**
    * A CSS selector inside a row (`'.design-grip'`, `'[data-drag-handle]'`): only a press on it
@@ -1386,8 +1389,12 @@ function SelectableList({
       at = { x: pointerEvent.clientX, y: pointerEvent.clientY }
       aim(pointerEvent)
       const landing = target
-      end(landing !== null, false)
-      if (landing) latestDrag.current.pointerDrag?.onDrop(landing, dragOf(pointerEvent))
+      // The drop first, then the end: a kit that clears its drag in `onEnd` still has it in `onDrop`.
+      try {
+        if (landing) latestDrag.current.pointerDrag?.onDrop(landing, dragOf(pointerEvent))
+      } finally {
+        end(landing !== null, false)
+      }
     }
     function onCancel() {
       finish()

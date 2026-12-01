@@ -871,6 +871,55 @@ describe('Tabs for a rail and a sheet strip', () => {
     expect(onRename).toHaveBeenCalledOnce()
   })
 
+  it('renameDrag: the next rename after a dragged one ends on Enter even when the removed field heard no blur (WebKit)', () => {
+    const onRename = vi.fn()
+    function Strip() {
+      const [renaming, setRenaming] = useState<string | null>('s1')
+      return (
+        <Tabs
+          items={items}
+          activeKey="s1"
+          onReorder={() => {}}
+          renaming={renaming}
+          renameDrag
+          onRenameRequest={setRenaming}
+          onRename={(key, text) => {
+            onRename(key, text)
+            setRenaming(null)
+          }}
+          renameTestId="sheet-rename"
+        />
+      )
+    }
+    const out = render(<Strip />)
+    layOut(out)
+    const type = (text: string) => {
+      const field = out.querySelector<HTMLInputElement>('[data-testid="sheet-rename"]')!
+      act(() => {
+        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(field, text)
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      return field
+    }
+    press(type('Budget'), 40)
+    moveTo(150)
+    expect(onRename).toHaveBeenLastCalledWith('s1', 'Budget')
+    layOut(out)
+    moveTo(290)
+    release(290)
+    // The same tab is renamed again: Enter ends it.
+    act(() => {
+      out.querySelector('[data-testid="s1"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    const field = type('Q1')
+    act(() => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    expect(onRename).toHaveBeenLastCalledWith('s1', 'Q1')
+    expect(onRename).toHaveBeenCalledTimes(2)
+    expect(out.querySelector('[data-testid="sheet-rename"]')).toBeNull()
+  })
+
   it('reorderLive: the kit reorders as the tab passes the others; Escape puts it back', () => {
     const order: string[][] = []
     function Strip() {

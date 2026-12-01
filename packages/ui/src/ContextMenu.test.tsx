@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -187,6 +189,25 @@ function MenuWithSubmenu({ onFront }: { onFront: () => void }) {
     </>
   )
 }
+
+describe('MenuItem text', () => {
+  it("a row's label draws no box of its own, so WebKit's innerText of a row without a shortcut does not end with a line break", () => {
+    // WebKit's innerText puts a line break after every block-level box (each flex item of a row),
+    // the last one too while anything is drawn after the row; a label without a box is plain text.
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const at = css.indexOf('.kui-menu-item-label {')
+    expect(at).toBeGreaterThan(-1)
+    expect(css.slice(at, css.indexOf('}', at))).toMatch(/display:\s*contents/)
+    render(
+      <ContextMenu at={{ x: 0, y: 0 }} onClose={() => {}}>
+        <MenuItem label="Insert row above" onSelect={() => {}} testId="above" />
+      </ContextMenu>,
+    )
+    const label = find('above')!.querySelector('.kui-menu-item-label')!
+    expect(label.textContent).toBe('Insert row above')
+    expect(label.children).toHaveLength(0)
+  })
+})
 
 describe('MenuItem submenu', () => {
   it('marks a row that opens a menu with a trailing chevron and aria-haspopup, and leaves other rows as they were', () => {

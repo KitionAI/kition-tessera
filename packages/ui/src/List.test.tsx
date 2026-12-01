@@ -687,6 +687,48 @@ describe('TreeView for layers and projects', () => {
     expect(onEnd).toHaveBeenLastCalledWith(false, expect.anything())
   })
 
+  it('pointer drag: a drop calls onDrop before onEnd, so a kit that clears its drag in onEnd still has it in onDrop', () => {
+    const calls: string[] = []
+    const rows: ListRow[] = [
+      { key: 'a', label: 'A' },
+      { key: 'b', label: 'B' },
+      { key: 'c', label: 'C' },
+    ]
+    let held: string | null = null
+    render(
+      <TreeView
+        label="Layers"
+        rows={rows}
+        onToggle={() => undefined}
+        pointerDrag={{
+          onStart: (drag) => {
+            held = drag.from
+          },
+          onDrop: (target) => calls.push(`drop ${held} ${target.key} ${target.position}`),
+          onEnd: (dropped, end) => {
+            calls.push(`end ${dropped} ${end.cancelled}`)
+            held = null
+          },
+        }}
+        testId="layers"
+      />,
+    )
+    box(find('layers')!, 0, 200)
+    rows.forEach((row, index) => box(rowOf(row.key), index * 20, 20))
+    pointer(rowOf('a'), 'pointerdown', { clientX: 50, clientY: 10 })
+    pointer(window, 'pointermove', { clientX: 50, clientY: 42 })
+    pointer(window, 'pointerup', { clientX: 50, clientY: 42 })
+    expect(calls).toEqual(['drop a c inside', 'end true false'])
+    // Escape still ends it without a drop.
+    pointer(rowOf('a'), 'pointerdown', { clientX: 50, clientY: 10 })
+    pointer(window, 'pointermove', { clientX: 50, clientY: 42 })
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+    pointer(window, 'pointerup', { clientX: 50, clientY: 42 })
+    expect(calls).toEqual(['drop a c inside', 'end true false', 'end false true'])
+  })
+
   it('a press on a row control or with Shift does not drag; a row with draggable false does not', () => {
     const onStart = vi.fn()
     const rows: ListRow[] = [

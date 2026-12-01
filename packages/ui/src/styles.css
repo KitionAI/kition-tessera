@@ -1050,6 +1050,16 @@ select.kui-ribbon-field:disabled {
   cursor: default;
 }
 
+/*
+ * The label is plain text in the row, not a box: WebKit's innerText ends every block-level box
+ * (each flex item) with a line break, the row's last one too, so a row whose label were a box
+ * would read "Insert row above\n" there. A shortcut (`kbd`) or a description needs its box (its
+ * margin, its font), so in WebKit such a row's innerText still ends with a line break.
+ */
+.kui-menu-item-label {
+  display: contents;
+}
+
 .kui-menu-item kbd {
   margin-left: auto;
   padding-left: 16px;
