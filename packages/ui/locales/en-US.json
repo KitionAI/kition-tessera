@@ -162,5 +162,7 @@
   "propertiesTitle": "Properties",
   "propertiesFacts": "About the file",
   "propertiesMetadata": "Details",
-  "propertiesSave": "Save"
+  "propertiesSave": "Save",
+  "exportDialogUnset": "Document default",
+  "commentsMore": "More"
 }

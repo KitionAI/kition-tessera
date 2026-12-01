@@ -6,13 +6,21 @@
  * binds Mod+F and Mod+Alt+F to `edit.find` and `edit.replace`) holds the text and the matches and
  * answers its callbacks.
  */
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type Ref } from 'react'
 import { CaseSensitiveIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, ReplaceIcon, SearchIcon, WholeWordIcon, XIcon } from '@kition/tessera/icons/react'
 import { useStrings } from './context'
 import { Button, ICON_STROKE, IconButton } from './ui'
 
 /** How the text is matched: the parameters `matchCase` and `wholeWord` of `edit.find`. */
 export type FindOptions = { matchCase: boolean; wholeWord: boolean }
+
+/** What a caller can do with the bar (`handleRef`). */
+export type FindBarHandle = {
+  /** Puts the keyboard in the find field, its text selected unless `select` is false (Mod+F again). */
+  focus: (select?: boolean) => void
+  /** Puts the keyboard in the Replace field, when its row shows. */
+  focusReplace: () => void
+}
 
 export type FindBarLabels = {
   find: string
@@ -62,6 +70,22 @@ export type FindBarProps = {
   onClose: () => void
   /** The find field takes the keyboard as the bar opens, its text selected. True by default. */
   autoFocus?: boolean
+  /** The find field selects its text whenever it takes the keyboard. */
+  selectOnFocus?: boolean
+  /**
+   * Earlier queries, oldest first (the caller keeps the list): Up in the find field recalls the
+   * one before, Down the one after, and Down past the newest gives back what was typed.
+   */
+  history?: readonly string[]
+  /**
+   * Keys in either field, before the bar's own: `preventDefault()` keeps the bar from handling
+   * the key. `field` says which field has it.
+   */
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLInputElement>, field: 'find' | 'replace') => void
+  /** The find field's element. */
+  inputRef?: Ref<HTMLInputElement>
+  /** `focus()` and `focusReplace()` for the caller. */
+  handleRef?: Ref<FindBarHandle>
   labels?: Partial<FindBarLabels>
   /** The bar's test id; its parts take `${testId}-input`, `-count`, `-previous`, `-next`, `-match-case`, `-whole-word`, `-toggle`, `-replace-input`, `-replace`, `-replace-all`, `-close`. */
   testId?: string
@@ -93,7 +117,7 @@ const fill = (text: string, values: Record<string, string | number>) => text.rep
 const typingKey = (event: ReactKeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229
 
 /** The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter to the previous, Escape closes. */
-export function FindBar({ query, onQueryChange, count = null, current = null, onNext, onPrevious, options = { matchCase: false, wholeWord: false }, onOptionsChange, replacement = '', onReplacementChange, onReplace, onReplaceAll, replaceOpen: heldOpen, onReplaceOpenChange, onClose, autoFocus = true, labels: given, testId = 'find-bar' }: FindBarProps) {
+export function FindBar({ query, onQueryChange, count = null, current = null, onNext, onPrevious, options = { matchCase: false, wholeWord: false }, onOptionsChange, replacement = '', onReplacementChange, onReplace, onReplaceAll, replaceOpen: heldOpen, onReplaceOpenChange, onClose, autoFocus = true, selectOnFocus = false, history, onKeyDown, inputRef, handleRef, labels: given, testId = 'find-bar' }: FindBarProps) {
   const labels = useLabels(given)
   const part = (name: string) => `${testId}-${name}`
   const [ownOpen, setOwnOpen] = useState(false)
@@ -105,6 +129,20 @@ export function FindBar({ query, onQueryChange, count = null, current = null, on
   }
   const field = useRef<HTMLInputElement>(null)
   const replaceField = useRef<HTMLInputElement>(null)
+  useImperativeHandle(inputRef, () => field.current as HTMLInputElement, [])
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      focus: (select = true) => {
+        field.current?.focus()
+        if (select) field.current?.select()
+      },
+      focusReplace: () => replaceField.current?.focus(),
+    }),
+    [],
+  )
+  // Where Up and Down stand in `history` (null: the text typed), and that text.
+  const recall = useRef<{ at: number | null; typed: string }>({ at: null, typed: '' })
   useEffect(() => {
     if (!autoFocus) return
     field.current?.focus()
@@ -121,7 +159,28 @@ export function FindBar({ query, onQueryChange, count = null, current = null, on
   const countText = !query ? '' : !matches ? '' : count === 0 ? labels.none : current ? fill(labels.count, { current, count }) : fill(labels.countOnly, { count })
   const nothing = !query || count === 0
   const onFindKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (typingKey(event)) return
+    onKeyDown?.(event, 'find')
+    if (event.defaultPrevented || typingKey(event)) return
+    if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && history?.length && !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+      event.preventDefault()
+      const now = recall.current
+      if (event.key === 'ArrowUp') {
+        if (now.at === null) now.typed = query
+        const at = now.at === null ? history.length - 1 : Math.max(0, now.at - 1)
+        now.at = at
+        onQueryChange(history[at])
+      } else if (now.at !== null) {
+        const at = now.at + 1
+        if (at >= history.length) {
+          now.at = null
+          onQueryChange(now.typed)
+        } else {
+          now.at = at
+          onQueryChange(history[at])
+        }
+      }
+      return
+    }
     if (event.key === 'Enter') {
       event.preventDefault()
       if (event.shiftKey) onPrevious()
@@ -133,7 +192,8 @@ export function FindBar({ query, onQueryChange, count = null, current = null, on
     }
   }
   const onReplaceKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (typingKey(event)) return
+    onKeyDown?.(event, 'replace')
+    if (event.defaultPrevented || typingKey(event)) return
     if (event.key === 'Enter') {
       event.preventDefault()
       if (event.altKey || event.metaKey || event.ctrlKey) onReplaceAll?.()
@@ -155,7 +215,13 @@ export function FindBar({ query, onQueryChange, count = null, current = null, on
         ) : null}
         <span className="kui-find-field">
           <SearchIcon size={14} strokeWidth={ICON_STROKE} aria-hidden="true" className="kui-find-field-icon" />
-          <input ref={field} type="text" className="kui-find-input" placeholder={labels.find} aria-label={labels.find} value={query} onChange={(event) => onQueryChange(event.target.value)} onKeyDown={onFindKey} data-testid={part('input')} />
+          <input ref={field} type="text" className="kui-find-input" placeholder={labels.find} aria-label={labels.find} value={query}
+            onChange={(event) => {
+              recall.current.at = null
+              onQueryChange(event.target.value)
+            }}
+            onFocus={selectOnFocus ? (event) => event.currentTarget.select() : undefined}
+            onKeyDown={onFindKey} data-testid={part('input')} />
           <span className="kui-find-count" role="status" aria-live="polite" data-none={count === 0 && query ? true : undefined} data-testid={part('count')}>
             {countText}
           </span>

@@ -32,7 +32,7 @@ export default function Demo() {
 
 ## Example: The percentage as a field with its menu
 
-`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s.
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`).
 
 ```tsx
 import { useState } from 'react'
@@ -208,11 +208,13 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `presets` | `readonly number[]` | `ZOOM_PRESETS` | The menu's zooms (1 is 100%); 25%, 50%, 75%, 100%, 150%, 200%, 400% within `min` and `max` by default. |
 | `onFitWidth` | `() => void` |  | Fit Width in the menu (a document with pages). |
 | `onActualSize` | `() => void` |  | Actual Size in the menu; `onZoom(1)` by default. |
+| `returnFocus` | `() => void` |  | With `menu`: after Enter in the percentage the field lets the keyboard go (it blurs), and this gives it back where it belongs (the canvas). |
+| `testIds` | `{ out?: string; in?: string; slider?: string; value?: string; menu?: string }` |  | Test ids of single parts, over the defaults (`${testId}-out`, `-in`, `-slider`; `kit-zoom` for the percentage; `${testId}-menu` for its arrow, `kit-zoom-menu` without `testId`). |
 
 ## See also
 
 - [Scrollbar](scrollbar.md): A persistent scrollbar for a virtual document viewport, with a proportional thumb, dragging, track clicks and keyboard navigation.
-- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 - [OverflowStrip](overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
 - [FindBar](find-bar.md): Find and replace at the top right of the content: the find field, the match count, previous and next, Match Case and Whole Word, and a Replace row that opens on demand.
 - [CommentsPanel](comments-panel.md): The list of comment threads on the right: “Comments” and the count, a filter (open, resolved, all), previous and next, compact threads with the selected one whole, and an empty state with New Comment.

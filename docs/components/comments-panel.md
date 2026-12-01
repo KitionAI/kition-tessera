@@ -16,7 +16,7 @@ import { CommentsPanel } from '@kition/tessera/ui'
 
 ## Example: Threads
 
-A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose.
+A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose. The panel lists all threads at first (`defaultFilter`), so a file whose threads are all resolved does not look empty. A thread selected from outside (its marker pressed, `comment.goto`) scrolls into view, and if the filter hides it the filter turns to All (`onFilterChange` hears it).
 
 ```tsx
 import { useState } from 'react'
@@ -65,6 +65,52 @@ export default function Demo() {
 }
 ```
 
+## Example: Who may edit and delete, and the kit’s own actions
+
+`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. CommentThread takes the same props.
+
+```tsx
+import { useState } from 'react'
+import { CommentsPanel, IconButton, MenuItem, type CommentThreadData } from '@kition/tessera/ui'
+import { ArrowRightIcon } from '@kition/tessera/icons/react'
+
+const THREADS: CommentThreadData[] = [
+  {
+    id: 't1',
+    anchor: { page: '2', label: 'Page 2' },
+    resolved: true,
+    comments: [{ id: 'c1', author: 'user:kai', name: 'Kai', body: 'Fixed the caption.', created: '2026-12-01T09:15:00Z' }],
+  },
+  {
+    id: 't2',
+    anchor: { page: '4', label: 'Page 4' },
+    resolved: false,
+    comments: [{ id: 'c2', author: 'user:kai', name: 'Kai', body: 'Swap these two figures?', created: '2026-12-01T10:05:00Z' }],
+  },
+]
+
+// A reviewer may delete anyone's comment; each thread has the kit's Go To button and menu.
+export default function Demo() {
+  const [selected, setSelected] = useState<string | null>(null)
+  return (
+    <div style={{ height: 360, display: 'flex', justifyContent: 'flex-end' }}>
+      <CommentsPanel
+        threads={THREADS}
+        me="user:me"
+        selected={selected}
+        onSelect={setSelected}
+        onDelete={() => undefined}
+        onResolve={() => undefined}
+        canDelete={() => true}
+        formatTime={(created) => created.slice(11, 16)}
+        threadActions={(thread) => <IconButton icon={ArrowRightIcon} label={`Go to ${thread.anchor.label}`} size="2xs" onClick={() => setSelected(thread.id)} />}
+        threadMenu={(thread) => <MenuItem label="Copy Link" onSelect={() => void navigator.clipboard?.writeText(`#comment-${thread.id}`)} />}
+      />
+    </div>
+  )
+}
+```
+
 ## Example: No comments yet
 
 ```tsx
@@ -88,7 +134,7 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `threads` (required) | `readonly CommentThreadData[]` |  |  |
 | `me` (required) | `string \| null` |  |  |
 | `canComment` | `boolean` | `true` |  |
-| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` |  | The filter, when the kit holds it (with `onFilterChange`); open threads at first otherwise. |
+| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
 | `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
 | `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view. |
 | `onSelect` | `(thread: string) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). |
@@ -106,13 +152,18 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `renderReactions` | `(thread: CommentThreadData, comment: CommentData) => ReactNode` |  |  |
 | `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  |  |
 | `labels` | `Partial<CommentLabels>` |  |  |
+| `defaultFilter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` | `'all'` | The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty. |
+| `canEdit` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
+| `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
+| `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
+| `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
 | `testId` | `string` | `'comments-panel'` |  |
 
 ## See also
 
 - [Scrollbar](scrollbar.md): A persistent scrollbar for a virtual document viewport, with a proportional thumb, dragging, track clicks and keyboard navigation.
-- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 - [OverflowStrip](overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
 - [StatusBar](status-bar.md): The bottom bar: document facts on the left, zoom on the right.
 - [FindBar](find-bar.md): Find and replace at the top right of the content: the find field, the match count, previous and next, Match Case and Whole Word, and a Replace row that opens on demand.

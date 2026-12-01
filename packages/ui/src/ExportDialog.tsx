@@ -54,7 +54,14 @@ export type ExportField = ExportFieldBase &
     | { kind: 'number'; min?: number; max?: number; step?: number; unit?: string }
     /** A whole number from 0 to 100 with a slider (`quality`). */
     | { kind: 'slider' }
-    | { kind: 'boolean' }
+    /**
+     * A check box. With `optional`, the parameter may be left unset: while `value` has no entry
+     * the box is mixed with `unsetLabel` beside it ("Document default") and the key is absent
+     * from `value`; a click goes unset → on → off → unset.
+     */
+    | { kind: 'boolean'; optional?: boolean; unsetLabel?: string }
+    /** Free text (a paper name), with `options` offered as suggestions. */
+    | { kind: 'text'; placeholder?: string; options?: readonly string[] }
     | { kind: 'choice'; options: readonly { value: string; label: string }[] }
     /** A colour (`#rrggbb`), or `"transparent"` when `transparent` is not false (`background`). */
     | { kind: 'color'; transparent?: boolean }
@@ -104,6 +111,8 @@ export type ExportDialogLabels = {
   failed: string
   exporting: string
   previewPending: string
+  /** Beside an optional check box left unset. */
+  unset: string
 }
 
 export type ExportDialogProps = {
@@ -114,8 +123,11 @@ export type ExportDialogProps = {
   /** The chosen scope's id. */
   scope?: string
   onScopeChange?: (scope: string) => void
-  /** The options; a field whose `formats` does not name `value.format` is not shown. */
-  fields?: readonly ExportField[]
+  /**
+   * The options; a field whose `formats` does not name `value.format` is not shown. A function
+   * gives the fields for the values and scope now (options that only a page range has).
+   */
+  fields?: readonly ExportField[] | ((value: ExportValue, scope: string | undefined) => readonly ExportField[])
   value: ExportValue
   /** The new values, whole: a changed key and every other key as it was. */
   onChange: (value: ExportValue) => void
@@ -157,6 +169,7 @@ function useLabels(given: Partial<ExportDialogLabels> | undefined): ExportDialog
     failed: t('exportDialogFailed'),
     exporting: t('exportDialogExporting'),
     previewPending: t('exportDialogPreviewPending'),
+    unset: t('exportDialogUnset'),
     ...given,
   }
 }
@@ -187,8 +200,14 @@ export function ExportDialog({ formats, scopes = [], scope, onScopeChange, field
   const part = (name: string) => `${testId}-${name}`
   const running = state.status === 'running'
   const rows = useRef<HTMLDivElement>(null)
-  const set = (name: string, next: unknown) => onChange({ ...value, [name]: next })
-  const shownFields = fields.filter((field) => !field.formats || field.formats.includes(value.format))
+  // `undefined` leaves the parameter out of `value` (an optional field left unset).
+  const set = (name: string, next: unknown) => {
+    const changed: ExportValue = { ...value, [name]: next }
+    if (next === undefined) delete changed[name]
+    onChange(changed)
+  }
+  const allFields = typeof fields === 'function' ? fields(value, scope) : fields
+  const shownFields = allFields.filter((field) => !field.formats || field.formats.includes(value.format))
   const chosenScope = scopes.find((each) => each.id === scope)
 
   const run = () => {
@@ -350,12 +369,44 @@ function ExportFieldRow({ field, value, set, labels, testId }: { field: ExportFi
           </span>
         </ExportRow>
       )
-    case 'boolean':
+    case 'boolean': {
+      if (!field.optional) {
+        return (
+          <ExportRow label="">
+            <Checkbox label={field.label} checked={shown === true} onChange={(next) => set(field.name, next)} testId={testId} />
+          </ExportRow>
+        )
+      }
+      const own = value[field.name]
+      const unset = own === undefined
       return (
         <ExportRow label="">
-          <Checkbox label={field.label} checked={shown === true} onChange={(next) => set(field.name, next)} testId={testId} />
+          <span className="kui-export-optional">
+            <Checkbox label={field.label} checked={own === true} indeterminate={unset} onChange={() => set(field.name, unset ? true : own === true ? false : undefined)} testId={testId} data-state={unset ? 'unset' : own === true ? 'on' : 'off'} />
+            {unset ? (
+              <span className="kui-export-hint" data-testid={`${testId}-unset`}>
+                {field.unsetLabel ?? labels.unset}
+              </span>
+            ) : null}
+          </span>
         </ExportRow>
       )
+    }
+    case 'text': {
+      const listId = field.options?.length ? `${testId}-options` : undefined
+      return (
+        <ExportRow label={field.label}>
+          <TextInput aria-label={field.label} placeholder={field.placeholder} list={listId} value={typeof shown === 'string' ? shown : ''} onChange={(event) => set(field.name, event.target.value)} data-testid={testId} />
+          {listId ? (
+            <datalist id={listId}>
+              {field.options!.map((option) => (
+                <option key={option} value={option} />
+              ))}
+            </datalist>
+          ) : null}
+        </ExportRow>
+      )
+    }
     case 'choice':
       return (
         <ExportRow label={field.label}>

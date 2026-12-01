@@ -118,7 +118,7 @@ export type ComboInputProps = {
   footer?: ReactNode | ((close: () => void) => ReactNode)
   /** The arrow's accessible name and tooltip; `label` by default. */
   arrowLabel?: string
-  /** Shown in Single line's ribbon row (`data-primary`). */
+  /** Shown in the one-row ribbon (`line`) (`data-primary`). */
   primary?: boolean
   className?: string
   /**

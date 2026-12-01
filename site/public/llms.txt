@@ -86,7 +86,7 @@ Each link is a Markdown file. The whole reference in one file: https://tessera.k
 ## Editor chrome
 
 - [Scrollbar](https://tessera.kition.ai/markdown/components/scrollbar.md): A persistent scrollbar for a virtual document viewport, with a proportional thumb, dragging, track clicks and keyboard navigation.
-- [Ribbon](https://tessera.kition.ai/markdown/components/ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+- [Ribbon](https://tessera.kition.ai/markdown/components/ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 - [OverflowStrip](https://tessera.kition.ai/markdown/components/overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
 - [StatusBar](https://tessera.kition.ai/markdown/components/status-bar.md): The bottom bar: document facts on the left, zoom on the right.
 - [FindBar](https://tessera.kition.ai/markdown/components/find-bar.md): Find and replace at the top right of the content: the find field, the match count, previous and next, Match Case and Whole Word, and a Replace row that opens on demand.

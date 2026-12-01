@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import ts from 'typescript'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createStrings, StringsProvider, TESSERA_CATALOGS } from './context'
-import { CommentComposer, CommentMarker, CommentsPanel, CommentThread, type CommentFilter, type CommentsPanelProps, type CommentThreadData } from './index'
+import { CommentComposer, CommentMarker, CommentsPanel, CommentThread, MenuItem, type CommentFilter, type CommentsPanelProps, type CommentThreadData } from './index'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -283,6 +283,7 @@ function PanelHarness({ onPick, ...props }: PanelHarnessProps) {
         setSelected(id)
       }}
       formatTime={time}
+      defaultFilter="open"
       {...props}
     />
   )
@@ -366,7 +367,7 @@ describe('CommentsPanel', () => {
   })
 
   it('says when the filter leaves nothing', () => {
-    render(<CommentsPanel threads={[THREADS[1]]} me="user:ann" />)
+    render(<CommentsPanel threads={[THREADS[1]]} me="user:ann" defaultFilter="open" />)
     expect(byTest('comments-panel-none')?.textContent).toBe('No open comments.')
   })
 
@@ -399,5 +400,107 @@ describe('CommentsPanel', () => {
     const source = readFileSync(join(here, 'Comments.tsx'), 'utf8')
     const imports = ts.preProcessFile(source, true, true).importedFiles.map((file) => file.fileName)
     for (const name of imports) expect(name === 'react' || name.startsWith('./') || name === '@kition/tessera/icons/react', name).toBe(true)
+  })
+})
+
+describe('Comments: policies, the kit’s own actions, the filter at first, and selection from outside', () => {
+  it('lets a policy decide who edits and deletes; own comments only by default', () => {
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onEdit={() => undefined} onDelete={() => undefined} canEdit={() => false} canDelete={(comment) => comment.author === 'user:bo'} />)
+    const comments = allByTest('comment-thread-comment')
+    expect(byTest('comment-thread-edit')).toBeNull()
+    expect(comments[0].querySelector('[data-testid="comment-thread-delete"]')).toBeNull()
+    expect(comments[1].querySelector('[data-testid="comment-thread-delete"]')).not.toBeNull()
+  })
+
+  it('passes the policies through the panel', () => {
+    const onDelete = vi.fn()
+    render(<CommentsPanel threads={THREADS} me="user:zed" selected="t1" canDelete={() => true} onDelete={onDelete} />)
+    const deletes = allByTest('comments-panel-thread-delete')
+    expect(deletes.length).toBeGreaterThan(1)
+    press(deletes[0])
+    expect(onDelete).toHaveBeenCalledWith('t1', 'c1')
+  })
+
+  it('draws the kit’s thread actions after Resolve, and its menu on a right-click and on More', () => {
+    const onPin = vi.fn()
+    const onSelect = vi.fn()
+    render(
+      <CommentThread
+        thread={THREADS[0]}
+        me="user:ann"
+        onSelect={onSelect}
+        onResolve={() => undefined}
+        threadActions={(thread) => <button type="button" data-testid="go" onClick={() => onPin(thread.id)} />}
+        threadMenu={(thread) => <MenuItem label="Copy Link" onSelect={() => onPin(`link:${thread.id}`)} testId="copy-link" />}
+      />,
+    )
+    const tools = allByTest('comment-thread-comment')[0].querySelector('.kui-comment-tools')!
+    const order = [...tools.querySelectorAll('[data-testid]')].map((element) => element.getAttribute('data-testid'))
+    expect(order.indexOf('comment-thread-resolve')).toBeLessThan(order.indexOf('go'))
+    press(byTest('go'))
+    expect(onPin).toHaveBeenLastCalledWith('t1')
+    expect(onSelect).not.toHaveBeenCalled()
+    act(() => {
+      byTest('comment-thread-body')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }))
+    })
+    expect(byTest('comment-thread-menu')).not.toBeNull()
+    press(byTest('copy-link'))
+    expect(onPin).toHaveBeenLastCalledWith('link:t1')
+    expect(byTest('comment-thread-menu')).toBeNull()
+    press(byTest('comment-thread-more'))
+    expect(byTest('comment-thread-more-menu')).not.toBeNull()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('has no More button and no menu without threadMenu', () => {
+    render(<CommentThread thread={THREADS[0]} me="user:ann" />)
+    expect(byTest('comment-thread-more')).toBeNull()
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    act(() => {
+      byTest('comment-thread-body')!.dispatchEvent(event)
+    })
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('passes the kit’s actions and menu through the panel, per thread', () => {
+    render(<CommentsPanel threads={THREADS} me="user:ann" threadActions={(thread) => <span data-testid={`act-${thread.id}`} />} threadMenu={() => <MenuItem label="Copy Link" onSelect={() => undefined} />} />)
+    expect(byTest('act-t1')).not.toBeNull()
+    expect(byTest('act-t2')).not.toBeNull()
+    expect(allByTest('comments-panel-thread-more')).toHaveLength(3)
+  })
+
+  it('lists all threads at first, so a file whose threads are resolved does not look empty; defaultFilter chooses', () => {
+    render(<CommentsPanel threads={[THREADS[1]]} me="user:ann" />)
+    expect(byTest('comments-panel-filter-all')?.getAttribute('aria-pressed')).toBe('true')
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t2'])
+    act(() => root!.unmount())
+    render(<CommentsPanel threads={THREADS} me="user:ann" defaultFilter="resolved" />)
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t2'])
+  })
+
+  it('scrolls a thread selected from outside into view, and shows it when the filter hides it', () => {
+    const scrolled: string[] = []
+    const scroll = vi.fn(function (this: HTMLElement) {
+      scrolled.push(this.dataset.thread ?? '')
+    })
+    ;(HTMLElement.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = scroll
+    try {
+      const changes: CommentFilter[] = []
+      function Outside({ selected }: { selected: string | null }) {
+        return <CommentsPanel threads={THREADS} me="user:ann" selected={selected} defaultFilter="open" onFilterChange={(filter) => changes.push(filter)} />
+      }
+      render(<Outside selected={null} />)
+      expect(scroll).not.toHaveBeenCalled()
+      act(() => root!.render(<Outside selected="t3" />))
+      expect(scrolled.at(-1)).toBe('t3')
+      expect(document.querySelector('[data-thread="t3"]')?.hasAttribute('data-selected')).toBe(true)
+      // t2 is resolved: the open filter hides it, so the panel shows all threads and scrolls to it.
+      act(() => root!.render(<Outside selected="t2" />))
+      expect(changes).toEqual(['all'])
+      expect(document.querySelector('[data-thread="t2"]')?.hasAttribute('data-selected')).toBe(true)
+      expect(scrolled.at(-1)).toBe('t2')
+    } finally {
+      delete (HTMLElement.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView
+    }
   })
 })

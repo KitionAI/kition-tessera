@@ -16,6 +16,10 @@ import { ConfirmProvider } from '@kition/tessera/ui'
 
 - Questions with more than two answers: use Modal.
 
+## It needs ConfirmProvider
+
+`useConfirm()` works only under a `ConfirmProvider`: outside one it throws. Render one provider near the root of the page, once. In a kit editor the Kition SDK’s editor frame (`EditorFrame` of `@kition/sdk/editor`) renders it around the kit, so a kit calls `useConfirm()` without a provider of its own.
+
 ## Example: Delete
 
 A danger confirm puts focus on Cancel.

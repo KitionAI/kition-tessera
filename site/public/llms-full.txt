@@ -2768,7 +2768,7 @@ checked and scrolled into view as the list opens.
 | `emptyText` | `ReactNode` |  | Shown when the filter leaves no row; "No matches" by default. |
 | `footer` | `ReactNode \| ((close: () => void) => ReactNode)` |  | A row of actions under the list (`kui-combo-input-footer`, `${testId}-footer`): Load Font…. A function gets `close`, to close the list after its action. The list then sits in a panel, as with `search`. |
 | `arrowLabel` | `string` |  | The arrow's accessible name and tooltip; `label` by default. |
-| `primary` | `boolean` |  | Shown in Single line's ribbon row (`data-primary`). |
+| `primary` | `boolean` |  | Shown in the one-row ribbon (`line`) (`data-primary`). |
 | `className` | `string` |  |  |
 | `testId` | `string` |  | The box's test id; the arrow's is `${testId}-arrow`, the list's `${testId}-list`, the empty state's `${testId}-empty`; with `search`, also `-panel`, `-search` and `-results`. |
 
@@ -6485,6 +6485,55 @@ export default function Demo() {
 }
 ```
 
+### Example: Text, an optional check box, and fields by scope
+
+`text` takes free text with `options` as suggestions. A `boolean` with `optional` may stay unset: while `value` has no entry the box is mixed, with `unsetLabel` (“Document default”) beside it, and the key is absent from `value`; a click goes unset → on → off → unset. Any field shows its `default` while `value` has none (a `scale` that defaults to 2× shows 2×). `fields` may be a function of the values and the scope.
+
+```tsx
+import { useState } from 'react'
+import { Button, ExportDialog, type ExportField, type ExportValue } from '@kition/tessera/ui'
+
+// Options that depend on the scope, free text with suggestions, and a check box that may stay unset.
+function fields(value: ExportValue, scope: string | undefined): ExportField[] {
+  return [
+    { kind: 'text', name: 'paper', label: 'Paper', placeholder: 'A4', options: ['A4', 'A3', 'Letter'] },
+    { kind: 'boolean', name: 'marks', label: 'Crop marks', optional: true },
+    { kind: 'scale', name: 'scale', label: 'Scale', formats: ['png'], default: 2 },
+    ...(scope === 'range' ? [{ kind: 'boolean' as const, name: 'collate', label: `Collate the ${value.format.toUpperCase()} pages` }] : []),
+  ]
+}
+
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState<ExportValue>({ format: 'pdf' })
+  const [scope, setScope] = useState('all')
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Export…</Button>
+      {open ? (
+        <ExportDialog
+          formats={[
+            { id: 'pdf', label: 'PDF', extension: 'pdf' },
+            { id: 'png', label: 'PNG', extension: 'png' },
+          ]}
+          scopes={[
+            { id: 'all', label: 'All sheets' },
+            { id: 'range', label: 'Sheets', range: true },
+          ]}
+          scope={scope}
+          onScopeChange={setScope}
+          fields={fields}
+          value={value}
+          onChange={setValue}
+          onExport={() => setOpen(false)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+```
+
 ### Example: Progress, Stop and a failure
 
 `state` is `running` with a fraction and a phrase, or `error` with a reason (“Export failed: {reason}”). Stop shows only with `onStop`; Cancel and Escape wait while an export runs. `preview` draws on the left with the result’s pixel and byte size.
@@ -6544,7 +6593,7 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | `scopes` | `readonly ExportScope[]` | `[]` | The scopes the kit has; none (or one) draws no scope row. |
 | `scope` | `string` |  | The chosen scope's id. |
 | `onScopeChange` | `(scope: string) => void` |  |  |
-| `fields` | `readonly ExportField[]` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. |
+| `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now (options that only a page range has). |
 | `value` (required) | `ExportValue` |  |  |
 | `onChange` (required) | `(value: ExportValue) => void` |  | The new values, whole: a changed key and every other key as it was. |
 | `preview` | `ExportPreview` |  |  |
@@ -7122,6 +7171,10 @@ import { ConfirmProvider } from '@kition/tessera/ui'
 
 - Questions with more than two answers: use Modal.
 
+### It needs ConfirmProvider
+
+`useConfirm()` works only under a `ConfirmProvider`: outside one it throws. Render one provider near the root of the page, once. In a kit editor the Kition SDK’s editor frame (`EditorFrame` of `@kition/sdk/editor`) renders it around the kit, so a kit calls `useConfirm()` without a provider of its own.
+
 ### Example: Delete
 
 A danger confirm puts focus on Cancel.
@@ -7275,7 +7328,7 @@ import { AnchoredPanel, LayerPortal, PortalLayers } from '@kition/tessera/ui'
 ### When not to
 
 - A list of commands under a button: use MenuButton.
-- A panel inside the ribbon’s flow (a Single line group’s More): use DropPanel.
+- A panel inside the ribbon’s flow (a one-row ribbon group’s More): use DropPanel.
 
 ### How the stack decides
 
@@ -7433,7 +7486,7 @@ import { DropPanel } from '@kition/tessera/ui'
 
 ### When to use
 
-- A few settings or a group of buttons under a button: a Single line group’s More panel, a collapsed ribbon group.
+- A few settings or a group of buttons under a button: a one-row ribbon group’s More panel, a collapsed ribbon group.
 
 ### When not to
 
@@ -7576,7 +7629,7 @@ A persistent scrollbar for virtual viewports, with proportional thumb, pointer c
 
 ## Ribbon
 
-Editor chrome. Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+Editor chrome. Office-style command groups: large and small buttons, stacks, rows, and swatches; a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 
 ```ts
 import { RibbonGroup, RibbonButton, RibbonSplit, RibbonSplitArrow, RibbonStack, RibbonRow, RibbonItem, RibbonGroupPanel } from '@kition/tessera/ui'
@@ -7691,7 +7744,7 @@ export default function Demo() {
 
 ### Example: A group in a kit’s own drop-down
 
-`RibbonGroupPanel` draws a group’s content whole, at full size, with its name under it, as Single line’s chevron does: for a drop-down the kit opens itself.
+`RibbonGroupPanel` draws a group’s content whole, at full size, with its name under it, as a one-row ribbon’s chevron does: for a drop-down the kit opens itself.
 
 ```tsx
 import { useRef, useState } from 'react'
@@ -7720,7 +7773,7 @@ export default function Demo() {
 
 A ribbon group. With an `id` (`group:<tab>/<group>`, or an engine menu path `menu:<Menu>/<Group>`
 for groups built from commands) it follows the UI configuration and ends with the host's
-buttons for it. In Single line it shows its primary items and a popover with the rest; `icon`
+buttons for it. In the one-row ribbon (`line`) it shows its primary items and a popover with the rest; `icon`
 marks the one button a group without primary items becomes there, and the button a Classic
 group collapses to when the ribbon has no room for it (`RibbonFit`).
 
@@ -7743,8 +7796,8 @@ or a `TooltipTrigger`'s child); `className` adds to `kui-ribbon-button`.
 | `size` | `'large' \| 'small' \| 'icon'` | `'small'` |  |
 | `pressed` | `boolean` |  |  |
 | `swatch` | `string` |  | A colored mark under the icon (font color, fill). |
-| `primary` | `boolean` |  | Shown in Single line's row (small); the group's other items wait in its popover. |
-| `lineLabel` | `boolean` |  | In Single line's row, keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip). |
+| `primary` | `boolean` |  | Shown, small, in the one-row ribbon (`line`); the group's other items wait in its popover. |
+| `lineLabel` | `boolean` |  | In the one-row ribbon (`line`), keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip). |
 | `iconSize` | `number` |  | The icon's size in px; by default 28 for a large button, 16 otherwise. |
 | `dropdown` | `boolean` |  | It opens something (a panel, a gallery, a menu): a chevron (`kui-ribbon-button-chevron`) beside a large button's icon, as a collapsed group's button draws it, or after a small one's label. Give it `aria-haspopup` and `aria-expanded` as what it opens needs. |
 
@@ -7756,8 +7809,8 @@ A split button in a ribbon: its main button (a `RibbonButton` that acts at once,
 applies the last colour) and a `RibbonSplitArrow` that opens the choices, usually as the trigger
 of a `MenuButton`. Beside a small or icon button the arrow is a narrow part on its right; under a
 large one it is a strip below, as Office and WPS draw them. `size` is the main button's: the
-split follows the size that button is drawn at (Single line's row and a ribbon giving way draw a
-large one small). For Single line's row, give the split `primary` and its main button and arrow
+split follows the size that button is drawn at (the one-row ribbon and a ribbon giving way draw a
+large one small). For the one-row ribbon (`line`), give the split `primary` and its main button and arrow
 too.
 
 | Prop | Type | Default | Description |
@@ -7778,14 +7831,14 @@ Outside a `RibbonSplit` it is a 16px square.
 | --- | --- | --- | --- |
 | `label` (required) | `string` |  | Its accessible name and tooltip ("Font Color: more colours"). |
 | `open` | `boolean` |  | Whether what it opens is open (`aria-expanded`, drawn pressed). |
-| `primary` | `boolean` |  | Shown in Single line's row, with the split's main button. |
+| `primary` | `boolean` |  | Shown in the one-row ribbon (`line`), with the split's main button. |
 | `popup` | `'menu' \| 'dialog' \| 'listbox' \| 'grid'` | `'menu'` | What it opens, for assistive technology (`aria-haspopup`); a menu by default. |
 
 Also takes the attributes of its HTML element (`className`, `aria-*`, events).
 
 ### RibbonStack props
 
-Small buttons stacked in up to three rows; in a Single line group, its primary buttons in the row.
+Small buttons stacked in up to three rows; in a one-row ribbon group, its primary buttons in the row.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -7800,7 +7853,7 @@ Small buttons stacked in up to three rows; in a Single line group, its primary b
 ### RibbonItem props
 
 Any content in a ribbon group that is not a ribbon button (a field, a gallery): `primary` shows
-it in Single line's row too; otherwise it waits in the group's popover there.
+it in the one-row ribbon (`line`) too; otherwise it waits in the group's popover there.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -7809,7 +7862,7 @@ it in Single line's row too; otherwise it waits in the group's popover there.
 
 ### RibbonGroupPanel props
 
-A ribbon group's content shown whole, at full size, with its name under it: what Single line's
+A ribbon group's content shown whole, at full size, with its name under it: what the one-row ribbon's
 chevron and a collapsed Classic group open in their panel. For a kit's own drop-down that shows
 a group (put it in a `DropPanel`); a group in the ribbon itself is `RibbonGroup`.
 
@@ -7908,7 +7961,7 @@ export default function Demo() {
 
 ### Example: The percentage as a field with its menu
 
-`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s.
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`).
 
 ```tsx
 import { useState } from 'react'
@@ -8084,6 +8137,8 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `presets` | `readonly number[]` | `ZOOM_PRESETS` | The menu's zooms (1 is 100%); 25%, 50%, 75%, 100%, 150%, 200%, 400% within `min` and `max` by default. |
 | `onFitWidth` | `() => void` |  | Fit Width in the menu (a document with pages). |
 | `onActualSize` | `() => void` |  | Actual Size in the menu; `onZoom(1)` by default. |
+| `returnFocus` | `() => void` |  | With `menu`: after Enter in the percentage the field lets the keyboard go (it blurs), and this gives it back where it belongs (the canvas). |
+| `testIds` | `{ out?: string; in?: string; slider?: string; value?: string; menu?: string }` |  | Test ids of single parts, over the defaults (`${testId}-out`, `-in`, `-slider`; `kit-zoom` for the percentage; `${testId}-menu` for its arrow, `kit-zoom-menu` without `testId`). |
 
 ## FindBar
 
@@ -8105,6 +8160,7 @@ import { FindBar } from '@kition/tessera/ui'
 | --- | --- |
 | Enter | In the find field: the next match. In the Replace field: Replace. |
 | Shift+Enter | The previous match. |
+| Up, Down | In the find field, with `history`: an earlier or a later query. |
 | Alt+Enter | In the Replace field: Replace All. |
 | Escape | Closes the bar. |
 
@@ -8158,6 +8214,53 @@ export default function Demo() {
 }
 ```
 
+### Example: History, keys and focus for the caller
+
+`history` (oldest first, kept by the caller) is recalled with Up and Down in the find field. `onKeyDown` sees the keys of both fields first; a key it prevents is not the bar’s. `handleRef` gives `focus()` (the query selected, for Mod+F again) and `focusReplace()`; `inputRef` the find field; `selectOnFocus` selects the query whenever the field takes the keyboard. Enter while an input method composes does not step.
+
+```tsx
+import { useEffect, useRef, useState } from 'react'
+import { Button, FindBar, type FindBarHandle } from '@kition/tessera/ui'
+
+// The caller keeps the history and adds a key of its own (F3); a button focuses the bar's query.
+export default function Demo() {
+  const [query, setQuery] = useState('')
+  const [history, setHistory] = useState<string[]>(['revenue', 'total'])
+  const [said, setSaid] = useState('')
+  const bar = useRef<FindBarHandle>(null)
+  useEffect(() => bar.current?.focus(), [])
+  const remember = () => query && setHistory((now) => [...now.filter((entry) => entry !== query), query])
+  return (
+    <div style={{ position: 'relative', height: 140, padding: '64px 16px 0', border: '1px solid var(--kit-border)' }}>
+      <Button size="xs" onClick={() => bar.current?.focus()}>
+        Find…
+      </Button>{' '}
+      {said}
+      <FindBar
+        handleRef={bar}
+        query={query}
+        onQueryChange={setQuery}
+        history={history}
+        selectOnFocus
+        autoFocus={false}
+        onKeyDown={(event, field) => {
+          if (event.key === 'F3' && field === 'find') {
+            event.preventDefault()
+            setSaid(`F3: next "${query}"`)
+          }
+        }}
+        onNext={() => {
+          remember()
+          setSaid(`Next "${query}"`)
+        }}
+        onPrevious={() => setSaid(`Previous "${query}"`)}
+        onClose={() => setSaid('Closed')}
+      />
+    </div>
+  )
+}
+```
+
 ### FindBar props
 
 The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter to the previous, Escape closes.
@@ -8180,6 +8283,11 @@ The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter
 | `onReplaceOpenChange` | `(open: boolean) => void` |  |  |
 | `onClose` (required) | `() => void` |  | Escape, and the close button. The kit gives the keyboard back to the document. |
 | `autoFocus` | `boolean` | `true` | The find field takes the keyboard as the bar opens, its text selected. True by default. |
+| `selectOnFocus` | `boolean` | `false` | The find field selects its text whenever it takes the keyboard. |
+| `history` | `readonly string[]` |  | Earlier queries, oldest first (the caller keeps the list): Up in the find field recalls the one before, Down the one after, and Down past the newest gives back what was typed. |
+| `onKeyDown` | `(event: ReactKeyboardEvent<HTMLInputElement>, field: 'find' \| 'replace') => void` |  | Keys in either field, before the bar's own: `preventDefault()` keeps the bar from handling the key. `field` says which field has it. |
+| `inputRef` | `Ref<HTMLInputElement>` |  | The find field's element. |
+| `handleRef` | `Ref<FindBarHandle>` |  | `focus()` and `focusReplace()` for the caller. |
 | `labels` | `Partial<FindBarLabels>` |  |  |
 | `testId` | `string` | `'find-bar'` | The bar's test id; its parts take `${testId}-input`, `-count`, `-previous`, `-next`, `-match-case`, `-whole-word`, `-toggle`, `-replace-input`, `-replace`, `-replace-all`, `-close`. |
 
@@ -8199,7 +8307,7 @@ import { CommentsPanel } from '@kition/tessera/ui'
 
 ### Example: Threads
 
-A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose.
+A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose. The panel lists all threads at first (`defaultFilter`), so a file whose threads are all resolved does not look empty. A thread selected from outside (its marker pressed, `comment.goto`) scrolls into view, and if the filter hides it the filter turns to All (`onFilterChange` hears it).
 
 ```tsx
 import { useState } from 'react'
@@ -8248,6 +8356,52 @@ export default function Demo() {
 }
 ```
 
+### Example: Who may edit and delete, and the kit’s own actions
+
+`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. CommentThread takes the same props.
+
+```tsx
+import { useState } from 'react'
+import { CommentsPanel, IconButton, MenuItem, type CommentThreadData } from '@kition/tessera/ui'
+import { ArrowRightIcon } from '@kition/tessera/icons/react'
+
+const THREADS: CommentThreadData[] = [
+  {
+    id: 't1',
+    anchor: { page: '2', label: 'Page 2' },
+    resolved: true,
+    comments: [{ id: 'c1', author: 'user:kai', name: 'Kai', body: 'Fixed the caption.', created: '2026-12-01T09:15:00Z' }],
+  },
+  {
+    id: 't2',
+    anchor: { page: '4', label: 'Page 4' },
+    resolved: false,
+    comments: [{ id: 'c2', author: 'user:kai', name: 'Kai', body: 'Swap these two figures?', created: '2026-12-01T10:05:00Z' }],
+  },
+]
+
+// A reviewer may delete anyone's comment; each thread has the kit's Go To button and menu.
+export default function Demo() {
+  const [selected, setSelected] = useState<string | null>(null)
+  return (
+    <div style={{ height: 360, display: 'flex', justifyContent: 'flex-end' }}>
+      <CommentsPanel
+        threads={THREADS}
+        me="user:me"
+        selected={selected}
+        onSelect={setSelected}
+        onDelete={() => undefined}
+        onResolve={() => undefined}
+        canDelete={() => true}
+        formatTime={(created) => created.slice(11, 16)}
+        threadActions={(thread) => <IconButton icon={ArrowRightIcon} label={`Go to ${thread.anchor.label}`} size="2xs" onClick={() => setSelected(thread.id)} />}
+        threadMenu={(thread) => <MenuItem label="Copy Link" onSelect={() => void navigator.clipboard?.writeText(`#comment-${thread.id}`)} />}
+      />
+    </div>
+  )
+}
+```
+
 ### Example: No comments yet
 
 ```tsx
@@ -8271,7 +8425,7 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `threads` (required) | `readonly CommentThreadData[]` |  |  |
 | `me` (required) | `string \| null` |  |  |
 | `canComment` | `boolean` | `true` |  |
-| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` |  | The filter, when the kit holds it (with `onFilterChange`); open threads at first otherwise. |
+| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
 | `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
 | `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view. |
 | `onSelect` | `(thread: string) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). |
@@ -8289,6 +8443,11 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `renderReactions` | `(thread: CommentThreadData, comment: CommentData) => ReactNode` |  |  |
 | `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  |  |
 | `labels` | `Partial<CommentLabels>` |  |  |
+| `defaultFilter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` | `'all'` | The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty. |
+| `canEdit` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
+| `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
+| `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
+| `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
 | `testId` | `string` | `'comments-panel'` |  |
 
@@ -8369,6 +8528,10 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 | `people` | `readonly CommentPerson[]` |  | The document's people (CM-C11): without them no mentions or reactions show. |
 | `renderReactions` | `(comment: CommentData) => ReactNode` |  | A comment's reactions, drawn under it while `people` is given. |
 | `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end. |
+| `canEdit` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  | Whether the person may edit a comment; by default their own comments only. |
+| `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  | Whether the person may delete a comment; by default their own comments only. |
+| `threadActions` | `(thread: CommentThreadData) => ReactNode` |  | The kit's own actions for the thread, in its action row after Resolve (icon buttons). |
+| `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  | The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button. |
 | `labels` | `Partial<CommentLabels>` |  |  |
 | `testId` | `string` | `'comment-thread'` |  |
 

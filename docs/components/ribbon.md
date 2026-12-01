@@ -1,6 +1,6 @@
 # Ribbon
 
-Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+Office-style command groups: large and small buttons, stacks, rows, and swatches; a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 
 Category: Editor chrome · Package: `@kition/tessera` (`@kition/tessera/ui`) · [Live examples](https://tessera.kition.ai/docs/ribbon/)
 
@@ -117,7 +117,7 @@ export default function Demo() {
 
 ## Example: A group in a kit’s own drop-down
 
-`RibbonGroupPanel` draws a group’s content whole, at full size, with its name under it, as Single line’s chevron does: for a drop-down the kit opens itself.
+`RibbonGroupPanel` draws a group’s content whole, at full size, with its name under it, as a one-row ribbon’s chevron does: for a drop-down the kit opens itself.
 
 ```tsx
 import { useRef, useState } from 'react'
@@ -146,7 +146,7 @@ export default function Demo() {
 
 A ribbon group. With an `id` (`group:<tab>/<group>`, or an engine menu path `menu:<Menu>/<Group>`
 for groups built from commands) it follows the UI configuration and ends with the host's
-buttons for it. In Single line it shows its primary items and a popover with the rest; `icon`
+buttons for it. In the one-row ribbon (`line`) it shows its primary items and a popover with the rest; `icon`
 marks the one button a group without primary items becomes there, and the button a Classic
 group collapses to when the ribbon has no room for it (`RibbonFit`).
 
@@ -169,8 +169,8 @@ or a `TooltipTrigger`'s child); `className` adds to `kui-ribbon-button`.
 | `size` | `'large' \| 'small' \| 'icon'` | `'small'` |  |
 | `pressed` | `boolean` |  |  |
 | `swatch` | `string` |  | A colored mark under the icon (font color, fill). |
-| `primary` | `boolean` |  | Shown in Single line's row (small); the group's other items wait in its popover. |
-| `lineLabel` | `boolean` |  | In Single line's row, keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip). |
+| `primary` | `boolean` |  | Shown, small, in the one-row ribbon (`line`); the group's other items wait in its popover. |
+| `lineLabel` | `boolean` |  | In the one-row ribbon (`line`), keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip). |
 | `iconSize` | `number` |  | The icon's size in px; by default 28 for a large button, 16 otherwise. |
 | `dropdown` | `boolean` |  | It opens something (a panel, a gallery, a menu): a chevron (`kui-ribbon-button-chevron`) beside a large button's icon, as a collapsed group's button draws it, or after a small one's label. Give it `aria-haspopup` and `aria-expanded` as what it opens needs. |
 
@@ -182,8 +182,8 @@ A split button in a ribbon: its main button (a `RibbonButton` that acts at once,
 applies the last colour) and a `RibbonSplitArrow` that opens the choices, usually as the trigger
 of a `MenuButton`. Beside a small or icon button the arrow is a narrow part on its right; under a
 large one it is a strip below, as Office and WPS draw them. `size` is the main button's: the
-split follows the size that button is drawn at (Single line's row and a ribbon giving way draw a
-large one small). For Single line's row, give the split `primary` and its main button and arrow
+split follows the size that button is drawn at (the one-row ribbon and a ribbon giving way draw a
+large one small). For the one-row ribbon (`line`), give the split `primary` and its main button and arrow
 too.
 
 | Prop | Type | Default | Description |
@@ -204,14 +204,14 @@ Outside a `RibbonSplit` it is a 16px square.
 | --- | --- | --- | --- |
 | `label` (required) | `string` |  | Its accessible name and tooltip ("Font Color: more colours"). |
 | `open` | `boolean` |  | Whether what it opens is open (`aria-expanded`, drawn pressed). |
-| `primary` | `boolean` |  | Shown in Single line's row, with the split's main button. |
+| `primary` | `boolean` |  | Shown in the one-row ribbon (`line`), with the split's main button. |
 | `popup` | `'menu' \| 'dialog' \| 'listbox' \| 'grid'` | `'menu'` | What it opens, for assistive technology (`aria-haspopup`); a menu by default. |
 
 Also takes the attributes of its HTML element (`className`, `aria-*`, events).
 
 ## RibbonStack props
 
-Small buttons stacked in up to three rows; in a Single line group, its primary buttons in the row.
+Small buttons stacked in up to three rows; in a one-row ribbon group, its primary buttons in the row.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -226,7 +226,7 @@ Small buttons stacked in up to three rows; in a Single line group, its primary b
 ## RibbonItem props
 
 Any content in a ribbon group that is not a ribbon button (a field, a gallery): `primary` shows
-it in Single line's row too; otherwise it waits in the group's popover there.
+it in the one-row ribbon (`line`) too; otherwise it waits in the group's popover there.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ it in Single line's row too; otherwise it waits in the group's popover there.
 
 ## RibbonGroupPanel props
 
-A ribbon group's content shown whole, at full size, with its name under it: what Single line's
+A ribbon group's content shown whole, at full size, with its name under it: what the one-row ribbon's
 chevron and a collapsed Classic group open in their panel. For a kit's own drop-down that shows
 a group (put it in a `DropPanel`); a group in the ribbon itself is `RibbonGroup`.
 

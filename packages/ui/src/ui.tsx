@@ -462,14 +462,15 @@ export function OverflowStrip({
 
 /**
  * How ribbon content draws, set by the editor frame: `full` is the Classic ribbon and any panel
- * that shows a group whole; `line` is Single line's row, where each group shows its primary items
- * and a chevron to the rest; `primary` is inside such a group, where only items marked `primary`
+ * that shows a group whole. Kit editors have two display modes, Menus and Classic, and the Kition
+ * SDK's frame draws `full`. `line` is a one-row ribbon a host may draw, where each group shows its
+ * primary items and a chevron to the rest; `primary` is inside such a group, where only items marked `primary`
  * draw (large ones small).
  */
 export type RibbonPresentation = 'full' | 'line' | 'primary'
 export const RibbonPresentationContext = createContext<RibbonPresentation>('full')
 
-/** The name of a Single line group's chevron, translated by the frame (`More: Font`). */
+/** The name of a one-row ribbon group's chevron, translated by the frame (`More: Font`). */
 export const LineMoreLabelContext = createContext<(group: string) => string>((group) => `More: ${group}`)
 
 /**
@@ -500,7 +501,7 @@ export type RibbonGroupPanelProps = {
 }
 
 /**
- * A ribbon group's content shown whole, at full size, with its name under it: what Single line's
+ * A ribbon group's content shown whole, at full size, with its name under it: what the one-row ribbon's
  * chevron and a collapsed Classic group open in their panel. For a kit's own drop-down that shows
  * a group (put it in a `DropPanel`); a group in the ribbon itself is `RibbonGroup`.
  */
@@ -524,7 +525,7 @@ export function RibbonGroupPanel({ id, label, disabled = false, children }: Ribb
 }
 
 /**
- * What of a group's content reaches Single line's row: elements marked `primary` (ribbon buttons,
+ * What of a group's content reaches the one-row ribbon (`line`): elements marked `primary` (ribbon buttons,
  * ribbon menus, `RibbonItem`s, and a kit's own component given `primary`, which then draws its
  * own primary items), found through fragments, plain elements (`div`s), `RibbonStack`, and
  * `RibbonRow`, which are kept around them. A kit's own component not given `primary` (a wrapper
@@ -562,13 +563,13 @@ function primaryContent(children: ReactNode): ReactNode[] {
 }
 
 /**
- * Whether Single line's row draws something: a primary item, or a control given `primary` by the
+ * Whether the one-row ribbon (`line`) draws something: a primary item, or a control given `primary` by the
  * group; a component passed through (`data-line-pass`) counts only for its primary items.
  */
 const LINE_SHOWN = '[data-primary], :is(button, input, select, textarea):not([data-line-pass] *)'
 
 /**
- * A group in Single line: its primary items inline, then a chevron that opens the whole group (its
+ * A group in the one-row ribbon (`line`): its primary items inline, then a chevron that opens the whole group (its
  * Classic content, the host's buttons included) in a popover; a group with no primary item is one
  * button with its label and icon that opens it. Each item mounts once: while the popover is open
  * the row's primary items are unmounted (they are in the popover), and an empty box as wide holds
@@ -660,7 +661,7 @@ function CollapsedGroup({ id, label, icon: Icon, disabled, children }: { id?: st
 /**
  * A ribbon group. With an `id` (`group:<tab>/<group>`, or an engine menu path `menu:<Menu>/<Group>`
  * for groups built from commands) it follows the UI configuration and ends with the host's
- * buttons for it. In Single line it shows its primary items and a popover with the rest; `icon`
+ * buttons for it. In the one-row ribbon (`line`) it shows its primary items and a popover with the rest; `icon`
  * marks the one button a group without primary items becomes there, and the button a Classic
  * group collapses to when the ribbon has no room for it (`RibbonFit`).
  */
@@ -705,7 +706,7 @@ export function RibbonGroup({ id, label, icon, children }: { id?: string; label:
   )
 }
 
-/** Small buttons stacked in up to three rows; in a Single line group, its primary buttons in the row. */
+/** Small buttons stacked in up to three rows; in a one-row ribbon group, its primary buttons in the row. */
 export function RibbonStack({ children }: { children: ReactNode }) {
   const inline = useContext(RibbonPresentationContext) === 'primary'
   return <div className={inline ? 'kui-line-contents' : 'kui-ribbon-stack'}>{children}</div>
@@ -718,7 +719,7 @@ export function RibbonRow({ children }: { children: ReactNode }) {
 
 /**
  * Any content in a ribbon group that is not a ribbon button (a field, a gallery): `primary` shows
- * it in Single line's row too; otherwise it waits in the group's popover there.
+ * it in the one-row ribbon (`line`) too; otherwise it waits in the group's popover there.
  */
 export function RibbonItem({ primary, children }: { primary?: boolean; children: ReactNode }) {
   if (useContext(RibbonPresentationContext) === 'primary' && !primary) return null
@@ -736,9 +737,9 @@ export type RibbonButtonProps = ButtonProps & {
   pressed?: boolean
   /** A colored mark under the icon (font color, fill). */
   swatch?: string
-  /** Shown in Single line's row (small); the group's other items wait in its popover. */
+  /** Shown, small, in the one-row ribbon (`line`); the group's other items wait in its popover. */
   primary?: boolean
-  /** In Single line's row, keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip). */
+  /** In the one-row ribbon (`line`), keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip). */
   lineLabel?: boolean
   /** The icon's size in px; by default 28 for a large button, 16 otherwise. */
   iconSize?: number
@@ -751,7 +752,7 @@ export type RibbonButtonProps = ButtonProps & {
 }
 
 /**
- * The size an item draws at: as given, except in Single line's row, where an item with an icon is
+ * The size an item draws at: as given, except in the one-row ribbon (`line`), where an item with an icon is
  * the icon alone (unless `lineLabel`) and a large one is small, and in a Classic ribbon giving way
  * (`fit`), where a large one is small, then an item with an icon is the icon alone.
  */
@@ -805,8 +806,8 @@ export const RibbonButton = forwardRef<HTMLButtonElement, RibbonButtonProps>(fun
  * applies the last colour) and a `RibbonSplitArrow` that opens the choices, usually as the trigger
  * of a `MenuButton`. Beside a small or icon button the arrow is a narrow part on its right; under a
  * large one it is a strip below, as Office and WPS draw them. `size` is the main button's: the
- * split follows the size that button is drawn at (Single line's row and a ribbon giving way draw a
- * large one small). For Single line's row, give the split `primary` and its main button and arrow
+ * split follows the size that button is drawn at (the one-row ribbon and a ribbon giving way draw a
+ * large one small). For the one-row ribbon (`line`), give the split `primary` and its main button and arrow
  * too.
  */
 export function RibbonSplit({ size = 'small', primary, className, children, testId }: { size?: 'large' | 'small' | 'icon'; primary?: boolean; className?: string; children: ReactNode; testId?: string }) {
@@ -826,7 +827,7 @@ export type RibbonSplitArrowProps = ButtonProps & {
   label: string
   /** Whether what it opens is open (`aria-expanded`, drawn pressed). */
   open?: boolean
-  /** Shown in Single line's row, with the split's main button. */
+  /** Shown in the one-row ribbon (`line`), with the split's main button. */
   primary?: boolean
   /** What it opens, for assistive technology (`aria-haspopup`); a menu by default. */
   popup?: 'menu' | 'dialog' | 'listbox' | 'grid'
@@ -2277,6 +2278,16 @@ export type ZoomControlProps = {
   onFitWidth?: () => void
   /** Actual Size in the menu; `onZoom(1)` by default. */
   onActualSize?: () => void
+  /**
+   * With `menu`: after Enter in the percentage the field lets the keyboard go (it blurs), and this
+   * gives it back where it belongs (the canvas).
+   */
+  returnFocus?: () => void
+  /**
+   * Test ids of single parts, over the defaults (`${testId}-out`, `-in`, `-slider`; `kit-zoom` for
+   * the percentage; `${testId}-menu` for its arrow, `kit-zoom-menu` without `testId`).
+   */
+  testIds?: { out?: string; in?: string; slider?: string; value?: string; menu?: string }
 }
 
 const ZOOM_PRESETS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2, 4]
@@ -2290,13 +2301,15 @@ export function parseZoomPercent(text: string): number | null {
 }
 
 /** The percentage of a `ZoomControl` with `menu`: a field to type a zoom into, and an arrow opening the zoom menu. */
-function ZoomPercent({ zoom, text, min, max, onZoom, onFit, onFitWidth, onActualSize, presets, labels, base }: { zoom: number; text: string; min: number; max: number; onZoom: (zoom: number) => void; onFit?: () => void; onFitWidth?: () => void; onActualSize?: () => void; presets: readonly number[]; labels: { percent: string; fit: string; fitWidth: string; actualSize: string }; base: string }) {
+function ZoomPercent({ zoom, text, min, max, onZoom, onFit, onFitWidth, onActualSize, returnFocus, presets, labels, base, valueTestId, menuTestId }: { zoom: number; text: string; min: number; max: number; onZoom: (zoom: number) => void; onFit?: () => void; onFitWidth?: () => void; onActualSize?: () => void; returnFocus?: () => void; presets: readonly number[]; labels: { percent: string; fit: string; fitWidth: string; actualSize: string }; base: string; valueTestId: string; menuTestId: string }) {
   const [typed, setTyped] = useState<string | null>(null)
   const commit = (input: HTMLInputElement) => {
     const value = typed === null ? null : parseZoomPercent(typed)
     setTyped(null)
     if (value !== null) onZoom(Math.min(max, Math.max(min, value)))
-    input.select()
+    // The keyboard goes back to the document.
+    input.blur()
+    returnFocus?.()
   }
   const shown = presets.filter((preset) => preset >= min - 1e-9 && preset <= max + 1e-9)
   return (
@@ -2322,7 +2335,7 @@ function ZoomPercent({ zoom, text, min, max, onZoom, onFit, onFitWidth, onActual
             setTyped(null)
           }
         }}
-        data-testid="kit-zoom"
+        data-testid={valueTestId}
       />
       <MenuButton
         align="end"
@@ -2330,7 +2343,7 @@ function ZoomPercent({ zoom, text, min, max, onZoom, onFit, onFitWidth, onActual
         label={labels.percent}
         menuTestId={`${base}-list`}
         trigger={({ open, toggle }) => (
-          <button type="button" className="kui-icon-button kui-zoom-percent-arrow" aria-label={labels.percent} aria-haspopup="menu" aria-expanded={open} onClick={toggle} data-testid={`${base}-menu`}>
+          <button type="button" className="kui-icon-button kui-zoom-percent-arrow" aria-label={labels.percent} aria-haspopup="menu" aria-expanded={open} onClick={toggle} data-testid={menuTestId}>
             <ChevronDown size={12} strokeWidth={ICON_STROKE} aria-hidden="true" />
           </button>
         )}
@@ -2356,7 +2369,7 @@ const ZOOM_PARTS: readonly ZoomPart[] = ['out', 'slider', 'in', 'value', 'fit']
  * Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `max` between them
  * (logarithmic, so 100% sits where people expect it), the percentage, and Fit.
  */
-export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, step = 'ratio', icons, renderValue, onSlideEnd, testId, parts = ZOOM_PARTS, sliderWidth, fitIcon: FitIcon, shortcuts, iconSize = 16, className, menu = false, presets = ZOOM_PRESETS, onFitWidth, onActualSize }: ZoomControlProps) {
+export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, step = 'ratio', icons, renderValue, onSlideEnd, testId, parts = ZOOM_PARTS, sliderWidth, fitIcon: FitIcon, shortcuts, iconSize = 16, className, menu = false, presets = ZOOM_PRESETS, onFitWidth, onActualSize, returnFocus, testIds }: ZoomControlProps) {
   const t = useStrings()
   const tip = (name: string | undefined, keys: string | undefined) => (name !== undefined && keys ? `${name} (${keys})` : name)
   // The slider is logarithmic so 100% sits where people expect it.
@@ -2373,7 +2386,7 @@ export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, s
   const In = icons?.in ?? PlusIcon
   const drawn: Record<ZoomPart, () => ReactNode> = {
     out: () => (
-      <button type="button" className="kui-icon-button" aria-label={labels.out} title={tip(labels.out, shortcuts?.out)} onClick={() => onZoom(next(-1))} data-testid={part('out')}>
+      <button type="button" className="kui-icon-button" aria-label={labels.out} title={tip(labels.out, shortcuts?.out)} onClick={() => onZoom(next(-1))} data-testid={testIds?.out ?? part('out')}>
         <Out size={iconSize} strokeWidth={ICON_STROKE} aria-hidden="true" />
       </button>
     ),
@@ -2389,11 +2402,11 @@ export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, s
         onKeyUp={onSlideEnd}
         aria-label={labels.slider ?? labels.fit}
         style={sliderWidth === undefined ? undefined : { width: sliderWidth }}
-        data-testid={part('slider')}
+        data-testid={testIds?.slider ?? part('slider')}
       />
     ),
     in: () => (
-      <button type="button" className="kui-icon-button" aria-label={labels.in} title={tip(labels.in, shortcuts?.in)} onClick={() => onZoom(next(1))} data-testid={part('in')}>
+      <button type="button" className="kui-icon-button" aria-label={labels.in} title={tip(labels.in, shortcuts?.in)} onClick={() => onZoom(next(1))} data-testid={testIds?.in ?? part('in')}>
         <In size={iconSize} strokeWidth={ICON_STROKE} aria-hidden="true" />
       </button>
     ),
@@ -2413,9 +2426,12 @@ export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, s
           presets={presets}
           labels={{ percent: labels.percent ?? t('zoomPercent'), fit: labels.fit ?? t('zoomFit'), fitWidth: labels.fitWidth ?? t('zoomFitWidth'), actualSize: labels.actualSize ?? t('zoomActualSize') }}
           base={testId ?? 'kit-zoom'}
+          valueTestId={testIds?.value ?? 'kit-zoom'}
+          menuTestId={testIds?.menu ?? `${testId ?? 'kit-zoom'}-menu`}
+          returnFocus={returnFocus}
         />
       ) : (
-        <span className="kui-zoom-value" data-testid="kit-zoom">
+        <span className="kui-zoom-value" data-testid={testIds?.value ?? 'kit-zoom'}>
           {text}
         </span>
       ),

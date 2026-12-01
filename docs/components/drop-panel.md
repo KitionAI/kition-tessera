@@ -10,7 +10,7 @@ import { DropPanel } from '@kition/tessera/ui'
 
 ## When to use
 
-- A few settings or a group of buttons under a button: a Single line group’s More panel, a collapsed ribbon group.
+- A few settings or a group of buttons under a button: a one-row ribbon group’s More panel, a collapsed ribbon group.
 
 ## When not to
 

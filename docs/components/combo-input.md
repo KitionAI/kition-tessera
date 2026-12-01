@@ -245,7 +245,7 @@ checked and scrolled into view as the list opens.
 | `emptyText` | `ReactNode` |  | Shown when the filter leaves no row; "No matches" by default. |
 | `footer` | `ReactNode \| ((close: () => void) => ReactNode)` |  | A row of actions under the list (`kui-combo-input-footer`, `${testId}-footer`): Load Font…. A function gets `close`, to close the list after its action. The list then sits in a panel, as with `search`. |
 | `arrowLabel` | `string` |  | The arrow's accessible name and tooltip; `label` by default. |
-| `primary` | `boolean` |  | Shown in Single line's ribbon row (`data-primary`). |
+| `primary` | `boolean` |  | Shown in the one-row ribbon (`line`) (`data-primary`). |
 | `className` | `string` |  |  |
 | `testId` | `string` |  | The box's test id; the arrow's is `${testId}-arrow`, the list's `${testId}-list`, the empty state's `${testId}-empty`; with `search`, also `-panel`, `-search` and `-results`. |
 

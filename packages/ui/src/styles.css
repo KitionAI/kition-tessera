@@ -2715,7 +2715,7 @@ select.kui-ribbon-field:disabled {
   color: var(--kit-text);
 }
 
-/* A group shown whole under its Single line button, and a Menus tab's ribbon. Paired with
+/* A group shown whole under its one-row ribbon button, and a Menus tab's ribbon. Paired with
    .kui-popover (position: fixed, 12 px radius, hairline border, light shadow) on every DropPanel. */
 .kui-drop-panel {
   position: fixed;
@@ -7895,4 +7895,16 @@ div.kui-divider::after {
 .kui-gallery-cover:focus-visible {
   outline: 2px solid var(--kit-primary);
   outline-offset: -2px;
+}
+
+/* ExportDialog: an optional check box left unset, and its hint. */
+.kui-export-optional {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kui-export-hint {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
 }

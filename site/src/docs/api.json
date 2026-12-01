@@ -1410,7 +1410,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "doc": "Shown in Single line's ribbon row (`data-primary`)."
+    "doc": "Shown in the one-row ribbon (`line`) (`data-primary`)."
    },
    {
     "name": "className",
@@ -1691,7 +1691,7 @@
     "type": "CommentFilter",
     "required": false,
     "default": null,
-    "doc": "The filter, when the kit holds it (with `onFilterChange`); open threads at first otherwise.",
+    "doc": "The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise.",
     "options": [
      "resolved",
      "open",
@@ -1813,6 +1813,46 @@
    {
     "name": "labels",
     "type": "Partial<CommentLabels>",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "defaultFilter",
+    "type": "CommentFilter",
+    "required": false,
+    "default": "'all'",
+    "doc": "The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty.",
+    "options": [
+     "resolved",
+     "open",
+     "all"
+    ]
+   },
+   {
+    "name": "canEdit",
+    "type": "(comment: CommentData, thread: CommentThreadData) => boolean",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "canDelete",
+    "type": "(comment: CommentData, thread: CommentThreadData) => boolean",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "threadActions",
+    "type": "(thread: CommentThreadData) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "threadMenu",
+    "type": "(thread: CommentThreadData) => ReactNode",
     "required": false,
     "default": null,
     "doc": ""
@@ -1962,6 +2002,34 @@
     "required": false,
     "default": null,
     "doc": "Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end."
+   },
+   {
+    "name": "canEdit",
+    "type": "(comment: CommentData, thread: CommentThreadData) => boolean",
+    "required": false,
+    "default": null,
+    "doc": "Whether the person may edit a comment; by default their own comments only."
+   },
+   {
+    "name": "canDelete",
+    "type": "(comment: CommentData, thread: CommentThreadData) => boolean",
+    "required": false,
+    "default": null,
+    "doc": "Whether the person may delete a comment; by default their own comments only."
+   },
+   {
+    "name": "threadActions",
+    "type": "(thread: CommentThreadData) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "The kit's own actions for the thread, in its action row after Resolve (icon buttons)."
+   },
+   {
+    "name": "threadMenu",
+    "type": "(thread: CommentThreadData) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button."
    },
    {
     "name": "labels",
@@ -2942,10 +3010,10 @@
    },
    {
     "name": "fields",
-    "type": "readonly ExportField[]",
+    "type": "readonly ExportField[] | ((value: ExportValue, scope: string | undefined) => readonly ExportField[])",
     "required": false,
     "default": "[]",
-    "doc": "The options; a field whose `formats` does not name `value.format` is not shown."
+    "doc": "The options; a field whose `formats` does not name `value.format` is not shown. A function\ngives the fields for the values and scope now (options that only a page range has)."
    },
    {
     "name": "value",
@@ -3406,6 +3474,41 @@
     "required": false,
     "default": "true",
     "doc": "The find field takes the keyboard as the bar opens, its text selected. True by default."
+   },
+   {
+    "name": "selectOnFocus",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The find field selects its text whenever it takes the keyboard."
+   },
+   {
+    "name": "history",
+    "type": "readonly string[]",
+    "required": false,
+    "default": null,
+    "doc": "Earlier queries, oldest first (the caller keeps the list): Up in the find field recalls the\none before, Down the one after, and Down past the newest gives back what was typed."
+   },
+   {
+    "name": "onKeyDown",
+    "type": "(event: ReactKeyboardEvent<HTMLInputElement>, field: 'find' | 'replace') => void",
+    "required": false,
+    "default": null,
+    "doc": "Keys in either field, before the bar's own: `preventDefault()` keeps the bar from handling\nthe key. `field` says which field has it."
+   },
+   {
+    "name": "inputRef",
+    "type": "Ref<HTMLInputElement>",
+    "required": false,
+    "default": null,
+    "doc": "The find field's element."
+   },
+   {
+    "name": "handleRef",
+    "type": "Ref<FindBarHandle>",
+    "required": false,
+    "default": null,
+    "doc": "`focus()` and `focusReplace()` for the caller."
    },
    {
     "name": "labels",
@@ -7870,14 +7973,14 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "doc": "Shown in Single line's row (small); the group's other items wait in its popover."
+    "doc": "Shown, small, in the one-row ribbon (`line`); the group's other items wait in its popover."
    },
    {
     "name": "lineLabel",
     "type": "boolean",
     "required": false,
     "default": null,
-    "doc": "In Single line's row, keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip)."
+    "doc": "In the one-row ribbon (`line`), keep the label beside the icon; a primary item with an icon otherwise shows the icon alone there (its label stays its name and tooltip)."
    },
    {
     "name": "iconSize",
@@ -7897,7 +8000,7 @@
   "domProps": true
  },
  "RibbonGroup": {
-  "description": "A ribbon group. With an `id` (`group:<tab>/<group>`, or an engine menu path `menu:<Menu>/<Group>`\nfor groups built from commands) it follows the UI configuration and ends with the host's\nbuttons for it. In Single line it shows its primary items and a popover with the rest; `icon`\nmarks the one button a group without primary items becomes there, and the button a Classic\ngroup collapses to when the ribbon has no room for it (`RibbonFit`).",
+  "description": "A ribbon group. With an `id` (`group:<tab>/<group>`, or an engine menu path `menu:<Menu>/<Group>`\nfor groups built from commands) it follows the UI configuration and ends with the host's\nbuttons for it. In the one-row ribbon (`line`) it shows its primary items and a popover with the rest; `icon`\nmarks the one button a group without primary items becomes there, and the button a Classic\ngroup collapses to when the ribbon has no room for it (`RibbonFit`).",
   "props": [
    {
     "name": "id",
@@ -7931,7 +8034,7 @@
   "domProps": false
  },
  "RibbonGroupPanel": {
-  "description": "A ribbon group's content shown whole, at full size, with its name under it: what Single line's\nchevron and a collapsed Classic group open in their panel. For a kit's own drop-down that shows\na group (put it in a `DropPanel`); a group in the ribbon itself is `RibbonGroup`.",
+  "description": "A ribbon group's content shown whole, at full size, with its name under it: what the one-row ribbon's\nchevron and a collapsed Classic group open in their panel. For a kit's own drop-down that shows\na group (put it in a `DropPanel`); a group in the ribbon itself is `RibbonGroup`.",
   "props": [
    {
     "name": "id",
@@ -7965,7 +8068,7 @@
   "domProps": false
  },
  "RibbonItem": {
-  "description": "Any content in a ribbon group that is not a ribbon button (a field, a gallery): `primary` shows\nit in Single line's row too; otherwise it waits in the group's popover there.",
+  "description": "Any content in a ribbon group that is not a ribbon button (a field, a gallery): `primary` shows\nit in the one-row ribbon (`line`) too; otherwise it waits in the group's popover there.",
   "props": [
    {
     "name": "primary",
@@ -7998,7 +8101,7 @@
   "domProps": false
  },
  "RibbonSplit": {
-  "description": "A split button in a ribbon: its main button (a `RibbonButton` that acts at once, as Font Color\napplies the last colour) and a `RibbonSplitArrow` that opens the choices, usually as the trigger\nof a `MenuButton`. Beside a small or icon button the arrow is a narrow part on its right; under a\nlarge one it is a strip below, as Office and WPS draw them. `size` is the main button's: the\nsplit follows the size that button is drawn at (Single line's row and a ribbon giving way draw a\nlarge one small). For Single line's row, give the split `primary` and its main button and arrow\ntoo.",
+  "description": "A split button in a ribbon: its main button (a `RibbonButton` that acts at once, as Font Color\napplies the last colour) and a `RibbonSplitArrow` that opens the choices, usually as the trigger\nof a `MenuButton`. Beside a small or icon button the arrow is a narrow part on its right; under a\nlarge one it is a strip below, as Office and WPS draw them. `size` is the main button's: the\nsplit follows the size that button is drawn at (the one-row ribbon and a ribbon giving way draw a\nlarge one small). For the one-row ribbon (`line`), give the split `primary` and its main button and arrow\ntoo.",
   "props": [
    {
     "name": "size",
@@ -8065,7 +8168,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "doc": "Shown in Single line's row, with the split's main button."
+    "doc": "Shown in the one-row ribbon (`line`), with the split's main button."
    },
    {
     "name": "popup",
@@ -8084,7 +8187,7 @@
   "domProps": true
  },
  "RibbonStack": {
-  "description": "Small buttons stacked in up to three rows; in a Single line group, its primary buttons in the row.",
+  "description": "Small buttons stacked in up to three rows; in a one-row ribbon group, its primary buttons in the row.",
   "props": [
    {
     "name": "children",
@@ -10720,6 +10823,20 @@
     "required": false,
     "default": null,
     "doc": "Actual Size in the menu; `onZoom(1)` by default."
+   },
+   {
+    "name": "returnFocus",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "With `menu`: after Enter in the percentage the field lets the keyboard go (it blurs), and this\ngives it back where it belongs (the canvas)."
+   },
+   {
+    "name": "testIds",
+    "type": "{ out?: string; in?: string; slider?: string; value?: string; menu?: string }",
+    "required": false,
+    "default": null,
+    "doc": "Test ids of single parts, over the defaults (`${testId}-out`, `-in`, `-slider`; `kit-zoom` for\nthe percentage; `${testId}-menu` for its arrow, `kit-zoom-menu` without `testId`)."
    }
   ],
   "domProps": false

@@ -20,6 +20,7 @@ import { FindBar } from '@kition/tessera/ui'
 | --- | --- |
 | Enter | In the find field: the next match. In the Replace field: Replace. |
 | Shift+Enter | The previous match. |
+| Up, Down | In the find field, with `history`: an earlier or a later query. |
 | Alt+Enter | In the Replace field: Replace All. |
 | Escape | Closes the bar. |
 
@@ -73,6 +74,53 @@ export default function Demo() {
 }
 ```
 
+## Example: History, keys and focus for the caller
+
+`history` (oldest first, kept by the caller) is recalled with Up and Down in the find field. `onKeyDown` sees the keys of both fields first; a key it prevents is not the bar’s. `handleRef` gives `focus()` (the query selected, for Mod+F again) and `focusReplace()`; `inputRef` the find field; `selectOnFocus` selects the query whenever the field takes the keyboard. Enter while an input method composes does not step.
+
+```tsx
+import { useEffect, useRef, useState } from 'react'
+import { Button, FindBar, type FindBarHandle } from '@kition/tessera/ui'
+
+// The caller keeps the history and adds a key of its own (F3); a button focuses the bar's query.
+export default function Demo() {
+  const [query, setQuery] = useState('')
+  const [history, setHistory] = useState<string[]>(['revenue', 'total'])
+  const [said, setSaid] = useState('')
+  const bar = useRef<FindBarHandle>(null)
+  useEffect(() => bar.current?.focus(), [])
+  const remember = () => query && setHistory((now) => [...now.filter((entry) => entry !== query), query])
+  return (
+    <div style={{ position: 'relative', height: 140, padding: '64px 16px 0', border: '1px solid var(--kit-border)' }}>
+      <Button size="xs" onClick={() => bar.current?.focus()}>
+        Find…
+      </Button>{' '}
+      {said}
+      <FindBar
+        handleRef={bar}
+        query={query}
+        onQueryChange={setQuery}
+        history={history}
+        selectOnFocus
+        autoFocus={false}
+        onKeyDown={(event, field) => {
+          if (event.key === 'F3' && field === 'find') {
+            event.preventDefault()
+            setSaid(`F3: next "${query}"`)
+          }
+        }}
+        onNext={() => {
+          remember()
+          setSaid(`Next "${query}"`)
+        }}
+        onPrevious={() => setSaid(`Previous "${query}"`)}
+        onClose={() => setSaid('Closed')}
+      />
+    </div>
+  )
+}
+```
+
 ## FindBar props
 
 The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter to the previous, Escape closes.
@@ -95,13 +143,18 @@ The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter
 | `onReplaceOpenChange` | `(open: boolean) => void` |  |  |
 | `onClose` (required) | `() => void` |  | Escape, and the close button. The kit gives the keyboard back to the document. |
 | `autoFocus` | `boolean` | `true` | The find field takes the keyboard as the bar opens, its text selected. True by default. |
+| `selectOnFocus` | `boolean` | `false` | The find field selects its text whenever it takes the keyboard. |
+| `history` | `readonly string[]` |  | Earlier queries, oldest first (the caller keeps the list): Up in the find field recalls the one before, Down the one after, and Down past the newest gives back what was typed. |
+| `onKeyDown` | `(event: ReactKeyboardEvent<HTMLInputElement>, field: 'find' \| 'replace') => void` |  | Keys in either field, before the bar's own: `preventDefault()` keeps the bar from handling the key. `field` says which field has it. |
+| `inputRef` | `Ref<HTMLInputElement>` |  | The find field's element. |
+| `handleRef` | `Ref<FindBarHandle>` |  | `focus()` and `focusReplace()` for the caller. |
 | `labels` | `Partial<FindBarLabels>` |  |  |
 | `testId` | `string` | `'find-bar'` | The bar's test id; its parts take `${testId}-input`, `-count`, `-previous`, `-next`, `-match-case`, `-whole-word`, `-toggle`, `-replace-input`, `-replace`, `-replace-all`, `-close`. |
 
 ## See also
 
 - [Scrollbar](scrollbar.md): A persistent scrollbar for a virtual document viewport, with a proportional thumb, dragging, track clicks and keyboard navigation.
-- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
+- [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 - [OverflowStrip](overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
 - [StatusBar](status-bar.md): The bottom bar: document facts on the left, zoom on the right.
 - [CommentsPanel](comments-panel.md): The list of comment threads on the right: “Comments” and the count, a filter (open, resolved, all), previous and next, compact threads with the selected one whole, and an empty state with New Comment.

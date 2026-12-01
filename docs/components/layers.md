@@ -17,7 +17,7 @@ import { AnchoredPanel, LayerPortal, PortalLayers } from '@kition/tessera/ui'
 ## When not to
 
 - A list of commands under a button: use MenuButton.
-- A panel inside the ribbon’s flow (a Single line group’s More): use DropPanel.
+- A panel inside the ribbon’s flow (a one-row ribbon group’s More): use DropPanel.
 
 ## How the stack decides
 

@@ -9,12 +9,12 @@
  * Mentions and reactions appear only when the host gives the document's people (CM-C11).
  */
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
+import { CheckIcon, EllipsisIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
 import { Segmented } from './BarControls'
 import { useStrings } from './context'
 import { Avatar, Empty } from './data'
 import { Textarea } from './forms'
-import { Button, ICON_STROKE, IconButton, Panel } from './ui'
+import { Button, ContextMenu, ICON_STROKE, IconButton, MenuButton, Panel } from './ui'
 
 /** Where a thread is (CM-C3): the same structure in every kit and in the host. */
 export type CommentAnchor = {
@@ -88,6 +88,8 @@ export type CommentLabels = {
   empty: string
   emptyOpen: string
   emptyResolved: string
+  /** The thread's More button and menu. */
+  more: string
 }
 
 function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLabels {
@@ -119,6 +121,7 @@ function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLab
     empty: t('commentsEmpty'),
     emptyOpen: t('commentsEmptyOpen'),
     emptyResolved: t('commentsEmptyResolved'),
+    more: t('commentsMore'),
     ...given,
   }
 }
@@ -305,14 +308,25 @@ export type CommentThreadProps = {
   renderReactions?: (comment: CommentData) => ReactNode
   /** Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end. */
   renderMentions?: (insert: (text: string) => void) => ReactNode
+  /** Whether the person may edit a comment; by default their own comments only. */
+  canEdit?: (comment: CommentData, thread: CommentThreadData) => boolean
+  /** Whether the person may delete a comment; by default their own comments only. */
+  canDelete?: (comment: CommentData, thread: CommentThreadData) => boolean
+  /** The kit's own actions for the thread, in its action row after Resolve (icon buttons). */
+  threadActions?: (thread: CommentThreadData) => ReactNode
+  /** The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button. */
+  threadMenu?: (thread: CommentThreadData) => ReactNode
   labels?: Partial<CommentLabels>
   testId?: string
 }
 
 /** A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen. */
-export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, renderReactions, renderMentions, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
+export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadMenu, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
   const labels = useCommentLabels(given)
   const [editing, setEditing] = useState<string | null>(null)
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+  const menuItems = threadMenu?.(thread)
+  const hasMenu = menuItems !== undefined && menuItems !== null && menuItems !== false
   const social = people !== undefined && people.length > 0
   const shown = compact ? thread.comments.slice(0, 1) : thread.comments
   const replies = thread.comments.length - 1
@@ -336,7 +350,25 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
       data-testid={testId}
       onClick={onSelect ? () => onSelect() : undefined}
       onKeyDown={onKeyDown}
+      onContextMenu={
+        hasMenu
+          ? (event) => {
+              // A field keeps its own menu (spelling, paste).
+              if (event.target instanceof Element && event.target.closest('textarea, input')) return
+              event.preventDefault()
+              event.stopPropagation()
+              setMenuAt({ x: event.clientX, y: event.clientY })
+            }
+          : undefined
+      }
     >
+      {hasMenu && menuAt ? (
+        <span onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>
+          <ContextMenu at={menuAt} onClose={() => setMenuAt(null)} label={labels.more} testId={`${testId}-menu`}>
+            {menuItems}
+          </ContextMenu>
+        </span>
+      ) : null}
       {showAnchor || orphaned ? (
         anchor.label || anchor.quote || orphaned ? (
           <div className="kui-comment-anchor" data-testid={`${testId}-anchor`}>
@@ -351,7 +383,9 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
         ) : null
       ) : null}
       {shown.map((comment, index) => {
-        const own = canComment && me !== null && comment.author === me
+        const own = me !== null && comment.author === me
+        const editable = canComment && (canEdit ? canEdit(comment, thread) : own)
+        const deletable = canComment && (canDelete ? canDelete(comment, thread) : own)
         const name = authorName(comment)
         return (
           <div key={comment.id} className="kui-comment" data-comment={comment.id} data-author={comment.author} data-testid={`${testId}-comment`}>
@@ -375,7 +409,12 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
                     data-testid={`${testId}-resolve`}
                   />
                 ) : null}
-                {own && onEdit && !compact ? (
+                {index === 0 && threadActions ? (
+                  <span className="kui-comment-thread-actions" onClick={(event) => event.stopPropagation()}>
+                    {threadActions(thread)}
+                  </span>
+                ) : null}
+                {editable && onEdit && !compact ? (
                   <IconButton
                     icon={PencilIcon}
                     label={labels.edit}
@@ -387,7 +426,7 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
                     data-testid={`${testId}-edit`}
                   />
                 ) : null}
-                {own && onDelete ? (
+                {deletable && onDelete ? (
                   <IconButton
                     icon={TrashIcon}
                     label={labels.delete}
@@ -398,6 +437,13 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
                     }}
                     data-testid={`${testId}-delete`}
                   />
+                ) : null}
+                {index === 0 && hasMenu ? (
+                  <span onClick={(event) => event.stopPropagation()}>
+                    <MenuButton align="end" placement="auto" label={labels.more} menuTestId={`${testId}-more-menu`} trigger={({ open, toggle }) => <IconButton icon={EllipsisIcon} label={labels.more} size="2xs" aria-haspopup="menu" aria-expanded={open} onClick={toggle} data-testid={`${testId}-more`} />}>
+                      {menuItems}
+                    </MenuButton>
+                  </span>
                 ) : null}
               </span>
             </div>
@@ -459,7 +505,7 @@ export type CommentsPanelProps = {
   threads: readonly CommentThreadData[]
   me: string | null
   canComment?: boolean
-  /** The filter, when the kit holds it (with `onFilterChange`); open threads at first otherwise. */
+  /** The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. */
   filter?: CommentFilter
   onFilterChange?: (filter: CommentFilter) => void
   /** The selected thread: drawn whole, with its reply field, and scrolled into view. */
@@ -483,15 +529,21 @@ export type CommentsPanelProps = {
   renderReactions?: (thread: CommentThreadData, comment: CommentData) => ReactNode
   renderMentions?: (insert: (text: string) => void) => ReactNode
   labels?: Partial<CommentLabels>
+  /** The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty. */
+  defaultFilter?: CommentFilter
+  canEdit?: (comment: CommentData, thread: CommentThreadData) => boolean
+  canDelete?: (comment: CommentData, thread: CommentThreadData) => boolean
+  threadActions?: (thread: CommentThreadData) => ReactNode
+  threadMenu?: (thread: CommentThreadData) => ReactNode
   /** Its width, px or any CSS width; 320 by default. */
   width?: number | string
   testId?: string
 }
 
 /** The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state. */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
-  const [ownFilter, setOwnFilter] = useState<CommentFilter>('open')
+  const [ownFilter, setOwnFilter] = useState<CommentFilter>(defaultFilter)
   const filter = heldFilter ?? ownFilter
   const setFilter = (next: CommentFilter) => {
     if (heldFilter === undefined) setOwnFilter(next)
@@ -499,11 +551,19 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
   }
   const listed = threads.filter((thread) => (filter === 'all' ? true : filter === 'open' ? !thread.resolved : thread.resolved))
   const body = useRef<HTMLDivElement>(null)
+  // A thread selected from outside (its marker pressed, `comment.goto`) that the filter hides:
+  // the filter shows all threads, so the selected one is in the list.
+  const hidden = selected !== null && !listed.some((thread) => thread.id === selected) && threads.some((thread) => thread.id === selected)
+  useEffect(() => {
+    if (hidden) setFilter('all')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hidden, selected])
+  // The selected thread scrolls into view, once it is drawn whole (after the layout of this render).
   useEffect(() => {
     if (!selected) return
     const shown = [...(body.current?.querySelectorAll<HTMLElement>('[data-thread]') ?? [])].find((element) => element.dataset.thread === selected)
     shown?.scrollIntoView?.({ block: 'nearest' })
-  }, [selected])
+  }, [selected, filter])
   const at = listed.findIndex((thread) => thread.id === selected)
   const step = (direction: 1 | -1) => {
     if (!listed.length || !onSelect) return
@@ -591,6 +651,10 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
               people={people}
               renderReactions={renderReactions ? (comment) => renderReactions(thread, comment) : undefined}
               renderMentions={renderMentions}
+              canEdit={canEdit}
+              canDelete={canDelete}
+              threadActions={threadActions}
+              threadMenu={threadMenu}
               labels={given}
               testId={`${testId}-thread`}
             />

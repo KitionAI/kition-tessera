@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // The shell habits of KitCommon 1.0: ZoomControl's percentage menu (CM-S2), FindBar (CM-S7),
 // PropertiesDialog (CM-S10), and what Dialog takes over from Modal (CM-S5).
-import { act, useState, type ReactNode } from 'react'
+import { act, createRef, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStrings, StringsProvider, TESSERA_CATALOGS } from './context'
-import { Button, Dialog, FindBar, parseZoomPercent, PropertiesDialog, ZoomControl, type FindBarProps, type FindOptions } from './index'
+import { Button, Dialog, FindBar, parseZoomPercent, PropertiesDialog, ZoomControl, type FindBarHandle, type FindBarProps, type FindOptions } from './index'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -393,3 +393,127 @@ describe('Dialog takes over what Modal’s users need (CM-S5)', () => {
     expect(onKeyDown).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ZoomControl: limits, steps, presets, part test ids, and the keyboard after a typed zoom', () => {
+  const labels = { out: 'Zoom Out', in: 'Zoom In', fit: 'Fit' }
+
+  it('keeps zoom in, zoom out and a typed zoom within min and max, steps by `step`, and lists only presets inside them', () => {
+    const onZoom = vi.fn()
+    render(<ZoomControl zoom={0.5} onZoom={onZoom} min={0.5} max={2} step="tens" presets={[0.25, 0.5, 1, 3]} labels={labels} menu testId="z" />)
+    press(byTest('z-out'))
+    expect(onZoom).toHaveBeenLastCalledWith(0.5)
+    press(byTest('z-in'))
+    expect(onZoom).toHaveBeenLastCalledWith(0.6)
+    const field = byTest('kit-zoom') as HTMLInputElement
+    type(field, '10')
+    key(field, 'Enter')
+    expect(onZoom).toHaveBeenLastCalledWith(0.5)
+    press(byTest('z-menu'))
+    expect([...byTest('z-list')!.querySelectorAll('[role^="menuitem"]')].map((row) => row.textContent)).toEqual(['Actual Size', '50%', '100%'])
+  })
+
+  it('takes a test id for each part', () => {
+    render(<ZoomControl zoom={1} onZoom={() => undefined} labels={labels} menu testId="z" testIds={{ out: 'o', in: 'i', slider: 's', value: 'v', menu: 'm' }} />)
+    for (const id of ['o', 'i', 's', 'v', 'm']) expect(byTest(id), id).not.toBeNull()
+    expect(byTest('v')?.tagName).toBe('INPUT')
+    act(() => root!.unmount())
+    render(<ZoomControl zoom={1} onZoom={() => undefined} labels={labels} testIds={{ value: 'v' }} />)
+    expect(byTest('v')?.tagName).toBe('SPAN')
+  })
+
+  it('lets the keyboard go after Enter in the percentage, and gives it back through returnFocus', () => {
+    const returnFocus = vi.fn()
+    const onZoom = vi.fn()
+    render(<ZoomControl zoom={1} onZoom={onZoom} labels={labels} menu returnFocus={returnFocus} />)
+    const field = byTest('kit-zoom') as HTMLInputElement
+    act(() => field.focus())
+    type(field, '200')
+    key(field, 'Enter')
+    expect(onZoom).toHaveBeenLastCalledWith(2)
+    expect(document.activeElement).not.toBe(field)
+    expect(returnFocus).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('FindBar: history, keys, the input method, and focus for the caller', () => {
+  function History(props: Partial<FindBarProps>) {
+    const [query, setQuery] = useState('draft')
+    return <FindBar query={query} onQueryChange={setQuery} history={['alpha', 'beta', 'gamma']} onNext={() => undefined} onPrevious={() => undefined} onClose={() => undefined} {...props} />
+  }
+
+  it('recalls earlier queries with Up and Down, and gives back what was typed past the newest', () => {
+    render(<History />)
+    const field = byTest('find-bar-input') as HTMLInputElement
+    const values: string[] = []
+    for (const name of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown']) {
+      key(field, name)
+      values.push(field.value)
+    }
+    expect(values).toEqual(['gamma', 'beta', 'alpha', 'alpha', 'beta', 'gamma', 'draft'])
+  })
+
+  it('passes the keys of both fields to the caller first; a key it prevents is not the bar’s', () => {
+    const onNext = vi.fn()
+    const seen: string[] = []
+    render(
+      <FindHarness
+        onNext={onNext}
+        onReplace={() => undefined}
+        replaceOpen
+        onKeyDown={(event, field) => {
+          seen.push(`${field}:${event.key}`)
+          if (event.key === 'Enter' && field === 'find') event.preventDefault()
+        }}
+      />,
+    )
+    const field = byTest('find-bar-input') as HTMLInputElement
+    type(field, 'total')
+    key(field, 'Enter')
+    key(field, 'F3')
+    key(byTest('find-bar-replace-input')!, 'Tab')
+    expect(seen).toEqual(['find:Enter', 'find:F3', 'replace:Tab'])
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('does not step while an input method composes', () => {
+    const onNext = vi.fn()
+    render(<FindHarness onNext={onNext} />)
+    const field = byTest('find-bar-input') as HTMLInputElement
+    type(field, '合计')
+    key(field, 'Enter', { isComposing: true })
+    key(field, 'Enter', { keyCode: 229 })
+    expect(onNext).not.toHaveBeenCalled()
+    key(field, 'Enter')
+    expect(onNext).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives the caller the field and a handle to focus and select the query, or the Replace field', () => {
+    const input = createRef<HTMLInputElement>()
+    const handle = createRef<FindBarHandle>()
+    render(
+      <>
+        <button data-testid="elsewhere" />
+        <FindHarness autoFocus={false} inputRef={input} handleRef={handle} onReplace={() => undefined} replaceOpen />
+      </>,
+    )
+    expect(input.current).toBe(byTest('find-bar-input'))
+    type(input.current!, 'total')
+    act(() => byTest('elsewhere')!.focus())
+    act(() => handle.current!.focus())
+    expect(document.activeElement).toBe(input.current)
+    expect([input.current!.selectionStart, input.current!.selectionEnd]).toEqual([0, 5])
+    act(() => handle.current!.focusReplace())
+    expect(document.activeElement).toBe(byTest('find-bar-replace-input'))
+  })
+
+  it('selects the query whenever the field takes the keyboard, with selectOnFocus', () => {
+    render(<FindHarness autoFocus={false} selectOnFocus />)
+    const field = byTest('find-bar-input') as HTMLInputElement
+    type(field, 'total')
+    act(() => field.setSelectionRange(5, 5))
+    act(() => field.blur())
+    act(() => field.focus())
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5])
+  })
+})
+

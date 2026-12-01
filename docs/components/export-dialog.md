@@ -79,6 +79,55 @@ export default function Demo() {
 }
 ```
 
+## Example: Text, an optional check box, and fields by scope
+
+`text` takes free text with `options` as suggestions. A `boolean` with `optional` may stay unset: while `value` has no entry the box is mixed, with `unsetLabel` (“Document default”) beside it, and the key is absent from `value`; a click goes unset → on → off → unset. Any field shows its `default` while `value` has none (a `scale` that defaults to 2× shows 2×). `fields` may be a function of the values and the scope.
+
+```tsx
+import { useState } from 'react'
+import { Button, ExportDialog, type ExportField, type ExportValue } from '@kition/tessera/ui'
+
+// Options that depend on the scope, free text with suggestions, and a check box that may stay unset.
+function fields(value: ExportValue, scope: string | undefined): ExportField[] {
+  return [
+    { kind: 'text', name: 'paper', label: 'Paper', placeholder: 'A4', options: ['A4', 'A3', 'Letter'] },
+    { kind: 'boolean', name: 'marks', label: 'Crop marks', optional: true },
+    { kind: 'scale', name: 'scale', label: 'Scale', formats: ['png'], default: 2 },
+    ...(scope === 'range' ? [{ kind: 'boolean' as const, name: 'collate', label: `Collate the ${value.format.toUpperCase()} pages` }] : []),
+  ]
+}
+
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState<ExportValue>({ format: 'pdf' })
+  const [scope, setScope] = useState('all')
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Export…</Button>
+      {open ? (
+        <ExportDialog
+          formats={[
+            { id: 'pdf', label: 'PDF', extension: 'pdf' },
+            { id: 'png', label: 'PNG', extension: 'png' },
+          ]}
+          scopes={[
+            { id: 'all', label: 'All sheets' },
+            { id: 'range', label: 'Sheets', range: true },
+          ]}
+          scope={scope}
+          onScopeChange={setScope}
+          fields={fields}
+          value={value}
+          onChange={setValue}
+          onExport={() => setOpen(false)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+```
+
 ## Example: Progress, Stop and a failure
 
 `state` is `running` with a fraction and a phrase, or `error` with a reason (“Export failed: {reason}”). Stop shows only with `onStop`; Cancel and Escape wait while an export runs. `preview` draws on the left with the result’s pixel and byte size.
@@ -138,7 +187,7 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | `scopes` | `readonly ExportScope[]` | `[]` | The scopes the kit has; none (or one) draws no scope row. |
 | `scope` | `string` |  | The chosen scope's id. |
 | `onScopeChange` | `(scope: string) => void` |  |  |
-| `fields` | `readonly ExportField[]` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. |
+| `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now (options that only a page range has). |
 | `value` (required) | `ExportValue` |  |  |
 | `onChange` (required) | `(value: ExportValue) => void` |  | The new values, whole: a changed key and every other key as it was. |
 | `preview` | `ExportPreview` |  |  |

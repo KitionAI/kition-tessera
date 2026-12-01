@@ -356,3 +356,63 @@ describe('ExportDialog', () => {
     expect(source).not.toMatch(/postMessage|Worker|fetch\(|\.invoke\(|\.run\(/)
   })
 })
+
+describe('ExportDialog: text, an optional check box, a scale’s default, fields by scope', () => {
+  it('draws a text parameter with its suggestions', () => {
+    const seen: ExportValue[] = []
+    render(<Harness seen={seen} start={{ format: 'pdf' }} fields={[{ kind: 'text', name: 'paper', label: 'Paper', placeholder: 'A4', options: ['A4', 'Letter'] }]} />)
+    const field = byTest('export-dialog-field-paper') as HTMLInputElement
+    expect(field.placeholder).toBe('A4')
+    const list = document.getElementById(field.getAttribute('list')!) as HTMLDataListElement
+    expect([...list.options].map((option) => option.value)).toEqual(['A4', 'Letter'])
+    type(field, 'Tabloid')
+    expect(seen.at(-1)).toEqual({ format: 'pdf', paper: 'Tabloid' })
+  })
+
+  it('leaves an optional check box unset (mixed, with its hint, the key absent) and cycles unset, on, off, unset', () => {
+    const seen: ExportValue[] = []
+    render(<Harness seen={seen} start={{ format: 'pdf' }} fields={[{ kind: 'boolean', name: 'marks', label: 'Crop marks', optional: true }]} />)
+    const box = () => byTest('export-dialog-field-marks') as HTMLInputElement
+    expect(box().indeterminate).toBe(true)
+    expect(byTest('export-dialog-field-marks-unset')?.textContent).toBe('Document default')
+    press(box())
+    expect(seen.at(-1)).toEqual({ format: 'pdf', marks: true })
+    expect(box().indeterminate).toBe(false)
+    expect(byTest('export-dialog-field-marks-unset')).toBeNull()
+    press(box())
+    expect(seen.at(-1)).toEqual({ format: 'pdf', marks: false })
+    press(box())
+    expect(seen.at(-1)).toEqual({ format: 'pdf' })
+    expect('marks' in seen.at(-1)!).toBe(false)
+    expect(box().indeterminate).toBe(true)
+  })
+
+  it('names the unset state as the field says, and keeps a plain check box on and off', () => {
+    const seen: ExportValue[] = []
+    render(<Harness seen={seen} start={{ format: 'pdf' }} fields={[{ kind: 'boolean', name: 'marks', label: 'Crop marks', optional: true, unsetLabel: 'As the printer sets it' }, { kind: 'boolean', name: 'bleed', label: 'Bleed' }]} />)
+    expect(byTest('export-dialog-field-marks-unset')?.textContent).toBe('As the printer sets it')
+    const plain = byTest('export-dialog-field-bleed') as HTMLInputElement
+    expect(plain.indeterminate).toBe(false)
+    press(plain)
+    press(plain)
+    expect(seen.map((value) => value.bleed)).toEqual([true, false])
+  })
+
+  it('shows a scale’s default while the value has none', () => {
+    render(<Harness start={{ format: 'png' }} fields={[{ kind: 'scale', name: 'scale', label: 'Scale', default: 2, ppi: 72 }]} />)
+    expect(byTest('export-dialog-field-scale-2')?.getAttribute('aria-pressed')).toBe('true')
+    expect(byTest('export-dialog-field-scale-1')?.getAttribute('aria-pressed')).toBe('false')
+    expect((byTest('export-dialog-field-scale-ppi-input') as HTMLInputElement).value).toBe('144')
+  })
+
+  it('takes fields from a function of the values and the scope', () => {
+    const fields = vi.fn((value: ExportValue, scope: string | undefined): ExportField[] => (scope === 'range' ? [{ kind: 'boolean', name: 'collate', label: `Collate ${value.format}` }] : []))
+    render(<Harness fields={fields} />)
+    expect(byTest('export-dialog-field-collate')).toBeNull()
+    press(byTest('export-dialog-scope-range'))
+    expect(byTest('export-dialog-field-collate')).not.toBeNull()
+    expect(fields).toHaveBeenLastCalledWith(expect.objectContaining({ format: 'png' }), 'range')
+    expect(document.querySelector('.kui-export-rows')?.textContent).toContain('Collate png')
+  })
+})
+

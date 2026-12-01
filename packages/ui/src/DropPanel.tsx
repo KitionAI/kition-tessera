@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 /**
- * A panel under a button: a Single line group's popover, a Menus tab's ribbon. It opens below its
+ * A panel under a button: a one-row ribbon group's popover, a Menus tab's ribbon. It opens below its
  * anchor, kept inside the window as it grows, and closes on a press outside the anchor, on Escape (unless a
  * menu inside it took the key), and after a command, tool, or host button in it runs, or a click
  * on an element marked `data-closes-panel` (a kit's own choice: a menu row, a freeze option); its
@@ -19,7 +19,7 @@ const CHOICES = 'button[data-kit-ui-id^="command:"], button[data-kit-ui-id^="too
 const DropPanelCloseContext = createContext<(() => void) | null>(null)
 
 /**
- * Closes the `DropPanel` the calling component is in (a Single line group's More panel, a
+ * Closes the `DropPanel` the calling component is in (a one-row ribbon group's More panel, a
  * collapsed group's panel, a Menus tab's ribbon), for a choice the panel cannot see as a press: a
  * menu row picked in a menu inside it, a click that waits to see whether a double-click follows.
  * Null outside a panel, where there is nothing to close.

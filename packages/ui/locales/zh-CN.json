@@ -162,5 +162,7 @@
   "propertiesTitle": "属性",
   "propertiesFacts": "文件信息",
   "propertiesMetadata": "详细信息",
-  "propertiesSave": "保存"
+  "propertiesSave": "保存",
+  "exportDialogUnset": "文档默认",
+  "commentsMore": "更多"
 }
