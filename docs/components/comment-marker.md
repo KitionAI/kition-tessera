@@ -48,8 +48,6 @@ export default function Demo() {
 
 ## Example: The thread beside a range over several lines
 
-`rects` (the kit’s rectangles, already in the coordinates of its overlay) draws one tint per line and the flag at the first one’s start, each placed absolutely in the nearest positioned box. `renderThread` opens the thread in a popover anchored beside the marker on a press (`close` closes it; `threadOpen` and `onThreadOpenChange` let the kit hold it), as well as calling `onPress`.
-
 ```tsx
 import { useState } from 'react'
 import { CommentMarker, CommentThread, type CommentThreadData } from '@kition/tessera/ui'

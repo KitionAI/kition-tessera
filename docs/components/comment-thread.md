@@ -24,8 +24,6 @@ import { CommentThread, CommentComposer } from '@kition/tessera/ui'
 
 ## Example: A thread beside its marker
 
-Enter breaks the line; Mod+Enter or the Send button sends; Escape cancels (and closes the thread). With `people`, `renderMentions` draws beside the reply field and `renderReactions` under each comment; `onActivate` runs on a double-click on the thread or a comment, and on Enter while the thread has the keyboard.
-
 ```tsx
 import { useState } from 'react'
 import { CommentThread, type CommentThreadData } from '@kition/tessera/ui'

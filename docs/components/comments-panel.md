@@ -113,8 +113,6 @@ export default function Demo() {
 
 ## Example: Mine, Unread, a sort and a search
 
-Off unless asked for, so a panel given none of them looks as before. `filters` names the filter buttons and their order (`open`, `resolved`, `all`, `mine`: the threads `me` wrote in, `unread`: those in `unreadIds`). `sort` shows a choice between the document’s order (as `threads` comes) and newest first, starting at its value; `onSortChange` lets the kit hold it. `searchable` adds a field over the comments’ text and their authors’ names.
-
 ```tsx
 import { useState } from 'react'
 import { CommentsPanel, type CommentSort, type CommentThreadData } from '@kition/tessera/ui'

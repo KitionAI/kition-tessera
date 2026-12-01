@@ -6430,7 +6430,7 @@ import { ExportDialog } from '@kition/tessera/ui'
 | Keys | What they do |
 | --- | --- |
 | Enter | In a one-line field: Export, once the field has committed its value. |
-| Escape | Cancel. While an export runs: the first Escape stops it (`onStop`), the second closes the dialog. |
+| Escape | Cancel; while an export runs, the first stops it and the second closes. |
 
 ### Example: Formats, scopes and options
 
@@ -6535,8 +6535,6 @@ export default function Demo() {
 ```
 
 ### Example: A size, a clearable number, a starting scope and a kit button
-
-`defaultScope` chooses the scope at first while the dialog holds it (the selection, when there is one). `extraActions` draws the kit’s buttons before Cancel, given `{ format, scope, fields }` (the values). A `number` with `clearable` may be emptied: the key leaves the value (“use the default”) and the `default` shows greyed. `size` is width × height in pixels (`widthName`, `heightName`) with Keep proportions. Each control of a scale row has its own test id: `${testId}-field-${name}-${preset}`, `-custom` (the Custom button), `-custom-input`, `-ppi-input`. While an export runs, the first Escape calls `onStop` and the second closes the dialog.
 
 ```tsx
 import { useState } from 'react'
@@ -8015,7 +8013,7 @@ export default function Demo() {
 
 ### Example: The percentage as a field with its menu
 
-`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). A press on the percentage selects it, and the selection stays through that press’s mouseup (where WebKit would put the caret); a second click places the caret. After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`). `sliderMin` and `sliderMax` give the slider ends of its own (10% to 400% on the slider while 1% to 6400% may be typed); `sliderWidth` its width.
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). A press on the percentage selects it, and the selection stays through that press’s mouseup (where WebKit would put the caret); a second click places the caret. After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`). `sliderMin` and `sliderMax` are the slider’s own ends.
 
 ```tsx
 import { useState } from 'react'
@@ -8460,8 +8458,6 @@ export default function Demo() {
 
 ### Example: Mine, Unread, a sort and a search
 
-Off unless asked for, so a panel given none of them looks as before. `filters` names the filter buttons and their order (`open`, `resolved`, `all`, `mine`: the threads `me` wrote in, `unread`: those in `unreadIds`). `sort` shows a choice between the document’s order (as `threads` comes) and newest first, starting at its value; `onSortChange` lets the kit hold it. `searchable` adds a field over the comments’ text and their authors’ names.
-
 ```tsx
 import { useState } from 'react'
 import { CommentsPanel, type CommentSort, type CommentThreadData } from '@kition/tessera/ui'
@@ -8560,8 +8556,6 @@ import { CommentThread, CommentComposer } from '@kition/tessera/ui'
 | Escape | Closes the thread (`onClose`); in an edit, leaves the edit. |
 
 ### Example: A thread beside its marker
-
-Enter breaks the line; Mod+Enter or the Send button sends; Escape cancels (and closes the thread). With `people`, `renderMentions` draws beside the reply field and `renderReactions` under each comment; `onActivate` runs on a double-click on the thread or a comment, and on Enter while the thread has the keyboard.
 
 ```tsx
 import { useState } from 'react'
@@ -8689,8 +8683,6 @@ export default function Demo() {
 ```
 
 ### Example: The thread beside a range over several lines
-
-`rects` (the kit’s rectangles, already in the coordinates of its overlay) draws one tint per line and the flag at the first one’s start, each placed absolutely in the nearest positioned box. `renderThread` opens the thread in a popover anchored beside the marker on a press (`close` closes it; `threadOpen` and `onThreadOpenChange` let the kit hold it), as well as calling `onPress`.
 
 ```tsx
 import { useState } from 'react'

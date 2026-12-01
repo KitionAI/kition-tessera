@@ -24,7 +24,7 @@ import { ExportDialog } from '@kition/tessera/ui'
 | Keys | What they do |
 | --- | --- |
 | Enter | In a one-line field: Export, once the field has committed its value. |
-| Escape | Cancel. While an export runs: the first Escape stops it (`onStop`), the second closes the dialog. |
+| Escape | Cancel; while an export runs, the first stops it and the second closes. |
 
 ## Example: Formats, scopes and options
 
@@ -129,8 +129,6 @@ export default function Demo() {
 ```
 
 ## Example: A size, a clearable number, a starting scope and a kit button
-
-`defaultScope` chooses the scope at first while the dialog holds it (the selection, when there is one). `extraActions` draws the kit’s buttons before Cancel, given `{ format, scope, fields }` (the values). A `number` with `clearable` may be emptied: the key leaves the value (“use the default”) and the `default` shows greyed. `size` is width × height in pixels (`widthName`, `heightName`) with Keep proportions. Each control of a scale row has its own test id: `${testId}-field-${name}-${preset}`, `-custom` (the Custom button), `-custom-input`, `-ppi-input`. While an export runs, the first Escape calls `onStop` and the second closes the dialog.
 
 ```tsx
 import { useState } from 'react'
