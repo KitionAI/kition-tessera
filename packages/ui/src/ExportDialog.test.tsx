@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import ts from 'typescript'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createStrings, StringsProvider, TESSERA_CATALOGS } from './context'
-import { ExportDialog, formatBytes, type ExportDialogProps, type ExportField, type ExportFormat, type ExportScope, type ExportValue } from './index'
+import { Button, ExportDialog, formatBytes, type ExportDialogProps, type ExportField, type ExportFormat, type ExportScope, type ExportValue } from './index'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -413,6 +413,81 @@ describe('ExportDialog: text, an optional check box, a scale’s default, fields
     expect(byTest('export-dialog-field-collate')).not.toBeNull()
     expect(fields).toHaveBeenLastCalledWith(expect.objectContaining({ format: 'png' }), 'range')
     expect(document.querySelector('.kui-export-rows')?.textContent).toContain('Collate png')
+  })
+})
+
+describe('ExportDialog: round 5 (defaultScope, extra actions, clearable numbers, sizes, test ids, Escape while running)', () => {
+  it('starts at defaultScope while it holds the scope', () => {
+    const changes: string[] = []
+    render(<ExportDialog formats={FORMATS} scopes={SCOPES} defaultScope="current" onScopeChange={(scope) => changes.push(scope)} value={{ format: 'png' }} onChange={() => undefined} onExport={() => undefined} onClose={() => undefined} />)
+    expect(byTest('export-dialog-scope-current')?.getAttribute('aria-pressed')).toBe('true')
+    press(byTest('export-dialog-scope-all'))
+    expect(byTest('export-dialog-scope-all')?.getAttribute('aria-pressed')).toBe('true')
+    expect(changes).toEqual(['all'])
+  })
+
+  it('draws the kit’s buttons before Cancel, given the format, the scope and the values', () => {
+    const extra = vi.fn((current: { format: string; scope: string | undefined; fields: ExportValue }) => <Button data-testid="queue">{`Queue ${current.format} ${current.scope}`}</Button>)
+    render(<Harness extraActions={extra} start={{ format: 'jpg', quality: 80 }} startScope="current" />)
+    expect([...document.querySelectorAll('.kui-dialog-actions button')].map((button) => button.textContent)).toEqual(['Queue jpg current', 'Cancel', 'Export'])
+    expect(extra).toHaveBeenLastCalledWith({ format: 'jpg', scope: 'current', fields: { format: 'jpg', quality: 80 } })
+  })
+
+  it('lets a clearable number be emptied: the key leaves the value and the default shows as the placeholder', () => {
+    const seen: ExportValue[] = []
+    render(<Harness seen={seen} start={{ format: 'pdf', dpi: 300 }} fields={[{ kind: 'number', name: 'dpi', label: 'Resolution', clearable: true, default: 150 }]} />)
+    const input = byTest('export-dialog-field-dpi-input') as HTMLInputElement
+    expect(input.value).toBe('300')
+    act(() => input.focus())
+    type(input, '')
+    key(input, 'Enter')
+    expect(seen.at(-1)).toEqual({ format: 'pdf' })
+    expect(input.value).toBe('')
+    expect(input.placeholder).toBe('150')
+  })
+
+  it('draws a size as width × height in pixels, linked to keep the ratio until the link is turned off', () => {
+    const seen: ExportValue[] = []
+    render(<Harness seen={seen} start={{ format: 'png', width: 1920, height: 1080 }} fields={[{ kind: 'size', name: 'size', label: 'Size' }]} />)
+    const width = byTest('export-dialog-field-size-width-input') as HTMLInputElement
+    expect([width.value, (byTest('export-dialog-field-size-height-input') as HTMLInputElement).value]).toEqual(['1920', '1080'])
+    act(() => width.focus())
+    type(width, '960')
+    key(width, 'Enter')
+    expect(seen.at(-1)).toEqual({ format: 'png', width: 960, height: 540 })
+    press(byTest('export-dialog-field-size-link'))
+    const height = byTest('export-dialog-field-size-height-input') as HTMLInputElement
+    act(() => height.focus())
+    type(height, '100')
+    key(height, 'Enter')
+    expect(seen.at(-1)).toEqual({ format: 'png', width: 960, height: 100 })
+  })
+
+  it('gives every control of the scale row its own test id', () => {
+    render(<Harness />)
+    press(byTest('export-dialog-field-scale-custom'))
+    const ids = [...document.querySelectorAll('.kui-export-scale [data-testid]')].map((element) => element.getAttribute('data-testid'))
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toEqual(expect.arrayContaining(['export-dialog-field-scale-1', 'export-dialog-field-scale-2', 'export-dialog-field-scale-3', 'export-dialog-field-scale-custom', 'export-dialog-field-scale-custom-input']))
+  })
+
+  it('stops a running export on the first Escape and closes on the second', () => {
+    const onStop = vi.fn()
+    const onClose = vi.fn()
+    render(<Harness state={{ status: 'running', progress: 0.2 }} onStop={onStop} onClose={onClose} />)
+    key(document.body, 'Escape')
+    expect(onStop).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+    key(document.body, 'Escape')
+    expect(onStop).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes on Escape once the export is no longer running', () => {
+    const onClose = vi.fn()
+    render(<Harness state={{ status: 'idle' }} onStop={() => undefined} onClose={onClose} />)
+    key(document.body, 'Escape')
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
 

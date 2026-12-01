@@ -2254,6 +2254,12 @@ export type ZoomControlProps = {
   parts?: readonly (ZoomPart | ReactElement)[]
   /** The slider's width (px or any CSS width). */
   sliderWidth?: number | string
+  /**
+   * The slider's own ends, when it spans less than `min` to `max` (10% to 400% on the slider, 1%
+   * to 6400% typed); `min` and `max` by default. Zoom in, zoom out and a typed zoom keep to `min` and `max`.
+   */
+  sliderMin?: number
+  sliderMax?: number
   /** Fit as an icon button (named by `labels.fit`) rather than a text button. */
   fitIcon?: IconComponent
   /**
@@ -2381,12 +2387,15 @@ const ZOOM_PARTS: readonly ZoomPart[] = ['out', 'slider', 'in', 'value', 'fit']
  * Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `max` between them
  * (logarithmic, so 100% sits where people expect it), the percentage, and Fit.
  */
-export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, step = 'ratio', icons, renderValue, onSlideEnd, testId, parts = ZOOM_PARTS, sliderWidth, fitIcon: FitIcon, shortcuts, iconSize = 16, className, menu = false, presets = ZOOM_PRESETS, onFitWidth, onActualSize, returnFocus, testIds }: ZoomControlProps) {
+export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, step = 'ratio', icons, renderValue, onSlideEnd, testId, parts = ZOOM_PARTS, sliderWidth, fitIcon: FitIcon, shortcuts, iconSize = 16, className, menu = false, presets = ZOOM_PRESETS, onFitWidth, onActualSize, returnFocus, testIds, sliderMin, sliderMax }: ZoomControlProps) {
   const t = useStrings()
   const tip = (name: string | undefined, keys: string | undefined) => (name !== undefined && keys ? `${name} (${keys})` : name)
   // The slider is logarithmic so 100% sits where people expect it.
-  const toSlider = (value: number) => Math.log(value / min) / Math.log(max / min)
-  const fromSlider = (value: number) => min * Math.pow(max / min, value)
+  // The slider may span less than the field (`sliderMin`, `sliderMax`); a zoom past its ends holds the thumb there.
+  const low = sliderMin ?? min
+  const high = sliderMax ?? max
+  const toSlider = (value: number) => Math.min(1, Math.max(0, Math.log(value / low) / Math.log(high / low)))
+  const fromSlider = (value: number) => low * Math.pow(high / low, value)
   const next = (direction: 1 | -1) => {
     if (typeof step === 'function') return step(zoom, direction)
     if (step === 'tens') return Math.min(max, Math.max(min, zoomStepTens(zoom, direction)))

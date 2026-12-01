@@ -119,7 +119,7 @@
   "commentsNew": "新建批注",
   "commentsPlaceholder": "添加批注…",
   "commentsReplyPlaceholder": "回复…",
-  "commentsSend": "批注",
+  "commentsSend": "发送",
   "commentsReply": "回复",
   "commentsSave": "保存",
   "commentsEdit": "编辑",
@@ -164,5 +164,15 @@
   "propertiesMetadata": "详细信息",
   "propertiesSave": "保存",
   "exportDialogUnset": "文档默认",
-  "commentsMore": "更多"
+  "commentsMore": "更多",
+  "commentsFilterMine": "我的",
+  "commentsFilterUnread": "未读",
+  "commentsSort": "排序",
+  "commentsSortPosition": "按文档顺序",
+  "commentsSortNewest": "最新在前",
+  "commentsSearch": "搜索批注",
+  "commentsEmptyMatch": "没有符合的批注。",
+  "exportDialogWidth": "宽度",
+  "exportDialogHeight": "高度",
+  "exportDialogLink": "保持比例"
 }

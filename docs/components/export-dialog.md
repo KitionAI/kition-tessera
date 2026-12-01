@@ -24,7 +24,7 @@ import { ExportDialog } from '@kition/tessera/ui'
 | Keys | What they do |
 | --- | --- |
 | Enter | In a one-line field: Export, once the field has committed its value. |
-| Escape | Cancel (not while an export runs). |
+| Escape | Cancel. While an export runs: the first Escape stops it (`onStop`), the second closes the dialog. |
 
 ## Example: Formats, scopes and options
 
@@ -128,6 +128,58 @@ export default function Demo() {
 }
 ```
 
+## Example: A size, a clearable number, a starting scope and a kit button
+
+`defaultScope` chooses the scope at first while the dialog holds it (the selection, when there is one). `extraActions` draws the kit’s buttons before Cancel, given `{ format, scope, fields }` (the values). A `number` with `clearable` may be emptied: the key leaves the value (“use the default”) and the `default` shows greyed. `size` is width × height in pixels (`widthName`, `heightName`) with Keep proportions. Each control of a scale row has its own test id: `${testId}-field-${name}-${preset}`, `-custom` (the Custom button), `-custom-input`, `-ppi-input`. While an export runs, the first Escape calls `onStop` and the second closes the dialog.
+
+```tsx
+import { useState } from 'react'
+import { Button, ExportDialog, type ExportValue } from '@kition/tessera/ui'
+
+// A kit with a render queue: Add to Queue before Cancel, a size in pixels, and a clearable frame rate.
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState<ExportValue>({ format: 'mp4', width: 1920, height: 1080 })
+  const [queued, setQueued] = useState<string[]>([])
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Export…</Button> {queued.length ? `${queued.length} in the queue` : null}
+      {open ? (
+        <ExportDialog
+          formats={[
+            { id: 'mp4', label: 'MP4', extension: 'mp4' },
+            { id: 'gif', label: 'GIF', extension: 'gif' },
+          ]}
+          scopes={[
+            { id: 'all', label: 'Whole film' },
+            { id: 'selection', label: 'Selected clips' },
+          ]}
+          defaultScope="selection"
+          fields={[
+            { kind: 'size', name: 'size', label: 'Size' },
+            { kind: 'number', name: 'fps', label: 'Frame rate', unit: 'fps', clearable: true, default: 30 },
+          ]}
+          value={value}
+          onChange={setValue}
+          extraActions={(current) => (
+            <Button
+              onClick={() => {
+                setQueued((now) => [...now, `${current.format} ${current.scope}`])
+                setOpen(false)
+              }}
+            >
+              Add to Queue
+            </Button>
+          )}
+          onExport={() => setOpen(false)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+```
+
 ## Example: Progress, Stop and a failure
 
 `state` is `running` with a fraction and a phrase, or `error` with a reason (“Export failed: {reason}”). Stop shows only with `onStop`; Cancel and Escape wait while an export runs. `preview` draws on the left with the result’s pixel and byte size.
@@ -185,7 +237,8 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | --- | --- | --- | --- |
 | `formats` (required) | `readonly ExportFormat[]` |  | The formats, in the manifest's order. Up to 6 show as a segmented choice, more as a drop-down. |
 | `scopes` | `readonly ExportScope[]` | `[]` | The scopes the kit has; none (or one) draws no scope row. |
-| `scope` | `string` |  | The chosen scope's id. |
+| `scope` | `string` |  | The chosen scope's id, when the kit holds it; absent, the dialog holds it, starting at `defaultScope`. |
+| `defaultScope` | `string` |  | The scope at first while the dialog holds it (the selection, when there is one). |
 | `onScopeChange` | `(scope: string) => void` |  |  |
 | `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now (options that only a page range has). |
 | `value` (required) | `ExportValue` |  |  |
@@ -193,8 +246,9 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | `preview` | `ExportPreview` |  |  |
 | `destination` | `{ label: string; onChoose?: () => void }` |  | Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row. |
 | `state` | `ExportState` | `{ status: 'idle' }` |  |
+| `extraActions` | `(current: { format: string; scope: string \| undefined; fields: ExportValue }) => ReactNode` |  | The kit's own buttons, at the bottom before Cancel (Add to Queue), given what the dialog holds now: the format, the scope and every value. |
 | `onExport` (required) | `() => void` |  | Export, or Enter in a field: once per press. |
-| `onStop` | `() => void` |  | Stops a running export; absent: the export cannot be stopped and no Stop shows. |
+| `onStop` | `() => void` |  | Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the dialog); absent: the export cannot be stopped and no Stop shows. |
 | `onClose` (required) | `() => void` |  | Cancel, Escape, a press outside. Not while an export runs. |
 | `exportDisabled` | `boolean` | `false` | Export is disabled (a value that does not read). |
 | `labels` | `Partial<ExportDialogLabels>` |  |  |

@@ -135,17 +135,26 @@ describe('CommentMarker', () => {
 })
 
 describe('CommentComposer', () => {
-  it('sends on Enter, breaks the line on Shift+Enter, cancels on Escape (CM-C9)', () => {
+  it('breaks the line on Enter, sends on Mod+Enter and on Send, cancels on Escape (CM-C9)', () => {
     const onSubmit = vi.fn()
     const onCancel = vi.fn()
-    render(<CommentComposer onSubmit={onSubmit} onCancel={onCancel} />)
+    render(<CommentComposer onSubmit={onSubmit} onCancel={onCancel} cancelButton />)
     const field = byTest('comment-composer-input') as HTMLTextAreaElement
     type(field, '  First line  ')
-    expect(key(field, 'Enter', { shiftKey: true }).defaultPrevented).toBe(false)
+    // Enter is the field's own new line.
+    expect(key(field, 'Enter').defaultPrevented).toBe(false)
     expect(onSubmit).not.toHaveBeenCalled()
-    key(field, 'Enter')
-    expect(onSubmit).toHaveBeenCalledWith('First line')
+    key(field, 'Enter', { metaKey: true })
+    expect(onSubmit).toHaveBeenLastCalledWith('First line')
     expect(field.value).toBe('')
+    type(field, 'Second')
+    key(field, 'Enter', { ctrlKey: true })
+    expect(onSubmit).toHaveBeenLastCalledWith('Second')
+    // The Send button, after Cancel.
+    expect([...byTest('comment-composer')!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Cancel', 'Send'])
+    type(field, 'Third')
+    press(byTest('comment-composer-send'))
+    expect(onSubmit).toHaveBeenLastCalledWith('Third')
     key(field, 'Escape')
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
@@ -154,12 +163,12 @@ describe('CommentComposer', () => {
     const onSubmit = vi.fn()
     render(<CommentComposer onSubmit={onSubmit} />)
     const field = byTest('comment-composer-input') as HTMLTextAreaElement
-    key(field, 'Enter')
+    key(field, 'Enter', { metaKey: true })
     type(field, '   ')
-    key(field, 'Enter')
+    key(field, 'Enter', { metaKey: true })
     expect((byTest('comment-composer-send') as HTMLButtonElement).disabled).toBe(true)
     type(field, '批注')
-    key(field, 'Enter', { isComposing: true })
+    key(field, 'Enter', { metaKey: true, isComposing: true })
     expect(onSubmit).not.toHaveBeenCalled()
     press(byTest('comment-composer-send'))
     expect(onSubmit).toHaveBeenCalledWith('批注')
@@ -191,7 +200,7 @@ describe('CommentThread', () => {
     const field = byTest('comment-thread-reply-input') as HTMLTextAreaElement
     expect(field.placeholder).toBe('Reply…')
     type(field, 'Thanks')
-    key(field, 'Enter')
+    key(field, 'Enter', { ctrlKey: true })
     expect(onReply).toHaveBeenCalledWith('Thanks')
     expect(byTest('comment-thread-resolve')?.getAttribute('aria-label')).toBe('Resolve')
     press(byTest('comment-thread-resolve'))
@@ -207,7 +216,7 @@ describe('CommentThread', () => {
     expect(byTest('comment-thread-reply-input')).toBeNull()
   })
 
-  it('edits the person’s own comment in place: Enter saves, Escape keeps the text and the thread open', () => {
+  it('edits the person’s own comment in place: Mod+Enter saves, Escape keeps the text and the thread open', () => {
     const onEdit = vi.fn()
     const onClose = vi.fn()
     render(<CommentThread thread={THREADS[0]} me="user:ann" onEdit={onEdit} onClose={onClose} onReply={() => undefined} />)
@@ -222,7 +231,7 @@ describe('CommentThread', () => {
     press(byTest('comment-thread-edit'))
     const again = byTest('comment-thread-editor-input') as HTMLTextAreaElement
     type(again, 'Make the title much larger')
-    key(again, 'Enter')
+    key(again, 'Enter', { metaKey: true })
     expect(onEdit).toHaveBeenCalledWith('c1', 'Make the title much larger')
     expect(byTest('comment-thread-editor-input')).toBeNull()
   })
@@ -341,7 +350,7 @@ describe('CommentsPanel', () => {
     expect(selected.hasAttribute('data-compact')).toBe(false)
     const field = byTest('comments-panel-thread-reply-input') as HTMLTextAreaElement
     type(field, 'On it')
-    key(field, 'Enter')
+    key(field, 'Enter', { metaKey: true })
     expect(onReply).toHaveBeenCalledWith('t1', 'On it')
   })
 
@@ -380,7 +389,7 @@ describe('CommentsPanel', () => {
     const field = byTest('comments-panel-composer-input') as HTMLTextAreaElement
     expect(document.activeElement).toBe(field)
     type(field, 'Is this total right?')
-    key(field, 'Enter')
+    key(field, 'Enter', { metaKey: true })
     expect(onAdd).toHaveBeenCalledWith(anchor, 'Is this total right?')
     key(field, 'Escape')
     expect(onCancelNew).toHaveBeenCalledTimes(1)
@@ -542,6 +551,112 @@ describe('Comments: activating a thread or a comment', () => {
     expect(row.hasAttribute('data-compact')).toBe(true)
     dblclick(row.querySelector('[data-testid="comments-panel-thread-body"]')!)
     expect(onActivate).toHaveBeenCalledWith(THREADS[1], THREADS[1].comments[0])
+  })
+})
+
+describe('CommentsPanel: more filters, a sort and a search, only when asked for', () => {
+  const UNREAD = ['t3']
+
+  it('looks as before without them: three filters, no sort, no search', () => {
+    render(<CommentsPanel threads={THREADS} me="user:ann" />)
+    expect([...byTest('comments-panel-filter')!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Open', 'Resolved', 'All'])
+    expect(byTest('comments-panel-sort')).toBeNull()
+    expect(byTest('comments-panel-search')).toBeNull()
+  })
+
+  it('lists the threads the person wrote in (Mine) and those not read yet (Unread)', () => {
+    render(<CommentsPanel threads={THREADS} me="user:bo" filters={['all', 'mine', 'unread']} unreadIds={UNREAD} />)
+    expect([...byTest('comments-panel-filter')!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['All', 'Mine', 'Unread'])
+    press(byTest('comments-panel-filter-mine'))
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t1', 't2'])
+    press(byTest('comments-panel-filter-unread'))
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t3'])
+  })
+
+  it('sorts in the document’s order or newest first', () => {
+    const changes: string[] = []
+    render(<CommentsPanel threads={THREADS} me="user:ann" sort="position" onSortChange={(sort) => changes.push(sort)} />)
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t1', 't2', 't3'])
+    act(() => root!.unmount())
+    render(<CommentsPanel threads={THREADS} me="user:ann" sort="position" />)
+    const select = byTest('comments-panel-sort') as HTMLSelectElement
+    act(() => {
+      select.value = 'newest'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    // t3's comment is the newest (11:00), then t2 (10:00), then t1 (09:20).
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t3', 't2', 't1'])
+  })
+
+  it('searches the comments’ text and their authors, and says when nothing matches', () => {
+    render(<CommentsPanel threads={THREADS} me="user:ann" searchable />)
+    const search = byTest('comments-panel-search') as HTMLInputElement
+    act(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(search, 'figure')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t2'])
+    act(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(search, 'bo done')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t1'])
+    act(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(search, 'zebra')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(byTest('comments-panel-none')?.textContent).toBe('No comments match.')
+  })
+})
+
+describe('CommentMarker: the thread beside it, and a range over several lines', () => {
+  it('opens the thread in a popover beside the marker, and closes it from inside', () => {
+    const onPress = vi.fn()
+    render(
+      <CommentMarker variant="range" name="Ann" onPress={onPress} testId="m" renderThread={(close) => <button data-testid="inside" onClick={close} />}>
+        quarterly results
+      </CommentMarker>,
+    )
+    expect(byTest('m-popover')).toBeNull()
+    press(byTest('m-flag'))
+    expect(onPress).toHaveBeenCalledTimes(1)
+    expect(byTest('m-popover')).not.toBeNull()
+    expect(byTest('m-flag')?.getAttribute('aria-expanded')).toBe('true')
+    press(byTest('inside'))
+    expect(byTest('m-popover')).toBeNull()
+    // A press on the tinted text opens it too.
+    press(byTest('m')!.querySelector('.kui-comment-tint'))
+    expect(byTest('m-popover')).not.toBeNull()
+  })
+
+  it('takes the popover’s open state from the kit', () => {
+    const onThreadOpenChange = vi.fn()
+    render(<CommentMarker variant="pin" name="Ann" testId="p" threadOpen renderThread={() => <span data-testid="thread" />} onThreadOpenChange={onThreadOpenChange} />)
+    expect(byTest('thread')).not.toBeNull()
+    press(byTest('p'))
+    expect(onThreadOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('draws a tint per rectangle and the flag at the first one’s start', () => {
+    const onPress = vi.fn()
+    render(
+      <CommentMarker
+        variant="range"
+        name="Ann"
+        onPress={onPress}
+        testId="r"
+        rects={[
+          { x: 120, y: 40, width: 300, height: 16 },
+          { x: 20, y: 58, width: 140, height: 16 },
+        ]}
+      />,
+    )
+    const first = byTest('r-rect-0')!
+    expect([first.style.left, first.style.top, first.style.width, first.style.height]).toEqual(['120px', '40px', '300px', '16px'])
+    expect(byTest('r-rect-1')!.style.left).toBe('20px')
+    expect([byTest('r-flag')!.style.left, byTest('r-flag')!.style.top]).toEqual(['120px', '30px'])
+    press(byTest('r-rect-1'))
+    expect(onPress).toHaveBeenCalledTimes(1)
   })
 })
 

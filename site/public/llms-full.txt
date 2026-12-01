@@ -6430,7 +6430,7 @@ import { ExportDialog } from '@kition/tessera/ui'
 | Keys | What they do |
 | --- | --- |
 | Enter | In a one-line field: Export, once the field has committed its value. |
-| Escape | Cancel (not while an export runs). |
+| Escape | Cancel. While an export runs: the first Escape stops it (`onStop`), the second closes the dialog. |
 
 ### Example: Formats, scopes and options
 
@@ -6534,6 +6534,58 @@ export default function Demo() {
 }
 ```
 
+### Example: A size, a clearable number, a starting scope and a kit button
+
+`defaultScope` chooses the scope at first while the dialog holds it (the selection, when there is one). `extraActions` draws the kit’s buttons before Cancel, given `{ format, scope, fields }` (the values). A `number` with `clearable` may be emptied: the key leaves the value (“use the default”) and the `default` shows greyed. `size` is width × height in pixels (`widthName`, `heightName`) with Keep proportions. Each control of a scale row has its own test id: `${testId}-field-${name}-${preset}`, `-custom` (the Custom button), `-custom-input`, `-ppi-input`. While an export runs, the first Escape calls `onStop` and the second closes the dialog.
+
+```tsx
+import { useState } from 'react'
+import { Button, ExportDialog, type ExportValue } from '@kition/tessera/ui'
+
+// A kit with a render queue: Add to Queue before Cancel, a size in pixels, and a clearable frame rate.
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState<ExportValue>({ format: 'mp4', width: 1920, height: 1080 })
+  const [queued, setQueued] = useState<string[]>([])
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Export…</Button> {queued.length ? `${queued.length} in the queue` : null}
+      {open ? (
+        <ExportDialog
+          formats={[
+            { id: 'mp4', label: 'MP4', extension: 'mp4' },
+            { id: 'gif', label: 'GIF', extension: 'gif' },
+          ]}
+          scopes={[
+            { id: 'all', label: 'Whole film' },
+            { id: 'selection', label: 'Selected clips' },
+          ]}
+          defaultScope="selection"
+          fields={[
+            { kind: 'size', name: 'size', label: 'Size' },
+            { kind: 'number', name: 'fps', label: 'Frame rate', unit: 'fps', clearable: true, default: 30 },
+          ]}
+          value={value}
+          onChange={setValue}
+          extraActions={(current) => (
+            <Button
+              onClick={() => {
+                setQueued((now) => [...now, `${current.format} ${current.scope}`])
+                setOpen(false)
+              }}
+            >
+              Add to Queue
+            </Button>
+          )}
+          onExport={() => setOpen(false)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+```
+
 ### Example: Progress, Stop and a failure
 
 `state` is `running` with a fraction and a phrase, or `error` with a reason (“Export failed: {reason}”). Stop shows only with `onStop`; Cancel and Escape wait while an export runs. `preview` draws on the left with the result’s pixel and byte size.
@@ -6591,7 +6643,8 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | --- | --- | --- | --- |
 | `formats` (required) | `readonly ExportFormat[]` |  | The formats, in the manifest's order. Up to 6 show as a segmented choice, more as a drop-down. |
 | `scopes` | `readonly ExportScope[]` | `[]` | The scopes the kit has; none (or one) draws no scope row. |
-| `scope` | `string` |  | The chosen scope's id. |
+| `scope` | `string` |  | The chosen scope's id, when the kit holds it; absent, the dialog holds it, starting at `defaultScope`. |
+| `defaultScope` | `string` |  | The scope at first while the dialog holds it (the selection, when there is one). |
 | `onScopeChange` | `(scope: string) => void` |  |  |
 | `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now (options that only a page range has). |
 | `value` (required) | `ExportValue` |  |  |
@@ -6599,8 +6652,9 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | `preview` | `ExportPreview` |  |  |
 | `destination` | `{ label: string; onChoose?: () => void }` |  | Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row. |
 | `state` | `ExportState` | `{ status: 'idle' }` |  |
+| `extraActions` | `(current: { format: string; scope: string \| undefined; fields: ExportValue }) => ReactNode` |  | The kit's own buttons, at the bottom before Cancel (Add to Queue), given what the dialog holds now: the format, the scope and every value. |
 | `onExport` (required) | `() => void` |  | Export, or Enter in a field: once per press. |
-| `onStop` | `() => void` |  | Stops a running export; absent: the export cannot be stopped and no Stop shows. |
+| `onStop` | `() => void` |  | Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the dialog); absent: the export cannot be stopped and no Stop shows. |
 | `onClose` (required) | `() => void` |  | Cancel, Escape, a press outside. Not while an export runs. |
 | `exportDisabled` | `boolean` | `false` | Export is disabled (a value that does not read). |
 | `labels` | `Partial<ExportDialogLabels>` |  |  |
@@ -7961,7 +8015,7 @@ export default function Demo() {
 
 ### Example: The percentage as a field with its menu
 
-`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). A press on the percentage selects it, and the selection stays through that press’s mouseup (where WebKit would put the caret); a second click places the caret. After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`).
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). A press on the percentage selects it, and the selection stays through that press’s mouseup (where WebKit would put the caret); a second click places the caret. After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`). `sliderMin` and `sliderMax` give the slider ends of its own (10% to 400% on the slider while 1% to 6400% may be typed); `sliderWidth` its width.
 
 ```tsx
 import { useState } from 'react'
@@ -8129,6 +8183,8 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `testId` | `string` |  | The test id of the row; its parts are `${testId}-out`, `-slider`, `-in` and `-fit`. |
 | `parts` | `readonly (ZoomPart \| ReactElement)[]` | `ZOOM_PARTS` | Which parts show, in which order, with the kit's own between them (an office status bar's: layout switches, 1:1, Fit Page, Fit Width, the percent field and its menu, −, the slider, +, Full Screen). A name is a part of its own (`fit` only with `onFit`); anything else is drawn as it is. `['out', 'slider', 'in', 'value', 'fit']` by default. |
 | `sliderWidth` | `number \| string` |  | The slider's width (px or any CSS width). |
+| `sliderMin` | `number` |  | The slider's own ends, when it spans less than `min` to `max` (10% to 400% on the slider, 1% to 6400% typed); `min` and `max` by default. Zoom in, zoom out and a typed zoom keep to `min` and `max`. |
+| `sliderMax` | `number` |  |  |
 | `fitIcon` | `IconComponent` |  | Fit as an icon button (named by `labels.fit`) rather than a text button. |
 | `shortcuts` | `{ out?: string; in?: string; fit?: string }` |  | The keys of zoom out, zoom in and Fit, shown in their tooltips after the name (`Zoom Out (Ctrl+-)`); the accessible names stay `labels`. The kit gives them in its platform's form. |
 | `iconSize` | `number` | `16` | The buttons' icon size, px; 16 by default (a 14 px status bar row takes 14 or 12). |
@@ -8402,6 +8458,30 @@ export default function Demo() {
 }
 ```
 
+### Example: Mine, Unread, a sort and a search
+
+Off unless asked for, so a panel given none of them looks as before. `filters` names the filter buttons and their order (`open`, `resolved`, `all`, `mine`: the threads `me` wrote in, `unread`: those in `unreadIds`). `sort` shows a choice between the document’s order (as `threads` comes) and newest first, starting at its value; `onSortChange` lets the kit hold it. `searchable` adds a field over the comments’ text and their authors’ names.
+
+```tsx
+import { useState } from 'react'
+import { CommentsPanel, type CommentSort, type CommentThreadData } from '@kition/tessera/ui'
+
+const THREADS: CommentThreadData[] = [
+  { id: 't1', anchor: { label: 'Frame 1' }, resolved: false, comments: [{ id: 'c1', author: 'user:me', name: 'Robin', body: 'Tighten the header spacing.', created: '2026-12-01T09:15:00Z' }] },
+  { id: 't2', anchor: { label: 'Frame 2' }, resolved: false, comments: [{ id: 'c2', author: 'user:kai', name: 'Kai', body: 'New icon for the menu?', created: '2026-12-01T11:05:00Z' }] },
+  { id: 't3', anchor: { label: 'Frame 3' }, resolved: true, comments: [{ id: 'c3', author: 'user:kai', name: 'Kai', body: 'Colours match the brand now.', created: '2026-12-01T10:30:00Z' }] },
+]
+
+export default function Demo() {
+  const [sort, setSort] = useState<CommentSort>('position')
+  return (
+    <div style={{ height: 440, display: 'flex', justifyContent: 'flex-end' }}>
+      <CommentsPanel threads={THREADS} me="user:me" filters={['all', 'open', 'mine', 'unread']} unreadIds={['t2']} sort={sort} onSortChange={setSort} searchable formatTime={(created) => created.slice(11, 16)} />
+    </div>
+  )
+}
+```
+
 ### Example: No comments yet
 
 ```tsx
@@ -8425,7 +8505,7 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `threads` (required) | `readonly CommentThreadData[]` |  |  |
 | `me` (required) | `string \| null` |  |  |
 | `canComment` | `boolean` | `true` |  |
-| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
+| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'`, `'mine'`, `'unread'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
 | `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
 | `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view. |
 | `onSelect` | `(thread: string) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). |
@@ -8443,12 +8523,17 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `renderReactions` | `(thread: CommentThreadData, comment: CommentData) => ReactNode` |  |  |
 | `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  |  |
 | `labels` | `Partial<CommentLabels>` |  |  |
-| `defaultFilter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` | `'all'` | The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty. |
+| `defaultFilter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'`, `'mine'`, `'unread'` | `'all'` | The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty. |
 | `canEdit` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. |
+| `filters` | `readonly CommentFilter[]` | `DEFAULT_FILTERS` | The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the threads `me` wrote in, `unread` those in `unreadIds`. |
+| `unreadIds` | `ReadonlySet<string> \| readonly string[]` |  | The ids of the threads with something the person has not read (for the `unread` filter). |
+| `sort` | `CommentSort`: `'position'`, `'newest'` |  | Shows a sort choice (in the document's order, as `threads` comes, or newest first), starting at this value. The panel holds it unless `onSortChange` is given. Absent: no sort choice. |
+| `onSortChange` | `(sort: CommentSort) => void` |  |  |
+| `searchable` | `boolean` | `false` | A search field over the comments' text and their authors' names. |
 | `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
 | `testId` | `string` | `'comments-panel'` |  |
 
@@ -8470,17 +8555,19 @@ import { CommentThread, CommentComposer } from '@kition/tessera/ui'
 
 | Keys | What they do |
 | --- | --- |
-| Enter | Sends the reply (or saves an edit). |
-| Shift+Enter | Breaks the line. |
+| Enter | Breaks the line. |
+| Mod+Enter | Sends the reply (or saves an edit), as the Send button does. |
 | Escape | Closes the thread (`onClose`); in an edit, leaves the edit. |
 
 ### Example: A thread beside its marker
+
+Enter breaks the line; Mod+Enter or the Send button sends; Escape cancels (and closes the thread). With `people`, `renderMentions` draws beside the reply field and `renderReactions` under each comment; `onActivate` runs on a double-click on the thread or a comment, and on Enter while the thread has the keyboard.
 
 ```tsx
 import { useState } from 'react'
 import { CommentThread, type CommentThreadData } from '@kition/tessera/ui'
 
-// A thread beside its marker: Enter sends, Shift+Enter breaks the line, Escape closes.
+// A thread beside its marker: Enter breaks the line, Mod+Enter sends, Escape closes.
 export default function Demo() {
   const [thread, setThread] = useState<CommentThreadData>({
     id: 't1',
@@ -8539,7 +8626,7 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 
 ### CommentComposer props
 
-A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9).
+A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as the Send button does; Escape cancels (CM-C9).
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -8601,9 +8688,52 @@ export default function Demo() {
 }
 ```
 
+### Example: The thread beside a range over several lines
+
+`rects` (the kit’s rectangles, already in the coordinates of its overlay) draws one tint per line and the flag at the first one’s start, each placed absolutely in the nearest positioned box. `renderThread` opens the thread in a popover anchored beside the marker on a press (`close` closes it; `threadOpen` and `onThreadOpenChange` let the kit hold it), as well as calling `onPress`.
+
+```tsx
+import { useState } from 'react'
+import { CommentMarker, CommentThread, type CommentThreadData } from '@kition/tessera/ui'
+
+// A range over two lines, drawn from the kit's rectangles; a press opens the thread beside it.
+export default function Demo() {
+  const [thread, setThread] = useState<CommentThreadData>({
+    id: 't1',
+    anchor: { label: 'Page 1' },
+    resolved: false,
+    comments: [{ id: 'c1', author: 'user:kai', name: 'Kai', body: 'Can we cite the source here?', created: '2026-12-01T09:15:00Z' }],
+  })
+  return (
+    <div style={{ position: 'relative', height: 120, lineHeight: '20px', padding: 16 }}>
+      Revenue in the third quarter grew by a third over the same quarter last year, driven by the
+      new product line and two large contracts signed in the spring.
+      <CommentMarker
+        variant="range"
+        name="Kai"
+        rects={[
+          { x: 300, y: 18, width: 260, height: 20 },
+          { x: 16, y: 38, width: 180, height: 20 },
+        ]}
+        renderThread={(close) => (
+          <CommentThread
+            thread={thread}
+            me="user:me"
+            onClose={close}
+            autoFocus
+            formatTime={(created) => created.slice(11, 16)}
+            onReply={(body) => setThread((now) => ({ ...now, comments: [...now.comments, { id: `c${now.comments.length + 1}`, author: 'user:me', name: 'Robin', body, created: new Date().toISOString() }] }))}
+          />
+        )}
+      />
+    </div>
+  )
+}
+```
+
 ### CommentMarker props
 
-The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner.
+The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner; with `renderThread`, the thread beside it.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -8616,10 +8746,14 @@ The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and
 | `label` | `string` |  | Its accessible name; by default "Comment by {name}", or "{count} comments". |
 | `onPress` | `(event: ReactMouseEvent<HTMLElement>) => void` |  | Opens the thread (CM-C9). |
 | `children` | `ReactNode` |  | A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text). |
+| `rects` | `readonly CommentRect[]` |  | A range drawn over the kit's content: one tint per rectangle (a range over several lines), the flag at the first one's start, each placed absolutely in the nearest positioned box (the kit's overlay). Over `children`. |
+| `renderThread` | `(close: () => void) => ReactNode` |  | The thread beside the marker: a press opens a popover anchored to it with what this draws (`close` closes it), as well as calling `onPress`. |
+| `threadOpen` | `boolean` |  | Whether the thread's popover is open, when the kit holds it (with `onThreadOpenChange`). |
+| `onThreadOpenChange` | `(open: boolean) => void` |  |  |
 | `unread` | `boolean` | `false` | A dot for a comment the person has not read: only when the host gives the document's people (CM-C11). |
 | `style` | `CSSProperties` |  | Where the kit places it (a pin's `left`/`top`, a cell's corner). |
 | `className` | `string` |  |  |
-| `testId` | `string` |  |  |
+| `testId` | `string` |  | Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. |
 
 ## ReferencePointPicker
 

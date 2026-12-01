@@ -111,6 +111,30 @@ export default function Demo() {
 }
 ```
 
+## Example: Mine, Unread, a sort and a search
+
+Off unless asked for, so a panel given none of them looks as before. `filters` names the filter buttons and their order (`open`, `resolved`, `all`, `mine`: the threads `me` wrote in, `unread`: those in `unreadIds`). `sort` shows a choice between the document’s order (as `threads` comes) and newest first, starting at its value; `onSortChange` lets the kit hold it. `searchable` adds a field over the comments’ text and their authors’ names.
+
+```tsx
+import { useState } from 'react'
+import { CommentsPanel, type CommentSort, type CommentThreadData } from '@kition/tessera/ui'
+
+const THREADS: CommentThreadData[] = [
+  { id: 't1', anchor: { label: 'Frame 1' }, resolved: false, comments: [{ id: 'c1', author: 'user:me', name: 'Robin', body: 'Tighten the header spacing.', created: '2026-12-01T09:15:00Z' }] },
+  { id: 't2', anchor: { label: 'Frame 2' }, resolved: false, comments: [{ id: 'c2', author: 'user:kai', name: 'Kai', body: 'New icon for the menu?', created: '2026-12-01T11:05:00Z' }] },
+  { id: 't3', anchor: { label: 'Frame 3' }, resolved: true, comments: [{ id: 'c3', author: 'user:kai', name: 'Kai', body: 'Colours match the brand now.', created: '2026-12-01T10:30:00Z' }] },
+]
+
+export default function Demo() {
+  const [sort, setSort] = useState<CommentSort>('position')
+  return (
+    <div style={{ height: 440, display: 'flex', justifyContent: 'flex-end' }}>
+      <CommentsPanel threads={THREADS} me="user:me" filters={['all', 'open', 'mine', 'unread']} unreadIds={['t2']} sort={sort} onSortChange={setSort} searchable formatTime={(created) => created.slice(11, 16)} />
+    </div>
+  )
+}
+```
+
 ## Example: No comments yet
 
 ```tsx
@@ -134,7 +158,7 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `threads` (required) | `readonly CommentThreadData[]` |  |  |
 | `me` (required) | `string \| null` |  |  |
 | `canComment` | `boolean` | `true` |  |
-| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
+| `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'`, `'mine'`, `'unread'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
 | `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
 | `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view. |
 | `onSelect` | `(thread: string) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). |
@@ -152,12 +176,17 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `renderReactions` | `(thread: CommentThreadData, comment: CommentData) => ReactNode` |  |  |
 | `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  |  |
 | `labels` | `Partial<CommentLabels>` |  |  |
-| `defaultFilter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'` | `'all'` | The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty. |
+| `defaultFilter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'`, `'mine'`, `'unread'` | `'all'` | The filter at first while the panel holds it (`filter` absent): `all` by default, so a file whose threads are all resolved does not look empty. |
 | `canEdit` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. |
+| `filters` | `readonly CommentFilter[]` | `DEFAULT_FILTERS` | The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the threads `me` wrote in, `unread` those in `unreadIds`. |
+| `unreadIds` | `ReadonlySet<string> \| readonly string[]` |  | The ids of the threads with something the person has not read (for the `unread` filter). |
+| `sort` | `CommentSort`: `'position'`, `'newest'` |  | Shows a sort choice (in the document's order, as `threads` comes, or newest first), starting at this value. The panel holds it unless `onSortChange` is given. Absent: no sort choice. |
+| `onSortChange` | `(sort: CommentSort) => void` |  |  |
+| `searchable` | `boolean` | `false` | A search field over the comments' text and their authors' names. |
 | `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
 | `testId` | `string` | `'comments-panel'` |  |
 

@@ -18,17 +18,19 @@ import { CommentThread, CommentComposer } from '@kition/tessera/ui'
 
 | Keys | What they do |
 | --- | --- |
-| Enter | Sends the reply (or saves an edit). |
-| Shift+Enter | Breaks the line. |
+| Enter | Breaks the line. |
+| Mod+Enter | Sends the reply (or saves an edit), as the Send button does. |
 | Escape | Closes the thread (`onClose`); in an edit, leaves the edit. |
 
 ## Example: A thread beside its marker
+
+Enter breaks the line; Mod+Enter or the Send button sends; Escape cancels (and closes the thread). With `people`, `renderMentions` draws beside the reply field and `renderReactions` under each comment; `onActivate` runs on a double-click on the thread or a comment, and on Enter while the thread has the keyboard.
 
 ```tsx
 import { useState } from 'react'
 import { CommentThread, type CommentThreadData } from '@kition/tessera/ui'
 
-// A thread beside its marker: Enter sends, Shift+Enter breaks the line, Escape closes.
+// A thread beside its marker: Enter breaks the line, Mod+Enter sends, Escape closes.
 export default function Demo() {
   const [thread, setThread] = useState<CommentThreadData>({
     id: 't1',
@@ -87,7 +89,7 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 
 ## CommentComposer props
 
-A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9).
+A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as the Send button does; Escape cancels (CM-C9).
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

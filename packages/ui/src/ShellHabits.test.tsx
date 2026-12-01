@@ -565,3 +565,25 @@ describe('Round 4: the zoom field keeps its selection, FindBar keeps no text of 
   })
 })
 
+describe('ZoomControl: the slider’s own ends', () => {
+  it('maps the slider from sliderMin to sliderMax while a typed zoom keeps to min and max', () => {
+    const onZoom = vi.fn()
+    render(<ZoomControl zoom={1} onZoom={onZoom} min={0.01} max={64} sliderMin={0.1} sliderMax={4} sliderWidth={160} labels={{ out: 'Zoom Out', in: 'Zoom In' }} menu testId="z" />)
+    const slider = byTest('z-slider') as HTMLInputElement
+    expect(slider.style.width).toBe('160px')
+    type(slider, '1')
+    expect(onZoom).toHaveBeenLastCalledWith(4)
+    type(slider, '0')
+    expect(onZoom).toHaveBeenLastCalledWith(0.1)
+    const field = byTest('kit-zoom') as HTMLInputElement
+    type(field, '3200')
+    key(field, 'Enter')
+    expect(onZoom).toHaveBeenLastCalledWith(32)
+  })
+
+  it('holds the thumb at the slider’s end for a zoom past it', () => {
+    render(<ZoomControl zoom={20} onZoom={() => undefined} min={0.01} max={64} sliderMin={0.1} sliderMax={4} labels={{ out: 'Zoom Out', in: 'Zoom In' }} testId="z" />)
+    expect(Number((byTest('z-slider') as HTMLInputElement).value)).toBe(1)
+  })
+})
+

@@ -2212,6 +2212,9 @@ select.kui-ribbon-field:disabled {
 }
 
 .kui-comments-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 0 12px 8px;
 }
 
@@ -7913,4 +7916,38 @@ div.kui-divider::after {
 .kui-comment-thread:focus-visible {
   outline: 2px solid var(--kit-primary);
   outline-offset: 1px;
+}
+
+/* A range drawn over the kit's content (`rects`): one tint per line, placed by the kit. */
+.kui-comment-rect {
+  position: absolute;
+  border-radius: var(--kui-radius-xs);
+}
+
+/* The thread beside its marker (`renderThread`). */
+.kui-popover-panel.kui-comment-popover {
+  width: 320px;
+  padding: 0;
+}
+
+.kui-comment-popover .kui-comment-thread {
+  border: 0;
+}
+
+/* ExportDialog: width × height, the kit's own buttons before Cancel. */
+.kui-export-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.kui-export-times {
+  color: var(--kit-text-muted);
+}
+
+.kui-export-extra {
+  display: inline-flex;
+  gap: 8px;
+  margin-right: auto;
 }

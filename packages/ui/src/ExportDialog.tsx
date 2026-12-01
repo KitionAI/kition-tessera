@@ -10,7 +10,7 @@
  * when the kit gives one; Cancel then Export at the bottom right. While an export runs it shows its
  * progress, and Stop when the export can be stopped; a failure shows inside it and keeps the values.
  */
-import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useStrings } from './context'
 import { Checkbox, Segmented } from './BarControls'
 import { Select, TextInput } from './forms'
@@ -51,7 +51,17 @@ type ExportFieldBase = {
 /** One option of the chosen format, drawn as the control of its kind. */
 export type ExportField = ExportFieldBase &
   (
-    | { kind: 'number'; min?: number; max?: number; step?: number; unit?: string }
+    /**
+     * A number. With `clearable`, the field may be emptied: the key leaves `value` ("use the
+     * default"), and the field shows `default` greyed as its placeholder.
+     */
+    | { kind: 'number'; min?: number; max?: number; step?: number; unit?: string; clearable?: boolean }
+    /**
+     * Width × height in pixels, two parameters (`widthName`, `heightName`: `width` and `height` by
+     * default) with a link between them that keeps their ratio (on at first unless `linked` is
+     * false). `default` may be `{ width, height }`.
+     */
+    | { kind: 'size'; widthName?: string; heightName?: string; min?: number; max?: number; linked?: boolean }
     /** A whole number from 0 to 100 with a slider (`quality`). */
     | { kind: 'slider' }
     /**
@@ -113,6 +123,10 @@ export type ExportDialogLabels = {
   previewPending: string
   /** Beside an optional check box left unset. */
   unset: string
+  width: string
+  height: string
+  /** The link between a size's width and height. */
+  link: string
 }
 
 export type ExportDialogProps = {
@@ -120,8 +134,10 @@ export type ExportDialogProps = {
   formats: readonly ExportFormat[]
   /** The scopes the kit has; none (or one) draws no scope row. */
   scopes?: readonly ExportScope[]
-  /** The chosen scope's id. */
+  /** The chosen scope's id, when the kit holds it; absent, the dialog holds it, starting at `defaultScope`. */
   scope?: string
+  /** The scope at first while the dialog holds it (the selection, when there is one). */
+  defaultScope?: string
   onScopeChange?: (scope: string) => void
   /**
    * The options; a field whose `formats` does not name `value.format` is not shown. A function
@@ -135,9 +151,17 @@ export type ExportDialogProps = {
   /** Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row. */
   destination?: { label: string; onChoose?: () => void }
   state?: ExportState
+  /**
+   * The kit's own buttons, at the bottom before Cancel (Add to Queue), given what the dialog
+   * holds now: the format, the scope and every value.
+   */
+  extraActions?: (current: { format: string; scope: string | undefined; fields: ExportValue }) => ReactNode
   /** Export, or Enter in a field: once per press. */
   onExport: () => void
-  /** Stops a running export; absent: the export cannot be stopped and no Stop shows. */
+  /**
+   * Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the
+   * dialog); absent: the export cannot be stopped and no Stop shows.
+   */
   onStop?: () => void
   /** Cancel, Escape, a press outside. Not while an export runs. */
   onClose: () => void
@@ -170,6 +194,9 @@ function useLabels(given: Partial<ExportDialogLabels> | undefined): ExportDialog
     exporting: t('exportDialogExporting'),
     previewPending: t('exportDialogPreviewPending'),
     unset: t('exportDialogUnset'),
+    width: t('exportDialogWidth'),
+    height: t('exportDialogHeight'),
+    link: t('exportDialogLink'),
     ...given,
   }
 }
@@ -195,10 +222,30 @@ const MAX_SEGMENTED_SCOPES = 4
 const shownValue = (field: ExportField, value: ExportValue) => (value[field.name] !== undefined ? value[field.name] : field.default)
 
 /** The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, destination; Cancel, then Export. */
-export function ExportDialog({ formats, scopes = [], scope, onScopeChange, fields = [], value, onChange, preview, destination, state = { status: 'idle' }, onExport, onStop, onClose, exportDisabled = false, labels: given, uiId, testId = 'export-dialog' }: ExportDialogProps) {
+export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultScope, onScopeChange: kitScopeChange, extraActions, fields = [], value, onChange, preview, destination, state = { status: 'idle' }, onExport, onStop, onClose, exportDisabled = false, labels: given, uiId, testId = 'export-dialog' }: ExportDialogProps) {
   const labels = useLabels(given)
   const part = (name: string) => `${testId}-${name}`
   const running = state.status === 'running'
+  const [ownScope, setOwnScope] = useState(defaultScope)
+  const scope = heldScope ?? ownScope
+  const onScopeChange = (next: string) => {
+    if (heldScope === undefined) setOwnScope(next)
+    kitScopeChange?.(next)
+  }
+  // Escape while an export runs: the first stops it, the next closes the dialog.
+  const escapedWhileRunning = useRef(false)
+  useEffect(() => {
+    if (running) escapedWhileRunning.current = false
+  }, [running])
+  const onEscape = () => {
+    if (!running) return onClose()
+    if (!escapedWhileRunning.current) {
+      escapedWhileRunning.current = true
+      onStop?.()
+      return
+    }
+    onClose()
+  }
   const rows = useRef<HTMLDivElement>(null)
   // `undefined` leaves the parameter out of `value` (an optional field left unset).
   const set = (name: string, next: unknown) => {
@@ -256,6 +303,7 @@ export function ExportDialog({ formats, scopes = [], scope, onScopeChange, field
     <Dialog
       title={labels.title}
       onClose={close}
+      onEscape={onEscape}
       takeFocus
       testId={testId}
       uiId={uiId}
@@ -263,6 +311,7 @@ export function ExportDialog({ formats, scopes = [], scope, onScopeChange, field
       width={preview ? 680 : 440}
       actions={
         <>
+          {extraActions ? <span className="kui-export-extra">{extraActions({ format: value.format, scope, fields: value })}</span> : null}
           {running && onStop ? (
             <Button onClick={onStop} data-testid={part('stop')}>
               {labels.stop}
@@ -297,7 +346,7 @@ export function ExportDialog({ formats, scopes = [], scope, onScopeChange, field
               </ExportRow>
             ) : null}
             {shownFields.map((field) => (
-              <ExportFieldRow key={field.name} field={field} value={value} set={set} labels={labels} testId={part(`field-${field.name}`)} />
+              <ExportFieldRow key={field.name} field={field} value={value} set={set} change={onChange} labels={labels} testId={part(`field-${field.name}`)} />
             ))}
             {destination ? (
               <ExportRow label={labels.destination}>
@@ -351,10 +400,19 @@ function ExportProgress({ progress, phrase, testId }: { progress?: number | null
   )
 }
 
-function ExportFieldRow({ field, value, set, labels, testId }: { field: ExportField; value: ExportValue; set: (name: string, next: unknown) => void; labels: ExportDialogLabels; testId: string }) {
+function ExportFieldRow({ field, value, set, change, labels, testId }: { field: ExportField; value: ExportValue; set: (name: string, next: unknown) => void; change: (value: ExportValue) => void; labels: ExportDialogLabels; testId: string }) {
   const shown = shownValue(field, value)
+  const setPair = (size: ExportField & { kind: 'size' }, width: number, height: number) => change({ ...value, [size.widthName ?? 'width']: width, [size.heightName ?? 'height']: height })
   switch (field.kind) {
     case 'number':
+      if (field.clearable) {
+        const own = value[field.name]
+        return (
+          <ExportRow label={field.label}>
+            <NumberField label={field.label} lead={false} value={typeof own === 'number' ? own : null} placeholder={typeof field.default === 'number' ? String(field.default) : undefined} onEmpty={() => set(field.name, undefined)} min={field.min} max={field.max} step={field.step} unit={field.unit} onChange={(next) => set(field.name, next)} testId={testId} inputTestId={`${testId}-input`} width={120} />
+          </ExportRow>
+        )
+      }
       return (
         <ExportRow label={field.label}>
           <NumberField label={field.label} lead={false} value={typeof shown === 'number' ? shown : null} min={field.min} max={field.max} step={field.step} unit={field.unit} onChange={(next) => set(field.name, next)} testId={testId} inputTestId={`${testId}-input`} width={120} />
@@ -421,6 +479,8 @@ function ExportFieldRow({ field, value, set, labels, testId }: { field: ExportFi
       )
     case 'color':
       return <ColorRow field={field} shown={shown} set={set} labels={labels} testId={testId} />
+    case 'size':
+      return <SizeRow field={field} value={value} onChange={(width, height) => setPair(field, width, height)} labels={labels} testId={testId} />
     case 'scale':
       return <ScaleRow field={field} shown={shown} set={set} labels={labels} testId={testId} />
   }
@@ -472,7 +532,7 @@ function ScaleRow({ field, shown, set, labels, testId }: { field: ExportField & 
             testId={testId}
             groupTestId={testId}
           />
-          {chosen === 'custom' ? <NumberField label={labels.custom} lead={false} value={scale} min={min} max={max} step={0.1} precision={2} unit="×" onChange={(next) => set(field.name, next)} testId={`${testId}-custom`} inputTestId={`${testId}-custom-input`} width={80} /> : null}
+          {chosen === 'custom' ? <NumberField label={labels.custom} lead={false} value={scale} min={min} max={max} step={0.1} precision={2} unit="×" onChange={(next) => set(field.name, next)} testId={`${testId}-custom-field`} inputTestId={`${testId}-custom-input`} width={80} /> : null}
         </span>
       </ExportRow>
       {field.ppi ? (
@@ -481,5 +541,29 @@ function ScaleRow({ field, shown, set, labels, testId }: { field: ExportField & 
         </ExportRow>
       ) : null}
     </>
+  )
+}
+
+function SizeRow({ field, value, onChange, labels, testId }: { field: ExportField & { kind: 'size' }; value: ExportValue; onChange: (width: number, height: number) => void; labels: ExportDialogLabels; testId: string }) {
+  const fallback = field.default && typeof field.default === 'object' ? (field.default as { width?: number; height?: number }) : {}
+  const read = (name: string, other: number | undefined) => (typeof value[name] === 'number' ? (value[name] as number) : (other ?? 0))
+  const width = read(field.widthName ?? 'width', fallback.width)
+  const height = read(field.heightName ?? 'height', fallback.height)
+  const [linked, setLinked] = useState(field.linked !== false)
+  const ratio = width > 0 && height > 0 ? width / height : 1
+  const min = field.min ?? 1
+  const max = field.max ?? 100000
+  const keep = (next: number) => Math.min(max, Math.max(min, Math.round(next)))
+  return (
+    <ExportRow label={field.label}>
+      <span className="kui-export-size">
+        <NumberField label={labels.width} lead={false} value={width || null} min={min} max={max} step={1} unit="px" onChange={(next) => onChange(keep(next), linked ? keep(next / ratio) : height)} testId={`${testId}-width`} inputTestId={`${testId}-width-input`} width={96} />
+        <span className="kui-export-times" aria-hidden="true">
+          ×
+        </span>
+        <NumberField label={labels.height} lead={false} value={height || null} min={min} max={max} step={1} unit="px" onChange={(next) => onChange(linked ? keep(next * ratio) : width, keep(next))} testId={`${testId}-height`} inputTestId={`${testId}-height-input`} width={96} />
+        <Checkbox label={labels.link} checked={linked} onChange={setLinked} testId={`${testId}-link`} />
+      </span>
+    </ExportRow>
   )
 }

@@ -46,9 +46,52 @@ export default function Demo() {
 }
 ```
 
+## Example: The thread beside a range over several lines
+
+`rects` (the kit’s rectangles, already in the coordinates of its overlay) draws one tint per line and the flag at the first one’s start, each placed absolutely in the nearest positioned box. `renderThread` opens the thread in a popover anchored beside the marker on a press (`close` closes it; `threadOpen` and `onThreadOpenChange` let the kit hold it), as well as calling `onPress`.
+
+```tsx
+import { useState } from 'react'
+import { CommentMarker, CommentThread, type CommentThreadData } from '@kition/tessera/ui'
+
+// A range over two lines, drawn from the kit's rectangles; a press opens the thread beside it.
+export default function Demo() {
+  const [thread, setThread] = useState<CommentThreadData>({
+    id: 't1',
+    anchor: { label: 'Page 1' },
+    resolved: false,
+    comments: [{ id: 'c1', author: 'user:kai', name: 'Kai', body: 'Can we cite the source here?', created: '2026-12-01T09:15:00Z' }],
+  })
+  return (
+    <div style={{ position: 'relative', height: 120, lineHeight: '20px', padding: 16 }}>
+      Revenue in the third quarter grew by a third over the same quarter last year, driven by the
+      new product line and two large contracts signed in the spring.
+      <CommentMarker
+        variant="range"
+        name="Kai"
+        rects={[
+          { x: 300, y: 18, width: 260, height: 20 },
+          { x: 16, y: 38, width: 180, height: 20 },
+        ]}
+        renderThread={(close) => (
+          <CommentThread
+            thread={thread}
+            me="user:me"
+            onClose={close}
+            autoFocus
+            formatTime={(created) => created.slice(11, 16)}
+            onReply={(body) => setThread((now) => ({ ...now, comments: [...now.comments, { id: `c${now.comments.length + 1}`, author: 'user:me', name: 'Robin', body, created: new Date().toISOString() }] }))}
+          />
+        )}
+      />
+    </div>
+  )
+}
+```
+
 ## CommentMarker props
 
-The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner.
+The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner; with `renderThread`, the thread beside it.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -61,10 +104,14 @@ The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and
 | `label` | `string` |  | Its accessible name; by default "Comment by {name}", or "{count} comments". |
 | `onPress` | `(event: ReactMouseEvent<HTMLElement>) => void` |  | Opens the thread (CM-C9). |
 | `children` | `ReactNode` |  | A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text). |
+| `rects` | `readonly CommentRect[]` |  | A range drawn over the kit's content: one tint per rectangle (a range over several lines), the flag at the first one's start, each placed absolutely in the nearest positioned box (the kit's overlay). Over `children`. |
+| `renderThread` | `(close: () => void) => ReactNode` |  | The thread beside the marker: a press opens a popover anchored to it with what this draws (`close` closes it), as well as calling `onPress`. |
+| `threadOpen` | `boolean` |  | Whether the thread's popover is open, when the kit holds it (with `onThreadOpenChange`). |
+| `onThreadOpenChange` | `(open: boolean) => void` |  |  |
 | `unread` | `boolean` | `false` | A dot for a comment the person has not read: only when the host gives the document's people (CM-C11). |
 | `style` | `CSSProperties` |  | Where the kit places it (a pin's `left`/`top`, a cell's corner). |
 | `className` | `string` |  |  |
-| `testId` | `string` |  |  |
+| `testId` | `string` |  | Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. |
 
 ## See also
 

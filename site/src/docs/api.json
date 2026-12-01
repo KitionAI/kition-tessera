@@ -1478,7 +1478,7 @@
   "domProps": true
  },
  "CommentComposer": {
-  "description": "A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9).",
+  "description": "A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as the Send button does; Escape cancels (CM-C9).",
   "props": [
    {
     "name": "onSubmit",
@@ -1561,7 +1561,7 @@
   "domProps": false
  },
  "CommentMarker": {
-  "description": "The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner.",
+  "description": "The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner; with `renderThread`, the thread beside it.",
   "props": [
    {
     "name": "variant",
@@ -1632,6 +1632,34 @@
     "doc": "A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text)."
    },
    {
+    "name": "rects",
+    "type": "readonly CommentRect[]",
+    "required": false,
+    "default": null,
+    "doc": "A range drawn over the kit's content: one tint per rectangle (a range over several lines), the\nflag at the first one's start, each placed absolutely in the nearest positioned box (the kit's\noverlay). Over `children`."
+   },
+   {
+    "name": "renderThread",
+    "type": "(close: () => void) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "The thread beside the marker: a press opens a popover anchored to it with what this draws\n(`close` closes it), as well as calling `onPress`."
+   },
+   {
+    "name": "threadOpen",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "doc": "Whether the thread's popover is open, when the kit holds it (with `onThreadOpenChange`)."
+   },
+   {
+    "name": "onThreadOpenChange",
+    "type": "(open: boolean) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
     "name": "unread",
     "type": "boolean",
     "required": false,
@@ -1657,7 +1685,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`."
    }
   ],
   "domProps": false
@@ -1695,7 +1723,9 @@
     "options": [
      "resolved",
      "open",
-     "all"
+     "all",
+     "mine",
+     "unread"
     ]
    },
    {
@@ -1826,7 +1856,9 @@
     "options": [
      "resolved",
      "open",
-     "all"
+     "all",
+     "mine",
+     "unread"
     ]
    },
    {
@@ -1863,6 +1895,45 @@
     "required": false,
     "default": null,
     "doc": "A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it."
+   },
+   {
+    "name": "filters",
+    "type": "readonly CommentFilter[]",
+    "required": false,
+    "default": "DEFAULT_FILTERS",
+    "doc": "The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the\nthreads `me` wrote in, `unread` those in `unreadIds`."
+   },
+   {
+    "name": "unreadIds",
+    "type": "ReadonlySet<string> | readonly string[]",
+    "required": false,
+    "default": null,
+    "doc": "The ids of the threads with something the person has not read (for the `unread` filter)."
+   },
+   {
+    "name": "sort",
+    "type": "CommentSort",
+    "required": false,
+    "default": null,
+    "doc": "Shows a sort choice (in the document's order, as `threads` comes, or newest first), starting\nat this value. The panel holds it unless `onSortChange` is given. Absent: no sort choice.",
+    "options": [
+     "position",
+     "newest"
+    ]
+   },
+   {
+    "name": "onSortChange",
+    "type": "(sort: CommentSort) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "searchable",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "A search field over the comments' text and their authors' names."
    },
    {
     "name": "width",
@@ -3013,7 +3084,14 @@
     "type": "string",
     "required": false,
     "default": null,
-    "doc": "The chosen scope's id."
+    "doc": "The chosen scope's id, when the kit holds it; absent, the dialog holds it, starting at `defaultScope`."
+   },
+   {
+    "name": "defaultScope",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "The scope at first while the dialog holds it (the selection, when there is one)."
    },
    {
     "name": "onScopeChange",
@@ -3065,6 +3143,13 @@
     "doc": ""
    },
    {
+    "name": "extraActions",
+    "type": "(current: { format: string; scope: string | undefined; fields: ExportValue }) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "The kit's own buttons, at the bottom before Cancel (Add to Queue), given what the dialog\nholds now: the format, the scope and every value."
+   },
+   {
     "name": "onExport",
     "type": "() => void",
     "required": true,
@@ -3076,7 +3161,7 @@
     "type": "() => void",
     "required": false,
     "default": null,
-    "doc": "Stops a running export; absent: the export cannot be stopped and no Stop shows."
+    "doc": "Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the\ndialog); absent: the export cannot be stopped and no Stop shows."
    },
    {
     "name": "onClose",
@@ -10781,6 +10866,20 @@
     "required": false,
     "default": null,
     "doc": "The slider's width (px or any CSS width)."
+   },
+   {
+    "name": "sliderMin",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "doc": "The slider's own ends, when it spans less than `min` to `max` (10% to 400% on the slider, 1%\nto 6400% typed); `min` and `max` by default. Zoom in, zoom out and a typed zoom keep to `min` and `max`."
+   },
+   {
+    "name": "sliderMax",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "doc": ""
    },
    {
     "name": "fitIcon",

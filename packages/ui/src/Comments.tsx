@@ -8,12 +8,13 @@
  *
  * Mentions and reactions appear only when the host gives the document's people (CM-C11).
  */
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactElement, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { CheckIcon, EllipsisIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
 import { Segmented } from './BarControls'
 import { useStrings } from './context'
 import { Avatar, Empty } from './data'
-import { Textarea } from './forms'
+import { Select, Textarea, TextInput } from './forms'
+import { Popover, PopoverAnchor, PopoverContent } from './overlays'
 import { Button, ContextMenu, ICON_STROKE, IconButton, MenuButton, Panel } from './ui'
 
 /** Where a thread is (CM-C3): the same structure in every kit and in the host. */
@@ -90,6 +91,14 @@ export type CommentLabels = {
   emptyResolved: string
   /** The thread's More button and menu. */
   more: string
+  filterMine: string
+  filterUnread: string
+  sort: string
+  sortPosition: string
+  sortNewest: string
+  search: string
+  /** A filter or a search leaves nothing. */
+  emptyMatch: string
 }
 
 function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLabels {
@@ -122,6 +131,13 @@ function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLab
     emptyOpen: t('commentsEmptyOpen'),
     emptyResolved: t('commentsEmptyResolved'),
     more: t('commentsMore'),
+    filterMine: t('commentsFilterMine'),
+    filterUnread: t('commentsFilterUnread'),
+    sort: t('commentsSort'),
+    sortPosition: t('commentsSortPosition'),
+    sortNewest: t('commentsSortNewest'),
+    search: t('commentsSearch'),
+    emptyMatch: t('commentsEmptyMatch'),
     ...given,
   }
 }
@@ -138,6 +154,9 @@ export function formatCommentTime(created: string): string {
 const authorName = (comment: CommentData) => comment.name?.trim() || comment.author
 
 /* CommentMarker */
+
+/** A rectangle in the coordinates of the box the kit draws markers in (already transformed by the kit). */
+export type CommentRect = { x: number; y: number; width: number; height: number }
 
 export type CommentMarkerProps = {
   /**
@@ -160,17 +179,38 @@ export type CommentMarkerProps = {
   onPress?: (event: ReactMouseEvent<HTMLElement>) => void
   /** A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text). */
   children?: ReactNode
+  /**
+   * A range drawn over the kit's content: one tint per rectangle (a range over several lines), the
+   * flag at the first one's start, each placed absolutely in the nearest positioned box (the kit's
+   * overlay). Over `children`.
+   */
+  rects?: readonly CommentRect[]
+  /**
+   * The thread beside the marker: a press opens a popover anchored to it with what this draws
+   * (`close` closes it), as well as calling `onPress`.
+   */
+  renderThread?: (close: () => void) => ReactNode
+  /** Whether the thread's popover is open, when the kit holds it (with `onThreadOpenChange`). */
+  threadOpen?: boolean
+  onThreadOpenChange?: (open: boolean) => void
   /** A dot for a comment the person has not read: only when the host gives the document's people (CM-C11). */
   unread?: boolean
   /** Where the kit places it (a pin's `left`/`top`, a cell's corner). */
   style?: CSSProperties
   className?: string
+  /** Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. */
   testId?: string
 }
 
-/** The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner. */
-export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, label: givenLabel, onPress, children, unread = false, style, className, testId }: CommentMarkerProps) {
+/** The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner; with `renderThread`, the thread beside it. */
+export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, label: givenLabel, onPress, children, rects, renderThread, threadOpen, onThreadOpenChange, unread = false, style, className, testId }: CommentMarkerProps) {
   const t = useStrings()
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = threadOpen ?? ownOpen
+  const setOpen = (next: boolean) => {
+    if (threadOpen === undefined) setOwnOpen(next)
+    onThreadOpenChange?.(next)
+  }
   const many = count !== undefined && count > 1
   const label = givenLabel ?? (many ? t('commentsMarkerCount', { count }) : t('commentsMarker', { name: name ?? '' }))
   const letter = (initial ?? name?.trim() ?? '').slice(0, 1).toUpperCase()
@@ -179,26 +219,54 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
   const press = (event: ReactMouseEvent<HTMLElement>) => {
     event.stopPropagation()
     onPress?.(event)
+    if (renderThread) setOpen(!open)
   }
-  if (variant === 'range') {
-    const flag = <button type="button" className="kui-comment-flag" aria-label={label} aria-pressed={selected} onClick={press} data-testid={testId ? `${testId}-flag` : undefined} />
-    return children === undefined ? (
-      <span className={classes} {...state} style={style} data-testid={testId}>
-        {flag}
-      </span>
-    ) : (
-      <span className={classes} {...state} style={style} data-testid={testId}>
-        {flag}
-        <span className="kui-comment-tint" onClick={press}>
-          {children}
-        </span>
+  // A press on the tint opens the thread (it is not the anchor, so it does not toggle).
+  const pressTint = (event: ReactMouseEvent<HTMLElement>) => {
+    event.stopPropagation()
+    onPress?.(event)
+    if (renderThread && !open) setOpen(true)
+  }
+  const part = (name: string) => (testId ? `${testId}-${name}` : undefined)
+  const anchor = (node: ReactElement) => (renderThread ? <PopoverAnchor asChild>{node}</PopoverAnchor> : node)
+  let drawn: ReactNode
+  if (variant === 'range' && rects?.length) {
+    const first = rects[0]
+    drawn = (
+      <span className={classes} {...state} data-rects="true" style={style} data-testid={testId}>
+        {rects.map((rect, index) => (
+          <span key={index} className="kui-comment-tint kui-comment-rect" style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }} onClick={pressTint} data-testid={part(`rect-${index}`)} />
+        ))}
+        {anchor(<button type="button" className="kui-comment-flag" aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} style={{ position: 'absolute', left: first.x, top: first.y - 10 }} onClick={press} data-testid={part('flag')} />)}
       </span>
     )
+  } else if (variant === 'range') {
+    const flag = <button type="button" className="kui-comment-flag" aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} onClick={press} data-testid={part('flag')} />
+    drawn = anchor(
+      <span className={classes} {...state} style={style} data-testid={testId}>
+        {flag}
+        {children === undefined ? null : (
+          <span className="kui-comment-tint" onClick={pressTint}>
+            {children}
+          </span>
+        )}
+      </span>,
+    )
+  } else {
+    drawn = anchor(
+      <button type="button" className={classes} {...state} aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} style={style} onClick={press} data-testid={testId}>
+        {variant === 'pin' ? <span className="kui-comment-pin-face">{many ? count : letter}</span> : null}
+      </button>,
+    )
   }
+  if (!renderThread) return drawn
   return (
-    <button type="button" className={classes} {...state} aria-label={label} aria-pressed={selected} style={style} onClick={press} data-testid={testId}>
-      {variant === 'pin' ? <span className="kui-comment-pin-face">{many ? count : letter}</span> : null}
-    </button>
+    <Popover open={open} onOpenChange={setOpen}>
+      {drawn}
+      <PopoverContent className="kui-comment-popover" side="right" align="start" sideOffset={6} anchorInside onClick={(event) => event.stopPropagation()} data-testid={part('popover')}>
+        {open ? renderThread(() => setOpen(false)) : null}
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -224,7 +292,7 @@ export type CommentComposerProps = {
   testId?: string
 }
 
-/** A field for a comment: Enter sends, Shift+Enter breaks the line, Escape cancels (CM-C9). */
+/** A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as the Send button does; Escape cancels (CM-C9). */
 export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialValue = '', autoFocus = false, disabled = false, mentions, labels: given, testId = 'comment-composer' }: CommentComposerProps) {
   const labels = useCommentLabels(given)
   const [body, setBody] = useState(initialValue)
@@ -244,7 +312,8 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
   }
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return
-    if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
+    // Enter (with or without Shift) is the textarea's own new line; Mod+Enter sends.
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.altKey) {
       event.preventDefault()
       send()
     } else if (event.key === 'Escape' && onCancel) {
@@ -505,7 +574,6 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
         <div onClick={(event) => event.stopPropagation()}>
           <CommentComposer
             placeholder={labels.replyPlaceholder}
-            submitLabel={labels.reply}
             autoFocus={autoFocus}
             labels={given}
             onSubmit={onReply}
@@ -521,8 +589,17 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
 
 /* CommentsPanel */
 
+const DEFAULT_FILTERS: readonly CommentFilter[] = ['open', 'resolved', 'all']
+
+function filterLabel(labels: CommentLabels, filter: CommentFilter): string {
+  return { open: labels.filterOpen, resolved: labels.filterResolved, all: labels.filterAll, mine: labels.filterMine, unread: labels.filterUnread }[filter]
+}
+
 /** Which threads the panel lists. */
-export type CommentFilter = 'open' | 'resolved' | 'all'
+export type CommentFilter = 'open' | 'resolved' | 'all' | 'mine' | 'unread'
+
+/** How the panel orders threads: as given (their place in the document), or by their newest comment, newest first. */
+export type CommentSort = 'position' | 'newest'
 
 export type CommentsPanelProps = {
   threads: readonly CommentThreadData[]
@@ -560,21 +637,66 @@ export type CommentsPanelProps = {
   threadMenu?: (thread: CommentThreadData) => ReactNode
   /** A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. */
   onActivate?: (thread: CommentThreadData, comment?: CommentData) => void
+  /**
+   * The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the
+   * threads `me` wrote in, `unread` those in `unreadIds`.
+   */
+  filters?: readonly CommentFilter[]
+  /** The ids of the threads with something the person has not read (for the `unread` filter). */
+  unreadIds?: ReadonlySet<string> | readonly string[]
+  /**
+   * Shows a sort choice (in the document's order, as `threads` comes, or newest first), starting
+   * at this value. The panel holds it unless `onSortChange` is given. Absent: no sort choice.
+   */
+  sort?: CommentSort
+  onSortChange?: (sort: CommentSort) => void
+  /** A search field over the comments' text and their authors' names. */
+  searchable?: boolean
   /** Its width, px or any CSS width; 320 by default. */
   width?: number | string
   testId?: string
 }
 
 /** The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state. */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
+  const [ownSort, setOwnSort] = useState<CommentSort>(givenSort ?? 'position')
+  const sort = onSortChange ? (givenSort ?? 'position') : ownSort
+  const setSort = (next: CommentSort) => {
+    if (!onSortChange) setOwnSort(next)
+    onSortChange?.(next)
+  }
+  const [search, setSearch] = useState('')
+  const unread = new Set(unreadIds ?? [])
   const [ownFilter, setOwnFilter] = useState<CommentFilter>(defaultFilter)
   const filter = heldFilter ?? ownFilter
   const setFilter = (next: CommentFilter) => {
     if (heldFilter === undefined) setOwnFilter(next)
     onFilterChange?.(next)
   }
-  const listed = threads.filter((thread) => (filter === 'all' ? true : filter === 'open' ? !thread.resolved : thread.resolved))
+  const words = searchable ? search.trim().toLowerCase().split(/\s+/).filter(Boolean) : []
+  const passes = (thread: CommentThreadData) => {
+    switch (filter) {
+      case 'open':
+        return !thread.resolved
+      case 'resolved':
+        return thread.resolved
+      case 'mine':
+        return me !== null && thread.comments.some((comment) => comment.author === me)
+      case 'unread':
+        return unread.has(thread.id)
+      default:
+        return true
+    }
+  }
+  const matches = (thread: CommentThreadData) => {
+    if (!words.length) return true
+    const text = thread.comments.map((comment) => `${comment.body} ${authorName(comment)}`).join(' ').toLowerCase()
+    return words.every((word) => text.includes(word))
+  }
+  const newest = (thread: CommentThreadData) => Math.max(...thread.comments.map((comment) => Date.parse(comment.created) || 0), 0)
+  const filtered = threads.filter((thread) => passes(thread) && matches(thread))
+  const listed = sort === 'newest' ? [...filtered].sort((a, b) => newest(b) - newest(a)) : filtered
   const body = useRef<HTMLDivElement>(null)
   // A thread selected from outside (its marker pressed, `comment.goto`) that the filter hides:
   // the filter shows all threads, so the selected one is in the list.
@@ -617,15 +739,18 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
         value={filter}
         fill
         size="2xs"
-        segments={[
-          { value: 'open', label: labels.filterOpen },
-          { value: 'resolved', label: labels.filterResolved },
-          { value: 'all', label: labels.filterAll },
-        ]}
+        segments={filters.map((value) => ({ value, label: filterLabel(labels, value) }))}
         onChange={setFilter}
         testId={`${testId}-filter`}
         groupTestId={`${testId}-filter`}
       />
+      {givenSort !== undefined ? (
+        <Select size="2xs" aria-label={labels.sort} value={sort} onChange={(event) => setSort(event.target.value as CommentSort)} data-testid={`${testId}-sort`}>
+          <option value="position">{labels.sortPosition}</option>
+          <option value="newest">{labels.sortNewest}</option>
+        </Select>
+      ) : null}
+      {searchable ? <TextInput size="2xs" type="search" aria-label={labels.search} placeholder={labels.search} value={search} onChange={(event) => setSearch(event.target.value)} data-testid={`${testId}-search`} /> : null}
     </div>
   )
   const empty = threads.length === 0 && !newThread
@@ -652,7 +777,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
         </Empty>
       ) : listed.length === 0 && !newThread ? (
         <div className="kui-comments-none" data-testid={`${testId}-none`}>
-          {filter === 'resolved' ? labels.emptyResolved : labels.emptyOpen}
+          {words.length || (filter !== 'open' && filter !== 'resolved') ? labels.emptyMatch : filter === 'resolved' ? labels.emptyResolved : labels.emptyOpen}
         </div>
       ) : (
         listed.map((thread) => {

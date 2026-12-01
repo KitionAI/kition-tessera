@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CommentThread, type CommentThreadData } from '@kition/tessera/ui'
 
-// A thread beside its marker: Enter sends, Shift+Enter breaks the line, Escape closes.
+// A thread beside its marker: Enter breaks the line, Mod+Enter sends, Escape closes.
 export default function Demo() {
   const [thread, setThread] = useState<CommentThreadData>({
     id: 't1',

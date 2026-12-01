@@ -32,7 +32,7 @@ export default function Demo() {
 
 ## Example: The percentage as a field with its menu
 
-`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). A press on the percentage selects it, and the selection stays through that press’s mouseup (where WebKit would put the caret); a second click places the caret. After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`).
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s. `min` and `max` (10% and 400% by default) bound zoom in, zoom out, the slider and a typed zoom, and the presets listed; `step` is how zoom in and zoom out go (`ratio` ×1.25, `tens`, or a function). A press on the percentage selects it, and the selection stays through that press’s mouseup (where WebKit would put the caret); a second click places the caret. After Enter in the percentage the field lets the keyboard go and `returnFocus` gives it back to the canvas. `testIds` names single parts (`out`, `in`, `slider`, `value`, `menu`). `sliderMin` and `sliderMax` give the slider ends of its own (10% to 400% on the slider while 1% to 6400% may be typed); `sliderWidth` its width.
 
 ```tsx
 import { useState } from 'react'
@@ -200,6 +200,8 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `testId` | `string` |  | The test id of the row; its parts are `${testId}-out`, `-slider`, `-in` and `-fit`. |
 | `parts` | `readonly (ZoomPart \| ReactElement)[]` | `ZOOM_PARTS` | Which parts show, in which order, with the kit's own between them (an office status bar's: layout switches, 1:1, Fit Page, Fit Width, the percent field and its menu, −, the slider, +, Full Screen). A name is a part of its own (`fit` only with `onFit`); anything else is drawn as it is. `['out', 'slider', 'in', 'value', 'fit']` by default. |
 | `sliderWidth` | `number \| string` |  | The slider's width (px or any CSS width). |
+| `sliderMin` | `number` |  | The slider's own ends, when it spans less than `min` to `max` (10% to 400% on the slider, 1% to 6400% typed); `min` and `max` by default. Zoom in, zoom out and a typed zoom keep to `min` and `max`. |
+| `sliderMax` | `number` |  |  |
 | `fitIcon` | `IconComponent` |  | Fit as an icon button (named by `labels.fit`) rather than a text button. |
 | `shortcuts` | `{ out?: string; in?: string; fit?: string }` |  | The keys of zoom out, zoom in and Fit, shown in their tooltips after the name (`Zoom Out (Ctrl+-)`); the accessible names stay `labels`. The kit gives them in its platform's form. |
 | `iconSize` | `number` | `16` | The buttons' icon size, px; 16 by default (a 14 px status bar row takes 14 or 12). |
