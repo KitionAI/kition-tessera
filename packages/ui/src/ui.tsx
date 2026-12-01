@@ -2224,8 +2224,12 @@ export type ZoomControlProps = {
   onFit?: () => void
   min?: number
   max?: number
-  /** `out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button; `slider` the slider (by default `fit`'s text). */
-  labels: { out: string; in: string; fit?: string; slider?: string }
+  /**
+   * `out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button (and the menu's
+   * Fit); `slider` the slider (by default `fit`'s text). With `menu`: `percent` names the field,
+   * `fitWidth` and `actualSize` the menu's rows (Tessera's strings by default).
+   */
+  labels: { out: string; in: string; fit?: string; slider?: string; percent?: string; fitWidth?: string; actualSize?: string }
   /** How zoom out and zoom in step; `ratio` (×1.25) by default. */
   step?: ZoomStep
   /** The icons of the zoom out and zoom in buttons; Tessera's `MinusIcon` and `PlusIcon` by default. */
@@ -2260,6 +2264,87 @@ export type ZoomControlProps = {
   iconSize?: number
   /** Class names on the row (`div.kui-zoom`). */
   className?: string
+  /**
+   * The percentage is a field with a menu (KitCommon CM-S2): a value typed and Enter zooms to it
+   * (`150`, `150%`, kept within `min` and `max`), Escape puts the zoom back; its arrow opens a menu
+   * of Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size and `presets`. Off: the
+   * percentage is text (or `renderValue`'s). `renderValue` wins over it.
+   */
+  menu?: boolean
+  /** The menu's zooms (1 is 100%); 25%, 50%, 75%, 100%, 150%, 200%, 400% within `min` and `max` by default. */
+  presets?: readonly number[]
+  /** Fit Width in the menu (a document with pages). */
+  onFitWidth?: () => void
+  /** Actual Size in the menu; `onZoom(1)` by default. */
+  onActualSize?: () => void
+}
+
+const ZOOM_PRESETS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2, 4]
+
+/** A typed zoom: `150`, `150%`, `150,5 %` → 1.5, 1.505; null when it does not read. */
+export function parseZoomPercent(text: string): number | null {
+  const cleaned = text.trim().replace(/%$/, '').trim().replace(',', '.')
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(cleaned)) return null
+  const value = Number(cleaned)
+  return Number.isFinite(value) && value > 0 ? value / 100 : null
+}
+
+/** The percentage of a `ZoomControl` with `menu`: a field to type a zoom into, and an arrow opening the zoom menu. */
+function ZoomPercent({ zoom, text, min, max, onZoom, onFit, onFitWidth, onActualSize, presets, labels, base }: { zoom: number; text: string; min: number; max: number; onZoom: (zoom: number) => void; onFit?: () => void; onFitWidth?: () => void; onActualSize?: () => void; presets: readonly number[]; labels: { percent: string; fit: string; fitWidth: string; actualSize: string }; base: string }) {
+  const [typed, setTyped] = useState<string | null>(null)
+  const commit = (input: HTMLInputElement) => {
+    const value = typed === null ? null : parseZoomPercent(typed)
+    setTyped(null)
+    if (value !== null) onZoom(Math.min(max, Math.max(min, value)))
+    input.select()
+  }
+  const shown = presets.filter((preset) => preset >= min - 1e-9 && preset <= max + 1e-9)
+  return (
+    <span className="kui-zoom-percent">
+      <input
+        type="text"
+        className="kui-input kui-zoom-percent-field"
+        data-size="2xs"
+        inputMode="decimal"
+        aria-label={labels.percent}
+        value={typed ?? text}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => setTyped(null)}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            commit(event.currentTarget)
+          } else if (event.key === 'Escape' && typed !== null) {
+            event.preventDefault()
+            event.stopPropagation()
+            setTyped(null)
+          }
+        }}
+        data-testid="kit-zoom"
+      />
+      <MenuButton
+        align="end"
+        placement="auto"
+        label={labels.percent}
+        menuTestId={`${base}-list`}
+        trigger={({ open, toggle }) => (
+          <button type="button" className="kui-icon-button kui-zoom-percent-arrow" aria-label={labels.percent} aria-haspopup="menu" aria-expanded={open} onClick={toggle} data-testid={`${base}-menu`}>
+            <ChevronDown size={12} strokeWidth={ICON_STROKE} aria-hidden="true" />
+          </button>
+        )}
+      >
+        {onFit ? <MenuItem label={labels.fit} onSelect={onFit} testId={`${base}-menu-fit`} /> : null}
+        {onFitWidth ? <MenuItem label={labels.fitWidth} onSelect={onFitWidth} testId={`${base}-menu-fit-width`} /> : null}
+        <MenuItem label={labels.actualSize} onSelect={onActualSize ?? (() => onZoom(1))} testId={`${base}-menu-actual`} />
+        {shown.length ? <MenuSeparator /> : null}
+        {shown.map((preset) => (
+          <MenuItem key={preset} label={`${Math.round(preset * 100)}%`} checked={Math.abs(preset - zoom) < 1e-6} onSelect={() => onZoom(preset)} testId={`${base}-menu-${Math.round(preset * 100)}`} />
+        ))}
+      </MenuButton>
+    </span>
+  )
 }
 
 /** A part of a `ZoomControl` (`parts`). */
@@ -2271,7 +2356,8 @@ const ZOOM_PARTS: readonly ZoomPart[] = ['out', 'slider', 'in', 'value', 'fit']
  * Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `max` between them
  * (logarithmic, so 100% sits where people expect it), the percentage, and Fit.
  */
-export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, step = 'ratio', icons, renderValue, onSlideEnd, testId, parts = ZOOM_PARTS, sliderWidth, fitIcon: FitIcon, shortcuts, iconSize = 16, className }: ZoomControlProps) {
+export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, step = 'ratio', icons, renderValue, onSlideEnd, testId, parts = ZOOM_PARTS, sliderWidth, fitIcon: FitIcon, shortcuts, iconSize = 16, className, menu = false, presets = ZOOM_PRESETS, onFitWidth, onActualSize }: ZoomControlProps) {
+  const t = useStrings()
   const tip = (name: string | undefined, keys: string | undefined) => (name !== undefined && keys ? `${name} (${keys})` : name)
   // The slider is logarithmic so 100% sits where people expect it.
   const toSlider = (value: number) => Math.log(value / min) / Math.log(max / min)
@@ -2314,6 +2400,20 @@ export function ZoomControl({ zoom, onZoom, onFit, min = 0.1, max = 4, labels, s
     value: () =>
       renderValue ? (
         renderValue(text, zoom)
+      ) : menu ? (
+        <ZoomPercent
+          zoom={zoom}
+          text={text}
+          min={min}
+          max={max}
+          onZoom={onZoom}
+          onFit={onFit}
+          onFitWidth={onFitWidth}
+          onActualSize={onActualSize}
+          presets={presets}
+          labels={{ percent: labels.percent ?? t('zoomPercent'), fit: labels.fit ?? t('zoomFit'), fitWidth: labels.fitWidth ?? t('zoomFitWidth'), actualSize: labels.actualSize ?? t('zoomActualSize') }}
+          base={testId ?? 'kit-zoom'}
+        />
       ) : (
         <span className="kui-zoom-value" data-testid="kit-zoom">
           {text}
@@ -2404,6 +2504,22 @@ export type DialogProps = {
    * stays where it was (the document, a menu's button).
    */
   takeFocus?: boolean | string
+  /**
+   * With `takeFocus`, where the keyboard goes as it closes: back to what had it (true, the
+   * default), nowhere (`false`), or where a function puts it (the document's text).
+   */
+  returnFocus?: boolean | (() => void)
+  /** A modal dialog: `false` keeps it open on a press outside (Escape and its buttons still close it). True by default. */
+  dismissible?: boolean
+  /** A sentence under the title, read with it (`aria-describedby`). */
+  description?: ReactNode
+  /** The close button (`closeButton`) is disabled (while an import runs). */
+  closeDisabled?: boolean
+  /**
+   * Attributes on the dialog's panel (`div.kui-dialog`): handlers (`onKeyDown`, `onPointerUp`),
+   * `data-*`, `aria-*`. Its own role, name, class, test id and style win.
+   */
+  panelProps?: HTMLAttributes<HTMLDivElement> & DataProps
 }
 
 /**
@@ -2433,10 +2549,16 @@ export function Dialog({
   portal,
   className,
   takeFocus = false,
+  returnFocus = true,
+  dismissible = true,
+  description,
+  closeDisabled = false,
+  panelProps,
 }: DialogProps) {
   const t = useStrings()
   const box = useRef<HTMLDivElement>(null)
-  const focus = useDialogFocus<HTMLDivElement>({ trap: modal, enabled: takeFocus !== false, initial: typeof takeFocus === 'string' ? takeFocus : undefined, backToPressed: true })
+  const descriptionId = useId()
+  const focus = useDialogFocus<HTMLDivElement>({ trap: modal, enabled: takeFocus !== false, initial: typeof takeFocus === 'string' ? takeFocus : undefined, backToPressed: true, returnFocus })
   const latest = useRef({ onClose, onEscape })
   latest.current = { onClose, onEscape }
   // A modeless dialog leaves the page usable: by default an Escape pressed elsewhere (in a panel)
@@ -2504,9 +2626,10 @@ export function Dialog({
       className={modal ? 'kui-dialog-backdrop' : 'kui-dialog-layer'}
       data-placement={placement && placement !== 'center' ? placement : undefined}
       style={layerStyle}
-      onPointerDown={modal ? (event) => event.target === event.currentTarget && onClose() : undefined}
+      onPointerDown={modal && dismissible ? (event) => event.target === event.currentTarget && onClose() : undefined}
     >
       <div
+        {...panelProps}
         ref={(element) => {
           box.current = element
           focus.current = element
@@ -2516,11 +2639,12 @@ export function Dialog({
         role="dialog"
         aria-modal={modal}
         aria-label={title}
+        aria-describedby={description !== undefined && description !== null ? descriptionId : panelProps?.['aria-describedby']}
         data-kit-ui-id={uiId}
         data-testid={testId}
         data-folded={folded || undefined}
         data-width={width !== undefined || undefined}
-        style={shown || width !== undefined ? style : undefined}
+        style={shown || width !== undefined ? { ...panelProps?.style, ...style } : panelProps?.style}
       >
         {band ? (
           <div className="kui-dialog-title" {...moves}>
@@ -2531,7 +2655,7 @@ export function Dialog({
             ) : null}
             <h2>{title}</h2>
             {closeButton ? (
-              <button type="button" className="kui-dialog-close" aria-label={t('close')} onClick={() => latest.current.onClose()} data-testid={closeTestId ?? (testId ? `${testId}-close` : undefined)}>
+              <button type="button" className="kui-dialog-close" aria-label={t('close')} disabled={closeDisabled} onClick={() => latest.current.onClose()} data-testid={closeTestId ?? (testId ? `${testId}-close` : undefined)}>
                 <XIcon size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
               </button>
             ) : null}
@@ -2539,6 +2663,11 @@ export function Dialog({
         ) : (
           <h2 {...moves}>{title}</h2>
         )}
+        {description !== undefined && description !== null && !folded ? (
+          <p className="kui-dialog-description" id={descriptionId}>
+            {description}
+          </p>
+        ) : null}
         {folded ? null : <div className="kui-dialog-body">{children}</div>}
         {folded || actions === undefined || actions === null ? null : <div className="kui-dialog-actions">{actions}</div>}
       </div>

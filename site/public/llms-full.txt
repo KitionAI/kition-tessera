@@ -6064,6 +6064,8 @@ button. Without it, nothing changes.
 
 Menus and overlays. A modal (or modeless) dialog with a title, content, and actions, on the layer stack: Escape closes the newest open dialog, after any menu or popover open above it.
 
+Implements `KitCommon 1.0`: CM-S5 (buttons right-aligned, Cancel before the primary button).
+
 ```ts
 import { Dialog } from '@kition/tessera/ui'
 ```
@@ -6104,6 +6106,47 @@ export default function Demo() {
           <NumberField label="Width" value={width} min={1} max={10000} unit="px" onChange={(value) => setWidth(value)} />
         </Dialog>
       ) : null}
+    </>
+  )
+}
+```
+
+### Example: In place of a Modal
+
+A kit moving from Modal: render the Dialog while it is open (no `open` prop); `width` in place of `size`; `dismissible={false}` in place of ModalContent’s; `description` in place of ModalDescription; `takeFocus` and `returnFocus` (a function puts the keyboard back in the document) in place of `onOpenAutoFocus` and `onCloseAutoFocus`; `closeButton` with `closeDisabled` in place of ModalCloseButton; `panelProps` for handlers on the panel. The body scrolls between the title and the buttons, as a `fixed` modal’s.
+
+```tsx
+import { useState } from 'react'
+import { Button, Dialog } from '@kition/tessera/ui'
+
+// What a Modal did, as a Dialog: a description, no close on a press outside, the keyboard back to the document.
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Delete Sheet…</Button>
+      {open ? (
+        <Dialog
+          title="Delete Sheet"
+          description="The sheet and everything on it are deleted."
+          dismissible={false}
+          takeFocus
+          returnFocus={() => document.querySelector<HTMLElement>('[data-demo-document]')?.focus()}
+          width={360}
+          onClose={() => setOpen(false)}
+          actions={
+            <>
+              <Button onClick={() => setOpen(false)}>Cancel</Button>
+              <Button variant="danger" onClick={() => setOpen(false)}>
+                Delete Sheet
+              </Button>
+            </>
+          }
+        >
+          <p style={{ margin: 0 }}>Sheet 2 holds 1,204 cells.</p>
+        </Dialog>
+      ) : null}
+      <div data-demo-document tabIndex={-1} />
     </>
   )
 }
@@ -6215,6 +6258,11 @@ Escape closes the newest one only, after any menu or popover open above it.
 | `portal` | `boolean \| Element` |  | Draws it at the end of the page (`LayerPortal`), or into the element given, above the editor's own windows. |
 | `className` | `string` |  | Added to `kui-dialog`. |
 | `takeFocus` | `boolean \| string` | `false` | Takes the keyboard as it opens: the element a selector given names (`'[data-testid=name]'`), else one marked `data-dialog-initial-focus`, else its first control; a modal one keeps Tab inside it; as it closes the keyboard goes back to what had it. Off by default: the keyboard stays where it was (the document, a menu's button). |
+| `returnFocus` | `boolean \| (() => void)` | `true` | With `takeFocus`, where the keyboard goes as it closes: back to what had it (true, the default), nowhere (`false`), or where a function puts it (the document's text). |
+| `dismissible` | `boolean` | `true` | A modal dialog: `false` keeps it open on a press outside (Escape and its buttons still close it). True by default. |
+| `description` | `ReactNode` |  | A sentence under the title, read with it (`aria-describedby`). |
+| `closeDisabled` | `boolean` | `false` | The close button (`closeButton`) is disabled (while an import runs). |
+| `panelProps` | `HTMLAttributes<HTMLDivElement> & DataProps` |  | Attributes on the dialog's panel (`div.kui-dialog`): handlers (`onKeyDown`, `onPointerUp`), `data-*`, `aria-*`. Its own role, name, class, test id and style win. |
 
 ## PreviewDialog
 
@@ -6278,6 +6326,85 @@ export default function Demo() {
 | `testId` | `string` | `'preview-dialog'` |  |
 | `position` | `{ x: number; y: number } \| null` |  | Where the dialog sits (with `onMove`), as `Dialog`'s; absent: where the layout puts it. |
 | `onMove` | `(position: { x: number; y: number }) => void` |  | Makes the dialog movable by its title, as `Dialog`'s (a kit keeps the place); absent, it does not move. |
+
+## PropertiesDialog
+
+Menus and overlays. File ▸ Properties…: the facts of the file as read-only rows, the metadata a person may change as fields, and Cancel then Save.
+
+Implements `KitCommon 1.0`: CM-S10, CM-S5.
+
+```ts
+import { PropertiesDialog } from '@kition/tessera/ui'
+```
+
+### When to use
+
+- The last row of every kit’s File menu, over the kit’s `file.properties` command.
+
+### Keyboard
+
+| Keys | What they do |
+| --- | --- |
+| Enter | In a one-line field: Save. |
+| Escape | Cancel. |
+
+### Example: Facts and metadata
+
+Without `fields` (or `onSave`) the dialog only shows the facts, with one Close button. `error` shows a failure to save inside the dialog.
+
+```tsx
+import { useState } from 'react'
+import { Button, PropertiesDialog } from '@kition/tessera/ui'
+
+// The facts and metadata come from `file.properties`; Save sends the changed metadata as its `set`.
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState<Record<string, string>>({ title: 'Annual report', author: 'Robin', keywords: 'finance, 2026' })
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Properties…</Button>
+      {open ? (
+        <PropertiesDialog
+          facts={[
+            { label: 'Size', value: '2.4 MB' },
+            { label: 'Pages', value: '12' },
+            { label: 'Words', value: '3,418' },
+            { label: 'Modified', value: '1 December 2026, 09:40' },
+          ]}
+          fields={[
+            { name: 'title', label: 'Title' },
+            { name: 'author', label: 'Author' },
+            { name: 'keywords', label: 'Keywords' },
+            { name: 'description', label: 'Description', kind: 'multiline' },
+          ]}
+          value={value}
+          onChange={setValue}
+          onSave={() => setOpen(false)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+```
+
+### PropertiesDialog props
+
+The file's properties (CM-S10): facts, then the metadata a person may change; Cancel then Save.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `facts` (required) | `readonly PropertiesFact[]` |  |  |
+| `fields` | `readonly PropertiesField[]` | `[]` | The metadata fields; none: the dialog only shows the facts, with one Close button. |
+| `value` | `Readonly<Record<string, string>>` | `{}` |  |
+| `onChange` | `(value: Record<string, string>) => void` |  | The new values, whole. |
+| `onSave` | `() => void` |  | Save, or Enter in a one-line field. |
+| `onClose` (required) | `() => void` |  | Cancel, Close, Escape, a press outside. |
+| `saveDisabled` | `boolean` | `false` | Save is disabled (nothing changed, a value that does not fit). |
+| `error` | `string` |  | Why saving failed: shown in the dialog, which keeps the values. |
+| `labels` | `Partial<PropertiesDialogLabels>` |  |  |
+| `uiId` | `string` |  |  |
+| `testId` | `string` | `'properties-dialog'` | The dialog's test id; its parts take `${testId}-fact-${index}`, `-field-${name}`, `-cancel`, `-save`, `-close`, `-error`. |
 
 ## ExportDialog
 
@@ -7753,6 +7880,8 @@ tool) re-measures; the buttons' test ids are `${testId}-start` and `${testId}-en
 
 Editor chrome. The bottom bar: document facts on the left, zoom on the right.
 
+Implements `KitCommon 1.0`: CM-S2 (ZoomControl with `menu`, at the right end of the status bar), CM-S3.
+
 ```ts
 import { StatusBar, StatusSpacer, ZoomControl } from '@kition/tessera/ui'
 ```
@@ -7773,6 +7902,35 @@ export default function Demo() {
         <ZoomControl zoom={zoom} onZoom={setZoom} onFit={() => setZoom(1)} labels={{ out: 'Zoom out', in: 'Zoom in', fit: 'Fit' }} />
       </StatusBar>
     </div>
+  )
+}
+```
+
+### Example: The percentage as a field with its menu
+
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s.
+
+```tsx
+import { useState } from 'react'
+import { StatusBar, StatusSpacer, ZoomControl } from '@kition/tessera/ui'
+
+// The zoom of every kit's status bar: zoom out, the slider, zoom in, and the percentage, a field with a menu.
+export default function Demo() {
+  const [zoom, setZoom] = useState(1)
+  return (
+    <StatusBar>
+      <span>Page 1 of 12</span>
+      <StatusSpacer />
+      <ZoomControl
+        zoom={zoom}
+        onZoom={setZoom}
+        onFit={() => setZoom(0.8)}
+        onFitWidth={() => setZoom(1.1)}
+        labels={{ out: 'Zoom Out', in: 'Zoom In', fit: 'Fit' }}
+        parts={['out', 'slider', 'in', 'value']}
+        menu
+      />
+    </StatusBar>
   )
 }
 ```
@@ -7910,7 +8068,7 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `onFit` | `() => void` |  | Fits the document in the view. Without it there is no Fit button (a sheet has no page to fit). |
 | `min` | `number` | `0.1` |  |
 | `max` | `number` | `4` |  |
-| `labels` (required) | `{ out: string; in: string; fit?: string; slider?: string }` |  | `out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button; `slider` the slider (by default `fit`'s text). |
+| `labels` (required) | `{ out: string; in: string; fit?: string; slider?: string; percent?: string; fitWidth?: string; actualSize?: string }` |  | `out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button (and the menu's Fit); `slider` the slider (by default `fit`'s text). With `menu`: `percent` names the field, `fitWidth` and `actualSize` the menu's rows (Tessera's strings by default). |
 | `step` | `ZoomStep` | `'ratio'` | How zoom out and zoom in step; `ratio` (×1.25) by default. |
 | `icons` | `{ out: IconComponent; in: IconComponent }` |  | The icons of the zoom out and zoom in buttons; Tessera's `MinusIcon` and `PlusIcon` by default. |
 | `renderValue` | `(text: string, zoom: number) => ReactNode` |  | Draws the percentage: given its text (`125%`), return what shows in its place, such as a `MenuButton` whose trigger is a ghost `Button` with the text, or a field to type a zoom into. By default it is text (`kui-zoom-value`, test id `kit-zoom`). |
@@ -7922,6 +8080,108 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `shortcuts` | `{ out?: string; in?: string; fit?: string }` |  | The keys of zoom out, zoom in and Fit, shown in their tooltips after the name (`Zoom Out (Ctrl+-)`); the accessible names stay `labels`. The kit gives them in its platform's form. |
 | `iconSize` | `number` | `16` | The buttons' icon size, px; 16 by default (a 14 px status bar row takes 14 or 12). |
 | `className` | `string` |  | Class names on the row (`div.kui-zoom`). |
+| `menu` | `boolean` | `false` | The percentage is a field with a menu (KitCommon CM-S2): a value typed and Enter zooms to it (`150`, `150%`, kept within `min` and `max`), Escape puts the zoom back; its arrow opens a menu of Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size and `presets`. Off: the percentage is text (or `renderValue`'s). `renderValue` wins over it. |
+| `presets` | `readonly number[]` | `ZOOM_PRESETS` | The menu's zooms (1 is 100%); 25%, 50%, 75%, 100%, 150%, 200%, 400% within `min` and `max` by default. |
+| `onFitWidth` | `() => void` |  | Fit Width in the menu (a document with pages). |
+| `onActualSize` | `() => void` |  | Actual Size in the menu; `onZoom(1)` by default. |
+
+## FindBar
+
+Editor chrome. Find and replace at the top right of the content: the find field, the match count, previous and next, Match Case and Whole Word, and a Replace row that opens on demand.
+
+Implements `KitCommon 1.0`: CM-S7 (the keys Mod+F, Mod+Alt+F and Ctrl+H are the editor frame’s).
+
+```ts
+import { FindBar } from '@kition/tessera/ui'
+```
+
+### When to use
+
+- A kit with text: the parameters of `edit.find` and `edit.replace` (`text`, `replacement`, `matchCase`, `wholeWord`, `all`) are its values.
+
+### Keyboard
+
+| Keys | What they do |
+| --- | --- |
+| Enter | In the find field: the next match. In the Replace field: Replace. |
+| Shift+Enter | The previous match. |
+| Alt+Enter | In the Replace field: Replace All. |
+| Escape | Closes the bar. |
+
+### Example: Find and replace
+
+Place it inside the content’s positioned box. With `onReplace` or `onReplaceAll` the bar has a toggle for its Replace row; `replaceOpen` holds it open (Mod+Alt+F). `count` and `current` say “3 of 12”, or “No results”.
+
+```tsx
+import { useMemo, useState } from 'react'
+import { FindBar, type FindOptions } from '@kition/tessera/ui'
+
+const TEXT = 'The colour of the cover and the colour of the spine match. Colour proofs follow.'
+
+// The kit holds the text, the options and the matches; the bar sits at the top right of the content.
+export default function Demo() {
+  const [query, setQuery] = useState('colour')
+  const [replacement, setReplacement] = useState('color')
+  const [options, setOptions] = useState<FindOptions>({ matchCase: false, wholeWord: false })
+  const [current, setCurrent] = useState(1)
+  const count = useMemo(() => {
+    if (!query) return null
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const pattern = new RegExp(options.wholeWord ? `\\b${escaped}\\b` : escaped, options.matchCase ? 'g' : 'gi')
+    return TEXT.match(pattern)?.length ?? 0
+  }, [query, options])
+  const step = (by: number) => count && setCurrent((now) => ((now - 1 + by + count) % count) + 1)
+  return (
+    <div style={{ position: 'relative', height: 160, padding: '72px 16px 0', border: '1px solid var(--kit-border)' }}>
+      {TEXT}
+      <FindBar
+        query={query}
+        onQueryChange={(next) => {
+          setQuery(next)
+          setCurrent(1)
+        }}
+        count={count}
+        current={count ? Math.min(current, count) : null}
+        onNext={() => step(1)}
+        onPrevious={() => step(-1)}
+        options={options}
+        onOptionsChange={setOptions}
+        replacement={replacement}
+        onReplacementChange={setReplacement}
+        onReplace={() => undefined}
+        onReplaceAll={() => undefined}
+        onClose={() => undefined}
+        autoFocus={false}
+      />
+    </div>
+  )
+}
+```
+
+### FindBar props
+
+The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter to the previous, Escape closes.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `query` (required) | `string` |  | The text to find (`text`). |
+| `onQueryChange` (required) | `(query: string) => void` |  |  |
+| `count` | `number \| null` | `null` | How many matches there are; absent or null: nothing counted yet (no text, or counting). |
+| `current` | `number \| null` | `null` | The match shown now, from 1; absent: none chosen. |
+| `onNext` (required) | `() => void` |  | Enter, and the Next button. |
+| `onPrevious` (required) | `() => void` |  | Shift+Enter, and the Previous button. |
+| `options` | `FindOptions` | `{ matchCase: false, wholeWord: false }` |  |
+| `onOptionsChange` | `(options: FindOptions) => void` |  | Match Case and Whole Word; absent: those buttons do not show. |
+| `replacement` | `string` | `''` | The replacement (`replacement`); with `onReplace`, the bar has a Replace row. |
+| `onReplacementChange` | `(replacement: string) => void` |  |  |
+| `onReplace` | `() => void` |  | Replaces the match shown now (Enter in the Replace field). |
+| `onReplaceAll` | `() => void` |  | Replaces every match (`all`). |
+| `replaceOpen` | `boolean` |  | The Replace row shows, when the kit holds it (Mod+Alt+F opens the bar with it); otherwise the bar's toggle does. |
+| `onReplaceOpenChange` | `(open: boolean) => void` |  |  |
+| `onClose` (required) | `() => void` |  | Escape, and the close button. The kit gives the keyboard back to the document. |
+| `autoFocus` | `boolean` | `true` | The find field takes the keyboard as the bar opens, its text selected. True by default. |
+| `labels` | `Partial<FindBarLabels>` |  |  |
+| `testId` | `string` | `'find-bar'` | The bar's test id; its parts take `${testId}-input`, `-count`, `-previous`, `-next`, `-match-case`, `-whole-word`, `-toggle`, `-replace-input`, `-replace`, `-replace-all`, `-close`. |
 
 ## CommentsPanel
 

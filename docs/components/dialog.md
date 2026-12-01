@@ -4,6 +4,8 @@ A modal (or modeless) dialog with a title, content, and actions, on the layer st
 
 Category: Menus and overlays · Package: `@kition/tessera` (`@kition/tessera/ui`) · [Live examples](https://tessera.kition.ai/docs/dialog/)
 
+Implements `KitCommon 1.0`: CM-S5 (buttons right-aligned, Cancel before the primary button).
+
 ```ts
 import { Dialog } from '@kition/tessera/ui'
 ```
@@ -44,6 +46,47 @@ export default function Demo() {
           <NumberField label="Width" value={width} min={1} max={10000} unit="px" onChange={(value) => setWidth(value)} />
         </Dialog>
       ) : null}
+    </>
+  )
+}
+```
+
+## Example: In place of a Modal
+
+A kit moving from Modal: render the Dialog while it is open (no `open` prop); `width` in place of `size`; `dismissible={false}` in place of ModalContent’s; `description` in place of ModalDescription; `takeFocus` and `returnFocus` (a function puts the keyboard back in the document) in place of `onOpenAutoFocus` and `onCloseAutoFocus`; `closeButton` with `closeDisabled` in place of ModalCloseButton; `panelProps` for handlers on the panel. The body scrolls between the title and the buttons, as a `fixed` modal’s.
+
+```tsx
+import { useState } from 'react'
+import { Button, Dialog } from '@kition/tessera/ui'
+
+// What a Modal did, as a Dialog: a description, no close on a press outside, the keyboard back to the document.
+export default function Demo() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Delete Sheet…</Button>
+      {open ? (
+        <Dialog
+          title="Delete Sheet"
+          description="The sheet and everything on it are deleted."
+          dismissible={false}
+          takeFocus
+          returnFocus={() => document.querySelector<HTMLElement>('[data-demo-document]')?.focus()}
+          width={360}
+          onClose={() => setOpen(false)}
+          actions={
+            <>
+              <Button onClick={() => setOpen(false)}>Cancel</Button>
+              <Button variant="danger" onClick={() => setOpen(false)}>
+                Delete Sheet
+              </Button>
+            </>
+          }
+        >
+          <p style={{ margin: 0 }}>Sheet 2 holds 1,204 cells.</p>
+        </Dialog>
+      ) : null}
+      <div data-demo-document tabIndex={-1} />
     </>
   )
 }
@@ -155,6 +198,11 @@ Escape closes the newest one only, after any menu or popover open above it.
 | `portal` | `boolean \| Element` |  | Draws it at the end of the page (`LayerPortal`), or into the element given, above the editor's own windows. |
 | `className` | `string` |  | Added to `kui-dialog`. |
 | `takeFocus` | `boolean \| string` | `false` | Takes the keyboard as it opens: the element a selector given names (`'[data-testid=name]'`), else one marked `data-dialog-initial-focus`, else its first control; a modal one keeps Tab inside it; as it closes the keyboard goes back to what had it. Off by default: the keyboard stays where it was (the document, a menu's button). |
+| `returnFocus` | `boolean \| (() => void)` | `true` | With `takeFocus`, where the keyboard goes as it closes: back to what had it (true, the default), nowhere (`false`), or where a function puts it (the document's text). |
+| `dismissible` | `boolean` | `true` | A modal dialog: `false` keeps it open on a press outside (Escape and its buttons still close it). True by default. |
+| `description` | `ReactNode` |  | A sentence under the title, read with it (`aria-describedby`). |
+| `closeDisabled` | `boolean` | `false` | The close button (`closeButton`) is disabled (while an import runs). |
+| `panelProps` | `HTMLAttributes<HTMLDivElement> & DataProps` |  | Attributes on the dialog's panel (`div.kui-dialog`): handlers (`onKeyDown`, `onPointerUp`), `data-*`, `aria-*`. Its own role, name, class, test id and style win. |
 
 ## See also
 
@@ -162,6 +210,7 @@ Escape closes the newest one only, after any menu or popover open above it.
 - [SubMenu and MenuRow](submenu.md): A menu row that opens a menu beside it (a flyout), and items side by side in one row (icon actions, a smaller second choice).
 - [ContextMenu](context-menu.md): A menu at a point, for right-clicks.
 - [PreviewDialog](preview-dialog.md): A dialog whose values preview live in the document: the kit supplies begin, update and end.
+- [PropertiesDialog](properties-dialog.md): File ▸ Properties…: the facts of the file as read-only rows, the metadata a person may change as fields, and Cancel then Save.
 - [ExportDialog](export-dialog.md): The one export dialog of every kit: format, scope, the format’s options and destination, a preview beside them, and Cancel then Export; it shows progress, Stop, and a failure inside it.
 - [Toast](toast.md): A short notice at the top. Render Toaster once; call toast() or toast.success(), .error(), .loading(), .promise() anywhere, with an id to replace a notice and an action button.
 - [Modal](modal.md): A composable modal dialog for host apps: header, content, footer; it traps focus and closes on Escape or an outside press.

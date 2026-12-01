@@ -14,7 +14,7 @@ import { Segmented } from './BarControls'
 import { useStrings } from './context'
 import { Avatar, Empty } from './data'
 import { Textarea } from './forms'
-import { Button, IconButton, Panel } from './ui'
+import { Button, ICON_STROKE, IconButton, Panel } from './ui'
 
 /** Where a thread is (CM-C3): the same structure in every kit and in the host. */
 export type CommentAnchor = {
@@ -558,7 +558,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
         </div>
       ) : null}
       {empty ? (
-        <Empty title={labels.empty} image={<MessageSquareIcon size={32} strokeWidth={1.5} />} className="kui-comments-empty">
+        <Empty title={labels.empty} image={<MessageSquareIcon size={32} strokeWidth={ICON_STROKE} />} className="kui-comments-empty">
           {onNew && canComment ? (
             <Button variant="primary" onClick={onNew} data-testid={`${testId}-empty-new`}>
               {labels.newComment}

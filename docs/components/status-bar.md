@@ -4,6 +4,8 @@ The bottom bar: document facts on the left, zoom on the right.
 
 Category: Editor chrome · Package: `@kition/tessera` (`@kition/tessera/ui`) · [Live examples](https://tessera.kition.ai/docs/status-bar/)
 
+Implements `KitCommon 1.0`: CM-S2 (ZoomControl with `menu`, at the right end of the status bar), CM-S3.
+
 ```ts
 import { StatusBar, StatusSpacer, ZoomControl } from '@kition/tessera/ui'
 ```
@@ -24,6 +26,35 @@ export default function Demo() {
         <ZoomControl zoom={zoom} onZoom={setZoom} onFit={() => setZoom(1)} labels={{ out: 'Zoom out', in: 'Zoom in', fit: 'Fit' }} />
       </StatusBar>
     </div>
+  )
+}
+```
+
+## Example: The percentage as a field with its menu
+
+`menu` makes the percentage a field: a typed value and Enter zooms to it (`150`, `150%`), Escape puts it back; its arrow opens Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size (`onActualSize`, else 100%) and `presets`. The keys Mod+0, Mod+1, Mod+= and Mod+- are the editor frame’s.
+
+```tsx
+import { useState } from 'react'
+import { StatusBar, StatusSpacer, ZoomControl } from '@kition/tessera/ui'
+
+// The zoom of every kit's status bar: zoom out, the slider, zoom in, and the percentage, a field with a menu.
+export default function Demo() {
+  const [zoom, setZoom] = useState(1)
+  return (
+    <StatusBar>
+      <span>Page 1 of 12</span>
+      <StatusSpacer />
+      <ZoomControl
+        zoom={zoom}
+        onZoom={setZoom}
+        onFit={() => setZoom(0.8)}
+        onFitWidth={() => setZoom(1.1)}
+        labels={{ out: 'Zoom Out', in: 'Zoom In', fit: 'Fit' }}
+        parts={['out', 'slider', 'in', 'value']}
+        menu
+      />
+    </StatusBar>
   )
 }
 ```
@@ -161,7 +192,7 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `onFit` | `() => void` |  | Fits the document in the view. Without it there is no Fit button (a sheet has no page to fit). |
 | `min` | `number` | `0.1` |  |
 | `max` | `number` | `4` |  |
-| `labels` (required) | `{ out: string; in: string; fit?: string; slider?: string }` |  | `out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button; `slider` the slider (by default `fit`'s text). |
+| `labels` (required) | `{ out: string; in: string; fit?: string; slider?: string; percent?: string; fitWidth?: string; actualSize?: string }` |  | `out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button (and the menu's Fit); `slider` the slider (by default `fit`'s text). With `menu`: `percent` names the field, `fitWidth` and `actualSize` the menu's rows (Tessera's strings by default). |
 | `step` | `ZoomStep` | `'ratio'` | How zoom out and zoom in step; `ratio` (×1.25) by default. |
 | `icons` | `{ out: IconComponent; in: IconComponent }` |  | The icons of the zoom out and zoom in buttons; Tessera's `MinusIcon` and `PlusIcon` by default. |
 | `renderValue` | `(text: string, zoom: number) => ReactNode` |  | Draws the percentage: given its text (`125%`), return what shows in its place, such as a `MenuButton` whose trigger is a ghost `Button` with the text, or a field to type a zoom into. By default it is text (`kui-zoom-value`, test id `kit-zoom`). |
@@ -173,12 +204,17 @@ Zoom out and zoom in (icon buttons, named by `labels`), a slider from `min` to `
 | `shortcuts` | `{ out?: string; in?: string; fit?: string }` |  | The keys of zoom out, zoom in and Fit, shown in their tooltips after the name (`Zoom Out (Ctrl+-)`); the accessible names stay `labels`. The kit gives them in its platform's form. |
 | `iconSize` | `number` | `16` | The buttons' icon size, px; 16 by default (a 14 px status bar row takes 14 or 12). |
 | `className` | `string` |  | Class names on the row (`div.kui-zoom`). |
+| `menu` | `boolean` | `false` | The percentage is a field with a menu (KitCommon CM-S2): a value typed and Enter zooms to it (`150`, `150%`, kept within `min` and `max`), Escape puts the zoom back; its arrow opens a menu of Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size and `presets`. Off: the percentage is text (or `renderValue`'s). `renderValue` wins over it. |
+| `presets` | `readonly number[]` | `ZOOM_PRESETS` | The menu's zooms (1 is 100%); 25%, 50%, 75%, 100%, 150%, 200%, 400% within `min` and `max` by default. |
+| `onFitWidth` | `() => void` |  | Fit Width in the menu (a document with pages). |
+| `onActualSize` | `() => void` |  | Actual Size in the menu; `onZoom(1)` by default. |
 
 ## See also
 
 - [Scrollbar](scrollbar.md): A persistent scrollbar for a virtual document viewport, with a proportional thumb, dragging, track clicks and keyboard navigation.
 - [Ribbon](ribbon.md): Office-style command groups: large and small buttons, stacks, rows, and swatches; it collapses to Single line, and a ribbon too wide for its window gives way in steps (RibbonFit): small buttons, icons alone, then groups collapsed to one button each.
 - [OverflowStrip](overflow-strip.md): A row that scrolls sideways when it does not fit: the cut edge fades, and a button there scrolls.
+- [FindBar](find-bar.md): Find and replace at the top right of the content: the find field, the match count, previous and next, Match Case and Whole Word, and a Replace row that opens on demand.
 - [CommentsPanel](comments-panel.md): The list of comment threads on the right: “Comments” and the count, a filter (open, resolved, all), previous and next, compact threads with the selected one whole, and an empty state with New Comment.
 - [CommentThread and CommentComposer](comment-thread.md): A comment thread: each comment’s author, time and text, the replies and a reply field; reply, edit and delete the person’s own comments, resolve and reopen.
 - [CommentMarker](comment-marker.md): The mark of a comment on the content, by the anchor’s kind: a pin with an initial or a count, a tint with a flag for text, a corner triangle for a cell.

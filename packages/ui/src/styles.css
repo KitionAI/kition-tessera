@@ -1450,6 +1450,25 @@ select.kui-ribbon-field:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* The percentage as a field with a menu (`menu`): a box to type a zoom into, an arrow opening the zoom menu. */
+.kui-zoom-percent {
+  display: inline-flex;
+  align-items: center;
+}
+
+.kui-input.kui-zoom-percent-field {
+  width: 56px;
+  padding-right: 2px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.kui-icon-button.kui-zoom-percent-arrow {
+  width: 16px;
+  height: 22px;
+  padding: 0;
+}
+
 /* Slider: a native range in the primary colour, as wide as its box unless given a width. */
 .kui-range {
   box-sizing: border-box;
@@ -1639,6 +1658,126 @@ select.kui-ribbon-field:disabled {
 .kui-dialog-notice {
   margin-top: 10px;
   font-size: var(--kui-font-size-sm);
+}
+
+/* A sentence under the title (`description`). */
+.kui-dialog-description {
+  flex: none;
+  margin: -6px 0 12px;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+}
+
+/* PropertiesDialog: the facts as label and value rows, then the metadata fields. */
+.kui-properties {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kui-properties-facts,
+.kui-properties-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.kui-properties-fields {
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--kit-border);
+}
+
+.kui-properties-row {
+  display: contents;
+}
+
+.kui-properties-row dt,
+.kui-properties-label {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+}
+
+.kui-properties-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* FindBar: at the top right of the content (the kit's positioned box), a find row and a replace row. */
+.kui-find-bar {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-control);
+  background: var(--kit-surface);
+  box-shadow: var(--kui-shadow-floating, var(--kit-shadow-card));
+  color: var(--kit-text);
+  font-size: var(--kui-font-size-sm);
+}
+
+.kui-find-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* The replace row's field lines up under the find field (after the toggle). */
+.kui-find-replace-row {
+  padding-left: 26px;
+}
+
+.kui-find-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 280px;
+  height: 24px;
+  padding: 0 2px 0 6px;
+  border: 1px solid var(--kui-input-border, var(--kit-border));
+  border-radius: var(--kit-radius-control);
+  background: var(--kit-surface);
+}
+
+.kui-find-field:focus-within {
+  border-color: var(--kit-primary);
+  box-shadow: 0 0 0 2px var(--kit-primary-soft);
+}
+
+.kui-find-field-icon {
+  flex: none;
+  color: var(--kit-text-muted);
+}
+
+.kui-find-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.kui-find-count {
+  flex: none;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kui-find-count[data-none] {
+  color: var(--kit-danger);
 }
 
 /* ExportDialog: a preview on the left when given, the rows on the right (label, control). */

@@ -2489,6 +2489,41 @@
     "required": false,
     "default": "false",
     "doc": "Takes the keyboard as it opens: the element a selector given names (`'[data-testid=name]'`),\nelse one marked `data-dialog-initial-focus`, else its first control; a modal one keeps Tab\ninside it; as it closes the keyboard goes back to what had it. Off by default: the keyboard\nstays where it was (the document, a menu's button)."
+   },
+   {
+    "name": "returnFocus",
+    "type": "boolean | (() => void)",
+    "required": false,
+    "default": "true",
+    "doc": "With `takeFocus`, where the keyboard goes as it closes: back to what had it (true, the\ndefault), nowhere (`false`), or where a function puts it (the document's text)."
+   },
+   {
+    "name": "dismissible",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "doc": "A modal dialog: `false` keeps it open on a press outside (Escape and its buttons still close it). True by default."
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "A sentence under the title, read with it (`aria-describedby`)."
+   },
+   {
+    "name": "closeDisabled",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The close button (`closeButton`) is disabled (while an import runs)."
+   },
+   {
+    "name": "panelProps",
+    "type": "HTMLAttributes<HTMLDivElement> & DataProps",
+    "required": false,
+    "default": null,
+    "doc": "Attributes on the dialog's panel (`div.kui-dialog`): handlers (`onKeyDown`, `onPointerUp`),\n`data-*`, `aria-*`. Its own role, name, class, test id and style win."
    }
   ],
   "domProps": false
@@ -3256,6 +3291,138 @@
    }
   ],
   "domProps": true
+ },
+ "FindBar": {
+  "description": "The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter to the previous, Escape closes.",
+  "props": [
+   {
+    "name": "query",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "doc": "The text to find (`text`)."
+   },
+   {
+    "name": "onQueryChange",
+    "type": "(query: string) => void",
+    "required": true,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "count",
+    "type": "number | null",
+    "required": false,
+    "default": "null",
+    "doc": "How many matches there are; absent or null: nothing counted yet (no text, or counting)."
+   },
+   {
+    "name": "current",
+    "type": "number | null",
+    "required": false,
+    "default": "null",
+    "doc": "The match shown now, from 1; absent: none chosen."
+   },
+   {
+    "name": "onNext",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "doc": "Enter, and the Next button."
+   },
+   {
+    "name": "onPrevious",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "doc": "Shift+Enter, and the Previous button."
+   },
+   {
+    "name": "options",
+    "type": "FindOptions",
+    "required": false,
+    "default": "{ matchCase: false, wholeWord: false }",
+    "doc": ""
+   },
+   {
+    "name": "onOptionsChange",
+    "type": "(options: FindOptions) => void",
+    "required": false,
+    "default": null,
+    "doc": "Match Case and Whole Word; absent: those buttons do not show."
+   },
+   {
+    "name": "replacement",
+    "type": "string",
+    "required": false,
+    "default": "''",
+    "doc": "The replacement (`replacement`); with `onReplace`, the bar has a Replace row."
+   },
+   {
+    "name": "onReplacementChange",
+    "type": "(replacement: string) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onReplace",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Replaces the match shown now (Enter in the Replace field)."
+   },
+   {
+    "name": "onReplaceAll",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Replaces every match (`all`)."
+   },
+   {
+    "name": "replaceOpen",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "doc": "The Replace row shows, when the kit holds it (Mod+Alt+F opens the bar with it); otherwise the bar's toggle does."
+   },
+   {
+    "name": "onReplaceOpenChange",
+    "type": "(open: boolean) => void",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "onClose",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "doc": "Escape, and the close button. The kit gives the keyboard back to the document."
+   },
+   {
+    "name": "autoFocus",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "doc": "The find field takes the keyboard as the bar opens, its text selected. True by default."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<FindBarLabels>",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": "'find-bar'",
+    "doc": "The bar's test id; its parts take `${testId}-input`, `-count`, `-previous`, `-next`, `-match-case`, `-whole-word`, `-toggle`, `-replace-input`, `-replace`, `-replace-all`, `-close`."
+   }
+  ],
+  "domProps": false
  },
  "FloatingPanels": {
   "description": "The floating windows layer (see the module's comment). Render it inside an element with a\nnon-static `position` (`relative`) that covers the area the windows may use: the layer fills\nthat element and keeps every window inside it.",
@@ -7209,6 +7376,89 @@
   ],
   "domProps": false
  },
+ "PropertiesDialog": {
+  "description": "The file's properties (CM-S10): facts, then the metadata a person may change; Cancel then Save.",
+  "props": [
+   {
+    "name": "facts",
+    "type": "readonly PropertiesFact[]",
+    "required": true,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "fields",
+    "type": "readonly PropertiesField[]",
+    "required": false,
+    "default": "[]",
+    "doc": "The metadata fields; none: the dialog only shows the facts, with one Close button."
+   },
+   {
+    "name": "value",
+    "type": "Readonly<Record<string, string>>",
+    "required": false,
+    "default": "{}",
+    "doc": ""
+   },
+   {
+    "name": "onChange",
+    "type": "(value: Record<string, string>) => void",
+    "required": false,
+    "default": null,
+    "doc": "The new values, whole."
+   },
+   {
+    "name": "onSave",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Save, or Enter in a one-line field."
+   },
+   {
+    "name": "onClose",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "doc": "Cancel, Close, Escape, a press outside."
+   },
+   {
+    "name": "saveDisabled",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "Save is disabled (nothing changed, a value that does not fit)."
+   },
+   {
+    "name": "error",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "Why saving failed: shown in the dialog, which keeps the values."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<PropertiesDialogLabels>",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "uiId",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": "'properties-dialog'",
+    "doc": "The dialog's test id; its parts take `${testId}-fact-${index}`, `-field-${name}`, `-cancel`, `-save`, `-close`, `-error`."
+   }
+  ],
+  "domProps": false
+ },
  "Radio": {
   "description": "One radio button with its label. On its own, its props are the native radio's (`name`,\n`checked`, `onChange` with the event); inside a `RadioGroup` give it only a `value`: the group\nsupplies the name, the checked state and the change. The ref and other props reach the `input`.",
   "props": [
@@ -10361,10 +10611,10 @@
    },
    {
     "name": "labels",
-    "type": "{ out: string; in: string; fit?: string; slider?: string }",
+    "type": "{ out: string; in: string; fit?: string; slider?: string; percent?: string; fitWidth?: string; actualSize?: string }",
     "required": true,
     "default": null,
-    "doc": "`out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button; `slider` the slider (by default `fit`'s text)."
+    "doc": "`out` and `in` name the zoom out and zoom in buttons; `fit` the Fit button (and the menu's\nFit); `slider` the slider (by default `fit`'s text). With `menu`: `percent` names the field,\n`fitWidth` and `actualSize` the menu's rows (Tessera's strings by default)."
    },
    {
     "name": "step",
@@ -10442,6 +10692,34 @@
     "required": false,
     "default": null,
     "doc": "Class names on the row (`div.kui-zoom`)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The percentage is a field with a menu (KitCommon CM-S2): a value typed and Enter zooms to it\n(`150`, `150%`, kept within `min` and `max`), Escape puts the zoom back; its arrow opens a menu\nof Fit (with `onFit`), Fit Width (with `onFitWidth`), Actual Size and `presets`. Off: the\npercentage is text (or `renderValue`'s). `renderValue` wins over it."
+   },
+   {
+    "name": "presets",
+    "type": "readonly number[]",
+    "required": false,
+    "default": "ZOOM_PRESETS",
+    "doc": "The menu's zooms (1 is 100%); 25%, 50%, 75%, 100%, 150%, 200%, 400% within `min` and `max` by default."
+   },
+   {
+    "name": "onFitWidth",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Fit Width in the menu (a document with pages)."
+   },
+   {
+    "name": "onActualSize",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Actual Size in the menu; `onZoom(1)` by default."
    }
   ],
   "domProps": false

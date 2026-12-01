@@ -64,12 +64,14 @@ export function pressedControl(focused: Element | null): HTMLElement | null {
  * is handled here rather than by the browser: WebKit (WKWebView, like Safari) tabs only between
  * text fields by default, skipping buttons, and would leave the dialog.
  */
-export function useDialogFocus<T extends HTMLElement>(options: { trap?: boolean; /** False: nothing at all (read as it mounts). */ enabled?: boolean; /** A selector for the element to focus first, in place of `[data-dialog-initial-focus]`. */ initial?: string; /** Gives the keyboard back to the control pressed to open it (WebKit gives a pressed button no focus), else to what had it. */ backToPressed?: boolean } = {}) {
+export function useDialogFocus<T extends HTMLElement>(options: { trap?: boolean; /** False: nothing at all (read as it mounts). */ enabled?: boolean; /** A selector for the element to focus first, in place of `[data-dialog-initial-focus]`. */ initial?: string; /** Gives the keyboard back to the control pressed to open it (WebKit gives a pressed button no focus), else to what had it. */ backToPressed?: boolean; /** As it closes: `false` leaves the keyboard where it is; a function is called in place of giving it back (the kit puts it in its document). Read as it closes. */ returnFocus?: boolean | (() => void) } = {}) {
   const ref = useRef<T | null>(null)
   const trap = options.trap ?? true
   const enabled = options.enabled ?? true
   const initialSelector = options.initial ?? '[data-dialog-initial-focus]'
   const backToPressed = options.backToPressed ?? false
+  const returnFocus = useRef(options.returnFocus)
+  returnFocus.current = options.returnFocus
   useEffect(() => {
     if (backToPressed) watchPresses()
   }, [backToPressed])
@@ -117,6 +119,12 @@ export function useDialogFocus<T extends HTMLElement>(options: { trap?: boolean;
     container.addEventListener('keydown', onKeyDown)
     return () => {
       container.removeEventListener('keydown', onKeyDown)
+      const back = returnFocus.current
+      if (back === false) return
+      if (typeof back === 'function') {
+        back()
+        return
+      }
       const previous = pressed?.isConnected ? pressed : had
       if (previous && previous.isConnected) previous.focus()
     }
