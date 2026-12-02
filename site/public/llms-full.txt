@@ -6434,7 +6434,7 @@ import { ExportDialog } from '@kition/tessera/ui'
 
 ### Example: Formats, scopes and options
 
-Up to six formats show as a segmented choice, more as a drop-down; up to four scopes likewise. A field with `formats` shows only for those formats. `scale` draws 1×, 2×, 3× and Custom, and with `ppi` a Resolution field linked to it. Remembering the last values and writing the file are the SDK’s (`useExport`).
+More than six formats or four scopes use a drop-down. A field’s `formats` limits where it appears. `scale` offers 1×, 2×, 3× and Custom, with linked resolution for `ppi`. The SDK’s `useExport` remembers values and writes the file.
 
 ```tsx
 import { useState } from 'react'
@@ -6487,7 +6487,7 @@ export default function Demo() {
 
 ### Example: Text, an optional check box, and fields by scope
 
-`text` takes free text with `options` as suggestions. A `boolean` with `optional` may stay unset: while `value` has no entry the box is mixed, with `unsetLabel` (“Document default”) beside it, and the key is absent from `value`; a click goes unset → on → off → unset. Any field shows its `default` while `value` has none (a `scale` that defaults to 2× shows 2×). `fields` may be a function of the values and the scope.
+A text field suggests its `options`. An optional boolean cycles unset → on → off → unset. While unset it shows a mixed box and `unsetLabel` (“Document default”) and omits its key. Fields show their `default` when unset. A `fields` function receives the values and scope.
 
 ```tsx
 import { useState } from 'react'
@@ -6644,14 +6644,15 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | `scope` | `string` |  | The chosen scope's id, when the kit holds it; absent, the dialog holds it, starting at `defaultScope`. |
 | `defaultScope` | `string` |  | The scope at first while the dialog holds it (the selection, when there is one). |
 | `onScopeChange` | `(scope: string) => void` |  |  |
-| `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now (options that only a page range has). |
+| `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now. A size field accepts `presets` of `{ id, label, width, height }`. Editing either dimension selects Custom. |
+| `formatDefaults` | `Readonly<Record<string, Readonly<Record<string, unknown>>>>` |  | Defaults by format and parameter. Switching formats keeps valid values, then tries these defaults. |
 | `value` (required) | `ExportValue` |  |  |
-| `onChange` (required) | `(value: ExportValue) => void` |  | The new values, whole: a changed key and every other key as it was. |
+| `onChange` (required) | `(value: ExportValue) => void` |  | The edited values. Switching formats removes unsupported fields and clears choices without a valid default. |
 | `preview` | `ExportPreview` |  |  |
-| `destination` | `{ label: string; onChoose?: () => void }` |  | Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row. |
+| `destination` | `{ label: string; onChoose?: () => void; suggestedName?: string; onFileNameChange?: (stem: string) => void }` |  | Destination folder and optional Choose… action. `suggestedName` enables editing the stem and may include a listed extension. `onFileNameChange` receives the valid stem, using the suggestion when empty. An illegal character blocks Export until corrected. |
 | `state` | `ExportState` | `{ status: 'idle' }` |  |
 | `extraActions` | `(current: { format: string; scope: string \| undefined; fields: ExportValue }) => ReactNode` |  | The kit's own buttons, at the bottom before Cancel (Add to Queue), given what the dialog holds now: the format, the scope and every value. |
-| `onExport` (required) | `() => void` |  | Export, or Enter in a field: once per press. |
+| `onExport` (required) | `(value: ExportValue) => void` |  | Export or Enter submits the selected format's fields. With an editable name, `value.fileName` includes the format's extension. |
 | `onStop` | `() => void` |  | Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the dialog); absent: the export cannot be stopped and no Stop shows. |
 | `onClose` (required) | `() => void` |  | Cancel, Escape, a press outside. Not while an export runs. |
 | `exportDisabled` | `boolean` | `false` | Export is disabled (a value that does not read). |

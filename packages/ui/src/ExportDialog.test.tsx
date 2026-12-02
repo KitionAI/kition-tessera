@@ -491,3 +491,164 @@ describe('ExportDialog: round 5 (defaultScope, extra actions, clearable numbers,
   })
 })
 
+
+function choose(select: HTMLSelectElement, value: string) {
+  act(() => {
+    select.value = value
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+
+describe('ExportDialog destination, size presets and format changes (kc-tessera6)', () => {
+  it('edits the suggested stem and exports it with the selected extension (CM-F11)', () => {
+    vi.useFakeTimers()
+    const onExport = vi.fn()
+    const onFileNameChange = vi.fn()
+    render(<Harness start={{ format: 'png' }} formats={[FORMATS[0], { id: 'jpeg', label: 'JPEG', extension: 'jpg' }]}
+      destination={{ label: 'Pictures', suggestedName: 'Map.v2.png', onFileNameChange }} onExport={onExport} />)
+    const name = byTest('export-dialog-file-name') as HTMLInputElement
+    const extension = document.getElementById(name.getAttribute('aria-describedby')!)!
+    expect(name.closest('.kui-export-row')).toBe(byTest('export-dialog-destination')!.closest('.kui-export-row'))
+    expect(name.getAttribute('aria-label')).toBe('File name')
+    expect([name.value, extension.textContent]).toEqual(['Map.v2', '.png'])
+    type(name, '新版 2')
+    expect(onFileNameChange).toHaveBeenLastCalledWith('新版 2')
+    press(byTest('export-dialog-format-jpeg'))
+    expect([name.value, extension.textContent]).toEqual(['新版 2', '.jpg'])
+    key(name, 'Enter', { isComposing: true })
+    act(() => vi.runAllTimers())
+    expect(onExport).not.toHaveBeenCalled()
+    key(name, 'Enter')
+    act(() => vi.runAllTimers())
+    expect(onExport.mock.calls).toEqual([[{ format: 'jpeg', fileName: '新版 2.jpg' }]])
+    type(name, '')
+    expect(onFileNameChange).toHaveBeenLastCalledWith('Map.v2')
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'jpeg', fileName: 'Map.v2.jpg' })
+  })
+
+  it('refuses illegal names inline, including on Enter, until corrected', () => {
+    vi.useFakeTimers()
+    const onExport = vi.fn()
+    const onFileNameChange = vi.fn()
+    render(<StringsProvider strings={createStrings(TESSERA_CATALOGS, 'zh-CN')}>
+      <Harness start={{ format: 'pdf' }} destination={{ label: '文档', suggestedName: '地图', onFileNameChange }} onExport={onExport} />
+    </StringsProvider>)
+    const name = byTest('export-dialog-file-name') as HTMLInputElement
+    expect(name.getAttribute('aria-label')).toBe('文件名')
+    for (const char of ['/', '\\', ':', '*', '?', '"', '<', '>', '|', '\u0001']) {
+      type(name, 'a' + char + 'b')
+      expect(name.getAttribute('aria-invalid')).toBe('true')
+      expect(onFileNameChange).not.toHaveBeenCalled()
+    }
+    const error = document.querySelector('[role="alert"]')!
+    expect(error.textContent).toBe('文件名含有无效字符')
+    expect(name.getAttribute('aria-describedby')?.split(' ')).toContain(error.id)
+    expect((byTest('export-dialog-export') as HTMLButtonElement).disabled).toBe(true)
+    key(name, 'Enter')
+    act(() => vi.runAllTimers())
+    expect(onExport).not.toHaveBeenCalled()
+    type(name, '地图二')
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'pdf', fileName: '地图二.pdf' })
+  })
+
+  it.each([true, false])('chooses both dimensions and switches to Custom on a manual edit (linked=%s)', (linked) => {
+    vi.useFakeTimers()
+    const onExport = vi.fn()
+    const seen: ExportValue[] = []
+    const presets = [{ id: 'small', label: 'Small', width: 40, height: 20 }, { id: 'large', label: 'Large', width: 80, height: 40 }]
+    render(<Harness start={{ format: 'png', w: 7, h: 7 }} seen={seen} onExport={onExport}
+      fields={[{ kind: 'size', name: 'size', label: 'Dimensions', widthName: 'w', heightName: 'h', linked, presets }]} />)
+    const preset = byTest('export-dialog-field-size-preset') as HTMLSelectElement
+    const width = byTest('export-dialog-field-size-width-input') as HTMLInputElement
+    const height = byTest('export-dialog-field-size-height-input') as HTMLInputElement
+    expect(preset.getAttribute('aria-label')).toBe('Dimensions')
+    expect([...preset.options].map((o) => o.text)).toEqual(['Custom', 'Small', 'Large'])
+    choose(preset, 'large')
+    expect(seen).toEqual([{ format: 'png', w: 80, h: 40 }])
+    expect([width.value, height.value, preset.value]).toEqual(['80', '40', 'large'])
+    act(() => height.focus())
+    type(height, '20')
+    expect(preset.selectedOptions[0].text).toBe('Custom')
+    key(height, 'Enter')
+    act(() => vi.runAllTimers())
+    expect(preset.selectedOptions[0].text).toBe('Custom')
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'png', w: linked ? 40 : 80, h: 20 })
+    choose(preset, 'small')
+    expect([width.value, height.value, preset.value]).toEqual(['40', '20', 'small'])
+  })
+
+  it('keeps offered choices, substitutes valid format defaults and drops all unsupported parameters (CM-F3)', () => {
+    const onExport = vi.fn()
+    const seen: ExportValue[] = []
+    const fields = (v: ExportValue): ExportField[] => {
+      const options = (v.format === 'png' ? ['raster', 'both'] : ['vector', 'both']).map((value) => ({ value, label: value }))
+      return [
+        ...['replace', 'retain', 'clear', 'badDefault'].map((name) => ({ kind: 'choice' as const, name, label: name, options })),
+        { kind: 'size', name: 'size', label: 'Size', formats: ['png'], widthName: 'w', heightName: 'h' },
+        { kind: 'boolean', name: 'marks', label: 'Marks', formats: ['pdf'] },
+        ...(v.format === 'png' ? [{ kind: 'text' as const, name: 'rasterOnly', label: 'Raster' }] : []),
+      ]
+    }
+    render(<Harness formats={[...FORMATS, ...['a','b','c','d'].map((id) => ({ id, extension: id, label: id }))]}
+      fields={fields} start={{ format: 'png', replace: 'raster', retain: 'both', clear: 'raster', badDefault: 'raster', w: 5, h: 9, rasterOnly: 'x', unknown: 3 }}
+      seen={seen} formatDefaults={{ pdf: { replace: 'vector', retain: 'vector', badDefault: 'other', marks: false, w: 20, unknown: 4 } }} onExport={onExport} />)
+    choose(byTest('export-dialog-format') as HTMLSelectElement, 'pdf')
+    const expected = { format: 'pdf', replace: 'vector', retain: 'both', marks: false }
+    expect(seen).toEqual([expected])
+    expect((byTest('export-dialog-field-clear') as HTMLSelectElement).value).toBe('')
+    expect((byTest('export-dialog-field-replace') as HTMLSelectElement).value).toBe('vector')
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith(expected)
+  })
+
+  it('filters restored or externally supplied values for Export and extra actions even before a format change', () => {
+    const onExport = vi.fn()
+    const extra = vi.fn(() => null)
+    render(<Harness startScope="range" start={{ format: 'pdf', scale: 4, pages: '2-3', colorSpace: 'unknown', embedFonts: true }} extraActions={extra} onExport={onExport} />)
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'pdf', pages: '2-3', embedFonts: true })
+    press(byTest('export-dialog-scope-current'))
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'pdf', embedFonts: true })
+    expect(extra).toHaveBeenLastCalledWith({ scope: 'current', format: 'pdf', fields: { format: 'pdf', embedFonts: true } })
+  })
+
+  it('rechecks dependent options and newly visible fields after a format default changes their controlling choice', () => {
+    const seen: ExportValue[] = []
+    const onExport = vi.fn()
+    const fields = (value: ExportValue): ExportField[] => {
+      const choices = (name: string, offered: string[]): ExportField => ({
+        kind: 'choice', name, label: name, options: offered.map((value) => ({ value, label: value })),
+      })
+      return [
+        choices('mode', value.format === 'png' ? ['pixels'] : ['pages']),
+        choices('detail', value.mode === 'pages' ? ['sheet'] : ['screen']),
+        ...(value.mode === 'pages' ? [choices('dpi', ['72', '300'])] : []),
+      ]
+    }
+    render(<Harness fields={fields} start={{ format: 'png', mode: 'pixels', detail: 'screen' }}
+      formatDefaults={{ pdf: { mode: 'pages', detail: 'sheet', dpi: 300 } }} seen={seen} onExport={onExport} />)
+    press(byTest('export-dialog-format-pdf'))
+    const expected = { format: 'pdf', mode: 'pages', detail: 'sheet', dpi: 300 }
+    expect(seen).toEqual([expected])
+    expect((byTest('export-dialog-field-dpi') as HTMLSelectElement).value).toBe('300')
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith(expected)
+  })
+
+  it('shows a cleared choice even if its field normally displays a default', () => {
+    const onExport = vi.fn()
+    const fields = ({ format }: ExportValue): ExportField[] => [{
+      kind: 'choice', name: 'palette', label: 'Palette', default: 'gray',
+      options: (format === 'png' ? ['gray', 'indexed'] : ['gray']).map((value) => ({ value, label: value })),
+    }]
+    render(<Harness fields={fields} start={{ format: 'png', palette: 'indexed' }} onExport={onExport} />)
+    press(byTest('export-dialog-format-pdf'))
+    expect((byTest('export-dialog-field-palette') as HTMLSelectElement).value).toBe('')
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'pdf' })
+  })
+})

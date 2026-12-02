@@ -3105,7 +3105,14 @@
     "type": "readonly ExportField[] | ((value: ExportValue, scope: string | undefined) => readonly ExportField[])",
     "required": false,
     "default": "[]",
-    "doc": "The options; a field whose `formats` does not name `value.format` is not shown. A function\ngives the fields for the values and scope now (options that only a page range has)."
+    "doc": "The options; a field whose `formats` does not name `value.format` is not shown. A function\ngives the fields for the values and scope now. A size field accepts `presets` of\n`{ id, label, width, height }`. Editing either dimension selects Custom."
+   },
+   {
+    "name": "formatDefaults",
+    "type": "Readonly<Record<string, Readonly<Record<string, unknown>>>>",
+    "required": false,
+    "default": null,
+    "doc": "Defaults by format and parameter. Switching formats keeps valid values, then tries these defaults."
    },
    {
     "name": "value",
@@ -3119,7 +3126,7 @@
     "type": "(value: ExportValue) => void",
     "required": true,
     "default": null,
-    "doc": "The new values, whole: a changed key and every other key as it was."
+    "doc": "The edited values. Switching formats removes unsupported fields and clears choices without a valid default."
    },
    {
     "name": "preview",
@@ -3130,10 +3137,10 @@
    },
    {
     "name": "destination",
-    "type": "{ label: string; onChoose?: () => void }",
+    "type": "{ label: string; onChoose?: () => void; suggestedName?: string; onFileNameChange?: (stem: string) => void }",
     "required": false,
     "default": null,
-    "doc": "Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row."
+    "doc": "Destination folder and optional Choose… action. `suggestedName` enables editing the stem and may include a listed extension. `onFileNameChange` receives the valid stem, using the suggestion when empty. An illegal character blocks Export until corrected."
    },
    {
     "name": "state",
@@ -3151,10 +3158,10 @@
    },
    {
     "name": "onExport",
-    "type": "() => void",
+    "type": "(value: ExportValue) => void",
     "required": true,
     "default": null,
-    "doc": "Export, or Enter in a field: once per press."
+    "doc": "Export or Enter submits the selected format's fields. With an editable name, `value.fileName` includes the format's extension."
    },
    {
     "name": "onStop",

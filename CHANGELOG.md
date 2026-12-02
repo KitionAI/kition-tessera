@@ -8,6 +8,8 @@ is listed under **Changed** with how to move.
 
 ### Changed
 
+- `ExportDialog` passes the selected format’s fields to `onExport(value)`. The destination can
+  offer an editable file name, and size fields can offer named width and height presets.
 - `ListBox`/`TreeView` and `Gallery` pointer drags call `pointerDrag.onDrop` before
   `pointerDrag.onEnd` (it was the other way round), so a kit that clears its drag state in `onEnd`
   still has it in `onDrop`. A kit that kept the ended drag for `onDrop` can read its live state

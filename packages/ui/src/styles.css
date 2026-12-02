@@ -1856,6 +1856,23 @@ select.kui-ribbon-field:disabled {
   white-space: nowrap;
 }
 
+.kui-export-destination {
+  flex-wrap: wrap;
+}
+
+.kui-export-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.kui-export-name [role="alert"] {
+  grid-column: 1 / -1;
+  color: var(--kit-danger);
+}
+
 .kui-export-preview {
   display: flex;
   flex: none;

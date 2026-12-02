@@ -10,7 +10,7 @@
  * when the kit gives one; Cancel then Export at the bottom right. While an export runs it shows its
  * progress, and Stop when the export can be stopped; a failure shows inside it and keeps the values.
  */
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useStrings } from './context'
 import { Checkbox, Segmented } from './BarControls'
 import { Select, TextInput } from './forms'
@@ -59,9 +59,9 @@ export type ExportField = ExportFieldBase &
     /**
      * Width × height in pixels, two parameters (`widthName`, `heightName`: `width` and `height` by
      * default) with a link between them that keeps their ratio (on at first unless `linked` is
-     * false). `default` may be `{ width, height }`.
+     * false). `default` may be `{ width, height }`. A preset sets both dimensions together.
      */
-    | { kind: 'size'; widthName?: string; heightName?: string; min?: number; max?: number; linked?: boolean }
+    | { kind: 'size'; widthName?: string; heightName?: string; min?: number; max?: number; linked?: boolean; presets?: readonly { id: string; label: string; width: number; height: number }[] }
     /** A whole number from 0 to 100 with a slider (`quality`). */
     | { kind: 'slider' }
     /**
@@ -83,7 +83,7 @@ export type ExportField = ExportFieldBase &
   )
 
 /** The dialog's values: `format` and the command's other parameters, by name. */
-export type ExportValue = { format: string; pages?: string; [parameter: string]: unknown }
+export type ExportValue = { format: string; pages?: string; fileName?: string; [parameter: string]: unknown }
 
 /** A picture of the result, beside the rows. */
 export type ExportPreview = {
@@ -110,6 +110,8 @@ export type ExportDialogLabels = {
   pages: string
   pagesPlaceholder: string
   destination: string
+  fileName: string
+  invalidFileName: string
   choose: string
   cancel: string
   export: string
@@ -141,23 +143,26 @@ export type ExportDialogProps = {
   onScopeChange?: (scope: string) => void
   /**
    * The options; a field whose `formats` does not name `value.format` is not shown. A function
-   * gives the fields for the values and scope now (options that only a page range has).
+   * gives the fields for the values and scope now. A size field accepts `presets` of
+   * `{ id, label, width, height }`. Editing either dimension selects Custom.
    */
   fields?: readonly ExportField[] | ((value: ExportValue, scope: string | undefined) => readonly ExportField[])
+  /** Defaults by format and parameter. Switching formats keeps valid values, then tries these defaults. */
+  formatDefaults?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
   value: ExportValue
-  /** The new values, whole: a changed key and every other key as it was. */
+  /** The edited values. Switching formats removes unsupported fields and clears choices without a valid default. */
   onChange: (value: ExportValue) => void
   preview?: ExportPreview
-  /** Where the file goes: the folder's name (the document's folder by default), and Choose… when the host has a save dialog (CM-F11, CM-H1). Absent: no row. */
-  destination?: { label: string; onChoose?: () => void }
+  /** Destination folder and optional Choose… action. `suggestedName` enables editing the stem and may include a listed extension. `onFileNameChange` receives the valid stem, using the suggestion when empty. An illegal character blocks Export until corrected. */
+  destination?: { label: string; onChoose?: () => void; suggestedName?: string; onFileNameChange?: (stem: string) => void }
   state?: ExportState
   /**
    * The kit's own buttons, at the bottom before Cancel (Add to Queue), given what the dialog
    * holds now: the format, the scope and every value.
    */
   extraActions?: (current: { format: string; scope: string | undefined; fields: ExportValue }) => ReactNode
-  /** Export, or Enter in a field: once per press. */
-  onExport: () => void
+  /** Export or Enter submits the selected format's fields. With an editable name, `value.fileName` includes the format's extension. */
+  onExport: (value: ExportValue) => void
   /**
    * Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the
    * dialog); absent: the export cannot be stopped and no Stop shows.
@@ -183,6 +188,8 @@ function useLabels(given: Partial<ExportDialogLabels> | undefined): ExportDialog
     pages: t('exportDialogPages'),
     pagesPlaceholder: t('exportDialogPagesPlaceholder'),
     destination: t('exportDialogDestination'),
+    fileName: t('exportDialogFileName'),
+    invalidFileName: t('exportDialogInvalidFileName'),
     choose: t('exportDialogChoose'),
     cancel: t('cancel'),
     export: t('exportDialogExport'),
@@ -221,8 +228,61 @@ const MAX_SEGMENTED_SCOPES = 4
 /** The value a field shows: `value`'s entry, else its default. */
 const shownValue = (field: ExportField, value: ExportValue) => (value[field.name] !== undefined ? value[field.name] : field.default)
 
+function accepts(field: ExportField, entry: unknown): boolean {
+  const between = (min: number, max: number) => typeof entry === 'number' && Number.isFinite(entry) && entry >= min && entry <= max
+  switch (field.kind) {
+    case 'choice': return (typeof entry === 'string' || typeof entry === 'number') && field.options.some((option) => option.value === String(entry))
+    case 'boolean': return typeof entry === 'boolean'
+    case 'text': return typeof entry === 'string'
+    case 'color': return typeof entry === 'string' && (/^#[\da-f]{6}$/i.test(entry) || (entry === 'transparent' && field.transparent !== false))
+    case 'slider': return Number.isInteger(entry) && between(0, 100)
+    case 'scale': return between(field.min ?? 0.01, field.max ?? 32)
+    case 'number': return between(field.min ?? -Infinity, field.max ?? Infinity)
+    case 'size': return Number.isInteger(entry) && between(field.min ?? 1, field.max ?? 100000)
+  }
+}
+
+/** Copy only parameters described by the offered controls. Size writes two independent keys. */
+function offeredValues(value: ExportValue, fieldsFor: (next: ExportValue) => readonly ExportField[], range: boolean, defaults?: Readonly<Record<string, unknown>>): ExportValue {
+  const result = { ...defaults, ...value }
+  // A reset can change the kit's other fields. Each pass replaces an invalid entry with its
+  // one possible default or removes a key. Removed keys stay absent.
+  for (;;) {
+    const offered = new Set(['format'])
+    if (range && typeof result.pages === 'string') offered.add('pages')
+    let reset = false
+    for (const field of fieldsFor(result)) {
+      const names = field.kind === 'size' ? [field.widthName ?? 'width', field.heightName ?? 'height'] : [field.name]
+      for (const name of names) {
+        offered.add(name)
+        if (!Object.hasOwn(result, name) || accepts(field, result[name])) continue
+        if (defaults && accepts(field, defaults[name])) result[name] = defaults[name]
+        else delete result[name]
+        reset = true
+      }
+    }
+    if (reset) continue
+    const hidden = Object.keys(result).filter((name) => !offered.has(name))
+    if (!hidden.length) return result
+    for (const name of hidden) delete result[name]
+  }
+}
+
+const illegalFileName = /[<>:"/\\|?*\x00-\x1f\x7f]/
+
+function validStem(text: string, suggestion: string) {
+  const stem = text.trim() || suggestion
+  return illegalFileName.test(text) || illegalFileName.test(stem) ? '' : stem
+}
+
+/** Remove a known output extension while preserving dots in the document's own name. */
+function suggestedStem(name: string, formats: readonly ExportFormat[]) {
+  const suffix = formats.map(({ extension }) => `.${extension}`).filter((ext) => name.toLowerCase().endsWith(ext.toLowerCase())).sort((a, b) => b.length - a.length)[0]
+  return suffix && name.length > suffix.length ? name.slice(0, -suffix.length) : name
+}
+
 /** The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, destination; Cancel, then Export. */
-export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultScope, onScopeChange: kitScopeChange, extraActions, fields = [], value, onChange, preview, destination, state = { status: 'idle' }, onExport, onStop, onClose, exportDisabled = false, labels: given, uiId, testId = 'export-dialog' }: ExportDialogProps) {
+export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultScope, onScopeChange: kitScopeChange, extraActions, fields = [], formatDefaults, value, onChange, preview, destination, state = { status: 'idle' }, onExport, onStop, onClose, exportDisabled = false, labels: given, uiId, testId = 'export-dialog' }: ExportDialogProps) {
   const labels = useLabels(given)
   const part = (name: string) => `${testId}-${name}`
   const running = state.status === 'running'
@@ -253,13 +313,35 @@ export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultSc
     if (next === undefined) delete changed[name]
     onChange(changed)
   }
-  const allFields = typeof fields === 'function' ? fields(value, scope) : fields
-  const shownFields = allFields.filter((field) => !field.formats || field.formats.includes(value.format))
+  const fieldsFor = (next: ExportValue) => {
+    const all = typeof fields === 'function' ? fields(next, scope) : fields
+    return all.filter((field) => !field.formats || field.formats.includes(next.format))
+  }
+  const [clearedChoices, setClearedChoices] = useState<{ format: string; names: Set<string> }>()
+  const changeFormat = (format: string) => {
+    const defaults = formatDefaults?.[format]
+    // Keep the person's range draft while a range can be selected.
+    const next = offeredValues({ ...value, format }, fieldsFor, scopes.some((item) => item.range), defaults)
+    const removed = Object.keys({ ...defaults, ...value }).filter((name) => !Object.hasOwn(next, name))
+    setClearedChoices({ format, names: new Set(removed) })
+    onChange(next)
+  }
+  const shownFields = fieldsFor(value)
   const chosenScope = scopes.find((each) => each.id === scope)
-
-  const run = () => {
-    if (running || exportDisabled) return
-    onExport()
+  const submitted = offeredValues(value, () => shownFields, !!chosenScope?.range)
+  const exportButton = useRef<HTMLButtonElement>(null)
+  const nameId = useId()
+  const editableName = destination?.suggestedName !== undefined
+  const suggestion = suggestedStem(destination?.suggestedName ?? '', formats)
+  const [nameDraft, setNameDraft] = useState<string>()
+  const stem = validStem(nameDraft ?? suggestion, suggestion)
+  const invalidName = editableName && !stem
+  const extension = formats.find((format) => format.id === value.format)?.extension ?? value.format
+  if (editableName && !invalidName) submitted.fileName = `${stem}.${extension}`
+  const editName = (text: string) => {
+    setNameDraft(text)
+    const next = validStem(text, suggestion)
+    if (next) destination?.onFileNameChange?.(next)
   }
   const close = () => {
     if (!running) onClose()
@@ -268,14 +350,14 @@ export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultSc
     if (event.key !== 'Enter' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || composing(event.nativeEvent)) return
     if (!entersOk(event.target, rows.current?.closest('[role="dialog"]'))) return
     // The field's own Enter (a commit) runs first; Export reads the values once it has been drawn.
-    setTimeout(run, 0)
+    setTimeout(() => exportButton.current?.click(), 0)
   }
 
   const formatRow =
     formats.length <= MAX_SEGMENTED_FORMATS ? (
-      <Segmented label={labels.format} value={value.format} segments={formats.map((format) => ({ value: format.id, label: format.label }))} onChange={(format) => set('format', format)} testId={part('format')} groupTestId={part('format')} />
+      <Segmented label={labels.format} value={value.format} segments={formats.map((format) => ({ value: format.id, label: format.label }))} onChange={changeFormat} testId={part('format')} groupTestId={part('format')} />
     ) : (
-      <Select aria-label={labels.format} value={value.format} onChange={(event) => set('format', event.target.value)} data-testid={part('format')}>
+      <Select aria-label={labels.format} value={value.format} onChange={(event) => changeFormat(event.target.value)} data-testid={part('format')}>
         {formats.map((format) => (
           <option key={format.id} value={format.id}>
             {format.label}
@@ -311,7 +393,7 @@ export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultSc
       width={preview ? 680 : 440}
       actions={
         <>
-          {extraActions ? <span className="kui-export-extra">{extraActions({ format: value.format, scope, fields: value })}</span> : null}
+          {extraActions ? <span className="kui-export-extra">{extraActions({ format: value.format, scope, fields: submitted })}</span> : null}
           {running && onStop ? (
             <Button onClick={onStop} data-testid={part('stop')}>
               {labels.stop}
@@ -321,7 +403,7 @@ export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultSc
               {labels.cancel}
             </Button>
           )}
-          <Button variant="primary" onClick={run} disabled={running || exportDisabled} loading={running} data-testid={part('export')}>
+          <Button ref={exportButton} variant="primary" onClick={() => onExport(submitted)} disabled={running || exportDisabled || invalidName} loading={running} data-testid={part('export')}>
             {labels.export}
           </Button>
         </>
@@ -346,11 +428,18 @@ export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultSc
               </ExportRow>
             ) : null}
             {shownFields.map((field) => (
-              <ExportFieldRow key={field.name} field={field} value={value} set={set} change={onChange} labels={labels} testId={part(`field-${field.name}`)} />
+              <ExportFieldRow key={`${value.format}:${field.name}`} field={field} value={value} set={set} change={onChange} cleared={clearedChoices?.format === value.format && clearedChoices.names.has(field.name)} labels={labels} testId={part(`field-${field.name}`)} />
             ))}
             {destination ? (
               <ExportRow label={labels.destination}>
                 <span className="kui-export-destination">
+                  {editableName ? (
+                    <span className="kui-export-name">
+                      <TextInput aria-label={labels.fileName} aria-describedby={invalidName ? `${nameId}-ext ${nameId}-error` : `${nameId}-ext`} invalid={invalidName} value={nameDraft ?? suggestion} placeholder={suggestion} onChange={(event) => editName(event.target.value)} data-testid={part('file-name')} />
+                      <span id={`${nameId}-ext`}>.{extension}</span>
+                      {invalidName ? <span id={`${nameId}-error`} role="alert">{labels.invalidFileName}</span> : null}
+                    </span>
+                  ) : null}
                   <span className="kui-export-folder" data-testid={part('destination')} title={destination.label}>
                     {destination.label}
                   </span>
@@ -400,7 +489,7 @@ function ExportProgress({ progress, phrase, testId }: { progress?: number | null
   )
 }
 
-function ExportFieldRow({ field, value, set, change, labels, testId }: { field: ExportField; value: ExportValue; set: (name: string, next: unknown) => void; change: (value: ExportValue) => void; labels: ExportDialogLabels; testId: string }) {
+function ExportFieldRow({ field, value, set, change, cleared, labels, testId }: { field: ExportField; value: ExportValue; set: (name: string, next: unknown) => void; change: (value: ExportValue) => void; cleared: boolean; labels: ExportDialogLabels; testId: string }) {
   const shown = shownValue(field, value)
   const setPair = (size: ExportField & { kind: 'size' }, width: number, height: number) => change({ ...value, [size.widthName ?? 'width']: width, [size.heightName ?? 'height']: height })
   switch (field.kind) {
@@ -465,10 +554,13 @@ function ExportFieldRow({ field, value, set, change, labels, testId }: { field: 
         </ExportRow>
       )
     }
-    case 'choice':
+    case 'choice': {
+      const choice = cleared ? value[field.name] : shown
+      const selected = accepts(field, choice) ? String(choice) : ''
       return (
         <ExportRow label={field.label}>
-          <Select aria-label={field.label} value={typeof shown === 'string' ? shown : ''} onChange={(event) => set(field.name, event.target.value)} data-testid={testId}>
+          <Select aria-label={field.label} value={selected} onChange={(event) => set(field.name, event.target.value)} data-testid={testId}>
+            {selected === '' && !field.options.some((option) => option.value === '') ? <option value="" hidden /> : null}
             {field.options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -477,6 +569,7 @@ function ExportFieldRow({ field, value, set, change, labels, testId }: { field: 
           </Select>
         </ExportRow>
       )
+    }
     case 'color':
       return <ColorRow field={field} shown={shown} set={set} labels={labels} testId={testId} />
     case 'size':
@@ -550,6 +643,22 @@ function SizeRow({ field, value, onChange, labels, testId }: { field: ExportFiel
   const width = read(field.widthName ?? 'width', fallback.width)
   const height = read(field.heightName ?? 'height', fallback.height)
   const [linked, setLinked] = useState(field.linked !== false)
+  const [presetId, setPresetId] = useState<string>()
+  const presets = field.presets ?? []
+  const matching = presets.filter((preset) => preset.width === width && preset.height === height)
+  const selected = presetId === '' ? '' : matching.find((preset) => preset.id === presetId)?.id ?? matching[0]?.id ?? ''
+  const choosePreset = (id: string) => {
+    setPresetId(id)
+    const preset = presets.find((item) => item.id === id)
+    if (preset) onChange(preset.width, preset.height)
+  }
+  const edit = (width: number, height: number) => {
+    setPresetId('')
+    onChange(width, height)
+  }
+  const onEntry = ({ typing }: { typing: boolean }) => {
+    if (typing) setPresetId('')
+  }
   const ratio = width > 0 && height > 0 ? width / height : 1
   const min = field.min ?? 1
   const max = field.max ?? 100000
@@ -557,11 +666,17 @@ function SizeRow({ field, value, onChange, labels, testId }: { field: ExportFiel
   return (
     <ExportRow label={field.label}>
       <span className="kui-export-size">
-        <NumberField label={labels.width} lead={false} value={width || null} min={min} max={max} step={1} unit="px" onChange={(next) => onChange(keep(next), linked ? keep(next / ratio) : height)} testId={`${testId}-width`} inputTestId={`${testId}-width-input`} width={96} />
+        {presets.length > 0 ? (
+          <Select aria-label={field.label} value={selected} onChange={(event) => choosePreset(event.target.value)} data-testid={`${testId}-preset`}>
+            <option value="">{labels.custom}</option>
+            {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+          </Select>
+        ) : null}
+        <NumberField label={labels.width} lead={false} value={width || null} min={min} max={max} step={1} unit="px" onEntry={presets.length ? onEntry : undefined} onChange={(next) => edit(keep(next), linked ? keep(next / ratio) : height)} testId={`${testId}-width`} inputTestId={`${testId}-width-input`} width={96} />
         <span className="kui-export-times" aria-hidden="true">
           ×
         </span>
-        <NumberField label={labels.height} lead={false} value={height || null} min={min} max={max} step={1} unit="px" onChange={(next) => onChange(linked ? keep(next * ratio) : width, keep(next))} testId={`${testId}-height`} inputTestId={`${testId}-height-input`} width={96} />
+        <NumberField label={labels.height} lead={false} value={height || null} min={min} max={max} step={1} unit="px" onEntry={presets.length ? onEntry : undefined} onChange={(next) => edit(linked ? keep(next * ratio) : width, keep(next))} testId={`${testId}-height`} inputTestId={`${testId}-height-input`} width={96} />
         <Checkbox label={labels.link} checked={linked} onChange={setLinked} testId={`${testId}-link`} />
       </span>
     </ExportRow>
