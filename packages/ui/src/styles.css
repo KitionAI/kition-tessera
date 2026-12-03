@@ -2073,12 +2073,13 @@ select.kui-ribbon-field:disabled {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--kit-border);
-  border-radius: var(--kit-radius-card);
+  border-radius: 10px;
   background: var(--kit-surface);
   color: var(--kit-text);
-  font-size: var(--kui-font-size-sm);
+  font-size: 13px;
+  transition: box-shadow 120ms ease, border-color 120ms ease;
 }
 
 .kui-comment-thread[data-compact] {
@@ -2086,12 +2087,12 @@ select.kui-ribbon-field:disabled {
 }
 
 .kui-comment-thread[data-compact]:hover {
-  border-color: color-mix(in srgb, var(--kit-primary) 40%, var(--kit-border));
+  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.05), 0 6px 18px rgba(15, 15, 15, 0.06);
 }
 
 .kui-comment-thread[data-selected] {
-  border-color: var(--kit-primary);
-  box-shadow: 0 0 0 1px var(--kit-primary);
+  border-color: color-mix(in srgb, var(--kit-primary) 55%, var(--kit-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--kit-primary) 55%, var(--kit-border)), 0 6px 18px rgba(15, 15, 15, 0.08);
 }
 
 .kui-comment-thread[data-resolved] .kui-comment-body {
@@ -2105,7 +2106,7 @@ select.kui-ribbon-field:disabled {
   gap: 6px;
   min-width: 0;
   color: var(--kit-text-muted);
-  font-size: var(--kui-font-size-xs);
+  font-size: 12px;
 }
 
 .kui-comment-anchor-label {
@@ -2113,12 +2114,15 @@ select.kui-ribbon-field:disabled {
 }
 
 .kui-comment-quote {
+  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  padding-left: 6px;
-  border-left: 2px solid var(--kit-border);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-left: 8px;
+  border-left: 3px solid var(--kui-comment-quote-bar, #f4c84a);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  quotes: none;
 }
 
 .kui-comment-orphaned {
@@ -2141,10 +2145,19 @@ select.kui-ribbon-field:disabled {
 }
 
 .kui-comment-author {
+  flex: none;
+  max-width: 60%;
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The time gives way before the author's name does. */
+.kui-comment-byline .kui-comment-time {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kui-comment-time,
@@ -2152,7 +2165,7 @@ select.kui-ribbon-field:disabled {
 .kui-comment-replies,
 .kui-comment-status {
   color: var(--kit-text-muted);
-  font-size: var(--kui-font-size-xs);
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -2175,9 +2188,10 @@ select.kui-ribbon-field:disabled {
 
 .kui-comment-body {
   padding-left: 30px;
+  font-size: 13.5px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .kui-comment-reactions {
@@ -2220,7 +2234,7 @@ select.kui-ribbon-field:disabled {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--kit-surface);
+  background: var(--kit-surface-muted);
   color: var(--kit-text-muted);
   font-size: var(--kui-font-size-xs);
   font-weight: 500;
@@ -2232,14 +2246,25 @@ select.kui-ribbon-field:disabled {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 12px 8px;
+  padding: 0 12px 10px;
 }
 
 .kui-comments-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 12px 12px;
+  gap: 10px;
+  padding: 2px 12px 12px;
+}
+
+/* The comments panel on the document's own surface (white), as the frame's top bar; its header
+   reads as a title, not a caption. */
+.kui-panel.kui-comments-panel {
+  background: var(--kit-surface);
+}
+
+.kui-comments-panel > .kui-panel-header {
+  height: 40px;
+  font-size: 13px;
 }
 
 .kui-comments-none {
