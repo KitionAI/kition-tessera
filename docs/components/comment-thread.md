@@ -100,8 +100,9 @@ A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as 
 | `autoFocus` | `boolean` | `false` |  |
 | `disabled` | `boolean` | `false` |  |
 | `mentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11). |
+| `people` | `readonly CommentPerson[]` |  | The document's people (CM-C11): `@` typed at a word's start lists those whose name holds what follows; Up, Down, Enter or Tab (or a click) writes `@Name ` in its place, Escape keeps the text. |
 | `labels` | `Partial<CommentLabels>` |  |  |
-| `testId` | `string` | `'comment-composer'` |  |
+| `testId` | `string` | `'comment-composer'` | Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`. |
 
 ## See also
 

@@ -10,6 +10,13 @@ is listed under **Changed** with how to move.
 
 - `ExportDialog` passes the selected format’s fields to `onExport(value)`. The destination can
   offer an editable file name, and size fields can offer named width and height presets.
+- `ExportDialog`: a slider field takes `min`, `max` and `step` (0, 100 and 1 by default); its
+  number field keeps a typed value within them, and a value outside them is not exported.
+  `state` may be `{ status: 'stopped' }`, which says “Export stopped” and keeps the values.
+- Comments: `CommentComposer` takes `people` and lists them after `@` (Enter or Tab writes
+  `@Name `); the thread's reply field and the panel's new thread pass theirs. The panel's Mine
+  filter also lists threads that mention the person, and its search reads the anchor's `label` and
+  `quote`.
 - `ListBox`/`TreeView` and `Gallery` pointer drags call `pointerDrag.onDrop` before
   `pointerDrag.onEnd` (it was the other way round), so a kit that clears its drag state in `onEnd`
   still has it in `onDrop`. A kit that kept the ended drag for `onDrop` can read its live state

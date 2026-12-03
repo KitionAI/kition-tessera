@@ -30,7 +30,7 @@ export default function Demo() {
           preview={{ content: <span>Frame 1</span>, width: 1920, height: 1080, bytes: 48_200_000 }}
           state={state}
           onExport={() => setState({ status: 'running', progress: 0, phrase: 'Starting' })}
-          onStop={() => setState({ status: 'idle' })}
+          onStop={() => setState({ status: 'stopped' })}
           onClose={() => {
             setOpen(false)
             setState({ status: 'idle' })

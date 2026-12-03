@@ -464,9 +464,9 @@ export const DOCS: DocEntry[] = [
     whenNot: ['Save a Copy and Save As: they write the kit’s own format and belong to the host.', 'A filter people tune by eye: use PreviewDialog.'],
     demos: [
       { id: 'export-dialog', title: 'Formats, scopes and options', note: 'More than six formats or four scopes use a drop-down. A field’s `formats` limits where it appears. `scale` offers 1×, 2×, 3× and Custom, with linked resolution for `ppi`. The SDK’s `useExport` remembers values and writes the file.' },
-      { id: 'export-dialog-fields', title: 'Text, an optional check box, and fields by scope', note: 'A text field suggests its `options`. An optional boolean cycles unset → on → off → unset. While unset it shows a mixed box and `unsetLabel` (“Document default”) and omits its key. Fields show their `default` when unset. A `fields` function receives the values and scope.' },
+      { id: 'export-dialog-fields', title: 'Text, an optional check box, and fields by scope', note: 'A text field suggests its `options`. An optional boolean cycles unset → on → off → unset. While unset it shows a mixed box and `unsetLabel` (“Document default”) and omits its key. A `fields` function receives the values and scope.' },
       { id: 'export-dialog-queue', title: 'A size, a clearable number, a starting scope and a kit button' },
-      { id: 'export-dialog-running', title: 'Progress, Stop and a failure', note: '`state` is `running` with a fraction and a phrase, or `error` with a reason (“Export failed: {reason}”). Stop shows only with `onStop`; Cancel and Escape wait while an export runs. `preview` draws on the left with the result’s pixel and byte size.' },
+      { id: 'export-dialog-running', title: 'Progress, Stop and a failure', note: '`state` is `running` (a fraction, a phrase), `stopped` after Stop, or `error` (“Export failed: {reason}”). Stop needs `onStop`; Cancel and Escape wait while it runs. `preview` shows the result’s pixel and byte size.' },
     ],
     keyboard: [
       ['Enter', 'In a one-line field: Export, once the field has committed its value.'],

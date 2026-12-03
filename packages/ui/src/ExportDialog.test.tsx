@@ -652,3 +652,86 @@ describe('ExportDialog destination, size presets and format changes (kc-tessera6
     expect(onExport).toHaveBeenLastCalledWith({ format: 'pdf' })
   })
 })
+
+describe('ExportDialog: a slider’s own range and step, and a stopped export (kc-tessera7)', () => {
+  const quality = (more: Partial<ExportField & { kind: 'slider' }>): ExportField => ({ kind: 'slider', name: 'quality', label: 'Quality', formats: ['jpg'], ...more })
+
+  it('draws the slider and its number field from the format’s minimum, maximum and step', () => {
+    render(<Harness start={{ format: 'jpg', quality: 80 }} fields={[quality({ min: 1, max: 100 })]} />)
+    const slider = byTest('export-dialog-field-quality-slider') as HTMLInputElement
+    expect([slider.min, slider.max, slider.step, slider.value]).toEqual(['1', '100', '1', '80'])
+    const input = byTest('export-dialog-field-quality-input') as HTMLInputElement
+    expect([input.getAttribute('aria-valuemin'), input.getAttribute('aria-valuemax')]).toEqual(['1', '100'])
+  })
+
+  it('keeps a typed value within the minimum and on a step', () => {
+    const seen: ExportValue[] = []
+    render(<Harness seen={seen} start={{ format: 'jpg', quality: 50 }} fields={[quality({ min: 1, max: 100 })]} />)
+    const input = byTest('export-dialog-field-quality-input') as HTMLInputElement
+    act(() => input.focus())
+    type(input, '0')
+    key(input, 'Enter')
+    expect(seen.at(-1)?.quality).toBe(1)
+    act(() => root!.unmount())
+    host!.remove()
+    render(<Harness seen={seen} start={{ format: 'jpg', quality: 50 }} fields={[quality({ min: 10, max: 90, step: 5 })]} testId="stepped" />)
+    const stepped = byTest('stepped-field-quality-input') as HTMLInputElement
+    act(() => stepped.focus())
+    type(stepped, '57')
+    key(stepped, 'Enter')
+    expect(seen.at(-1)?.quality).toBe(55)
+    type(byTest('stepped-field-quality-slider') as HTMLInputElement, '90')
+    expect(seen.at(-1)?.quality).toBe(90)
+  })
+
+  it('starts the slider at its minimum without a value, and exports no value outside its range or off its steps', () => {
+    const onExport = vi.fn()
+    render(<Harness start={{ format: 'jpg' }} fields={[quality({ min: 20, max: 80, step: 10 })]} onExport={onExport} />)
+    expect((byTest('export-dialog-field-quality-slider') as HTMLInputElement).value).toBe('20')
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'jpg' })
+    for (const [given, kept] of [[0, false], [15, false], [90, false], [30, true], [80, true]] as const) {
+      onExport.mockClear()
+      act(() => root!.unmount())
+      host!.remove()
+      render(<Harness start={{ format: 'jpg', quality: given }} fields={[quality({ min: 20, max: 80, step: 10 })]} onExport={onExport} />)
+      press(byTest('export-dialog-export'))
+      expect(onExport).toHaveBeenLastCalledWith(kept ? { format: 'jpg', quality: given } : { format: 'jpg' })
+    }
+  })
+
+  it('keeps the range of 0 to 100 in whole numbers when the field gives none', () => {
+    const onExport = vi.fn()
+    render(<Harness start={{ format: 'jpg', quality: 0.5 }} fields={[quality({})]} onExport={onExport} />)
+    const slider = byTest('export-dialog-field-quality-slider') as HTMLInputElement
+    expect([slider.min, slider.max, slider.step]).toEqual(['0', '100', '1'])
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenLastCalledWith({ format: 'jpg' })
+  })
+
+  it('says the export stopped, keeps the values and offers Export again', () => {
+    const onExport = vi.fn()
+    render(<Harness state={{ status: 'stopped' }} start={{ format: 'jpg', scale: 2, quality: 70 }} onExport={onExport} />)
+    const notice = byTest('export-dialog-stopped')!
+    expect(notice.getAttribute('role')).toBe('status')
+    expect(notice.textContent).toBe('Export stopped')
+    expect(byTest('export-dialog-progress')).toBeNull()
+    expect(byTest('export-dialog-error')).toBeNull()
+    expect((byTest('export-dialog-field-quality-input') as HTMLInputElement).value).toBe('70')
+    expect((byTest('export-dialog-cancel') as HTMLButtonElement).disabled).toBe(false)
+    press(byTest('export-dialog-export'))
+    expect(onExport).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes on Escape once stopped, and says so in the editor’s language', () => {
+    const onClose = vi.fn()
+    render(
+      <StringsProvider strings={createStrings(TESSERA_CATALOGS, 'zh-CN')}>
+        <Harness state={{ status: 'stopped' }} onStop={() => undefined} onClose={onClose} />
+      </StringsProvider>,
+    )
+    expect(byTest('export-dialog-stopped')?.textContent).toBe('已停止导出')
+    key(document.body, 'Escape')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})

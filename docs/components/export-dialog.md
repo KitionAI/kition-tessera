@@ -48,7 +48,7 @@ const SCOPES = [
 ]
 const FIELDS: ExportField[] = [
   { kind: 'scale', name: 'scale', label: 'Scale', formats: ['png', 'jpg'], ppi: 72 },
-  { kind: 'slider', name: 'quality', label: 'Quality', formats: ['jpg'], default: 85 },
+  { kind: 'slider', name: 'quality', label: 'Quality', formats: ['jpg'], min: 1, default: 85 },
   { kind: 'color', name: 'background', label: 'Background', formats: ['png', 'jpg', 'svg'] },
   { kind: 'boolean', name: 'outlineText', label: 'Text as outlines', formats: ['svg', 'pdf'] },
 ]
@@ -81,7 +81,7 @@ export default function Demo() {
 
 ## Example: Text, an optional check box, and fields by scope
 
-A text field suggests its `options`. An optional boolean cycles unset → on → off → unset. While unset it shows a mixed box and `unsetLabel` (“Document default”) and omits its key. Fields show their `default` when unset. A `fields` function receives the values and scope.
+A text field suggests its `options`. An optional boolean cycles unset → on → off → unset. While unset it shows a mixed box and `unsetLabel` (“Document default”) and omits its key. A `fields` function receives the values and scope.
 
 ```tsx
 import { useState } from 'react'
@@ -180,7 +180,7 @@ export default function Demo() {
 
 ## Example: Progress, Stop and a failure
 
-`state` is `running` with a fraction and a phrase, or `error` with a reason (“Export failed: {reason}”). Stop shows only with `onStop`; Cancel and Escape wait while an export runs. `preview` draws on the left with the result’s pixel and byte size.
+`state` is `running` (a fraction, a phrase), `stopped` after Stop, or `error` (“Export failed: {reason}”). Stop needs `onStop`; Cancel and Escape wait while it runs. `preview` shows the result’s pixel and byte size.
 
 ```tsx
 import { useEffect, useState } from 'react'
@@ -215,7 +215,7 @@ export default function Demo() {
           preview={{ content: <span>Frame 1</span>, width: 1920, height: 1080, bytes: 48_200_000 }}
           state={state}
           onExport={() => setState({ status: 'running', progress: 0, phrase: 'Starting' })}
-          onStop={() => setState({ status: 'idle' })}
+          onStop={() => setState({ status: 'stopped' })}
           onClose={() => {
             setOpen(false)
             setState({ status: 'idle' })
@@ -238,7 +238,7 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | `scope` | `string` |  | The chosen scope's id, when the kit holds it; absent, the dialog holds it, starting at `defaultScope`. |
 | `defaultScope` | `string` |  | The scope at first while the dialog holds it (the selection, when there is one). |
 | `onScopeChange` | `(scope: string) => void` |  |  |
-| `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now. A size field accepts `presets` of `{ id, label, width, height }`. Editing either dimension selects Custom. |
+| `fields` | `readonly ExportField[] \| ((value: ExportValue, scope: string \| undefined) => readonly ExportField[])` | `[]` | The options; a field whose `formats` does not name `value.format` is not shown. A function gives the fields for the values and scope now. A size field accepts `presets` of `{ id, label, width, height }`. Editing either dimension selects Custom. A slider takes `min`, `max` and `step` (0, 100 and 1 by default); its field keeps a typed value within them. |
 | `formatDefaults` | `Readonly<Record<string, Readonly<Record<string, unknown>>>>` |  | Defaults by format and parameter. Switching formats keeps valid values, then tries these defaults. |
 | `value` (required) | `ExportValue` |  |  |
 | `onChange` (required) | `(value: ExportValue) => void` |  | The edited values. Switching formats removes unsupported fields and clears choices without a valid default. |
@@ -247,12 +247,12 @@ The export dialog of KitCommon 1.0 (CM-F7, CM-F8): format, scope, options, desti
 | `state` | `ExportState` | `{ status: 'idle' }` |  |
 | `extraActions` | `(current: { format: string; scope: string \| undefined; fields: ExportValue }) => ReactNode` |  | The kit's own buttons, at the bottom before Cancel (Add to Queue), given what the dialog holds now: the format, the scope and every value. |
 | `onExport` (required) | `(value: ExportValue) => void` |  | Export or Enter submits the selected format's fields. With an editable name, `value.fileName` includes the format's extension. |
-| `onStop` | `() => void` |  | Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the dialog); absent: the export cannot be stopped and no Stop shows. |
+| `onStop` | `() => void` |  | Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the dialog); absent: the export cannot be stopped and no Stop shows. The kit then sets `state` to `stopped`, which says so until the next export. |
 | `onClose` (required) | `() => void` |  | Cancel, Escape, a press outside. Not while an export runs. |
 | `exportDisabled` | `boolean` | `false` | Export is disabled (a value that does not read). |
 | `labels` | `Partial<ExportDialogLabels>` |  |  |
 | `uiId` | `string` |  | The dialog's Kit UI id. |
-| `testId` | `string` | `'export-dialog'` | The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-error`, `-cancel`, `-export`, `-stop`. |
+| `testId` | `string` | `'export-dialog'` | The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-stopped`, `-error`, `-cancel`, `-export`, `-stop`. |
 
 ## See also
 

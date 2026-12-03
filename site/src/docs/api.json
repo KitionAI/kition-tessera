@@ -1544,6 +1544,13 @@
     "doc": "Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11)."
    },
    {
+    "name": "people",
+    "type": "readonly CommentPerson[]",
+    "required": false,
+    "default": null,
+    "doc": "The document's people (CM-C11): `@` typed at a word's start lists those whose name holds what\nfollows; Up, Down, Enter or Tab (or a click) writes `@Name ` in its place, Escape keeps the text."
+   },
+   {
     "name": "labels",
     "type": "Partial<CommentLabels>",
     "required": false,
@@ -1555,7 +1562,7 @@
     "type": "string",
     "required": false,
     "default": "'comment-composer'",
-    "doc": ""
+    "doc": "Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`."
    }
   ],
   "domProps": false
@@ -1901,7 +1908,7 @@
     "type": "readonly CommentFilter[]",
     "required": false,
     "default": "DEFAULT_FILTERS",
-    "doc": "The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the\nthreads `me` wrote in, `unread` those in `unreadIds`."
+    "doc": "The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the\nthreads `me` wrote in or that mention them (`@Name`, their name in `people`), `unread` those\nin `unreadIds`."
    },
    {
     "name": "unreadIds",
@@ -1933,7 +1940,7 @@
     "type": "boolean",
     "required": false,
     "default": "false",
-    "doc": "A search field over the comments' text and their authors' names."
+    "doc": "A search field over the comments' text, their authors' names, and the anchor's `label` and `quote` (a frame's name)."
    },
    {
     "name": "width",
@@ -3105,7 +3112,7 @@
     "type": "readonly ExportField[] | ((value: ExportValue, scope: string | undefined) => readonly ExportField[])",
     "required": false,
     "default": "[]",
-    "doc": "The options; a field whose `formats` does not name `value.format` is not shown. A function\ngives the fields for the values and scope now. A size field accepts `presets` of\n`{ id, label, width, height }`. Editing either dimension selects Custom."
+    "doc": "The options; a field whose `formats` does not name `value.format` is not shown. A function\ngives the fields for the values and scope now. A size field accepts `presets` of\n`{ id, label, width, height }`. Editing either dimension selects Custom. A slider takes `min`,\n`max` and `step` (0, 100 and 1 by default); its field keeps a typed value within them."
    },
    {
     "name": "formatDefaults",
@@ -3168,7 +3175,7 @@
     "type": "() => void",
     "required": false,
     "default": null,
-    "doc": "Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the\ndialog); absent: the export cannot be stopped and no Stop shows."
+    "doc": "Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the\ndialog); absent: the export cannot be stopped and no Stop shows. The kit then sets `state` to\n`stopped`, which says so until the next export."
    },
    {
     "name": "onClose",
@@ -3203,7 +3210,7 @@
     "type": "string",
     "required": false,
     "default": "'export-dialog'",
-    "doc": "The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-error`, `-cancel`, `-export`, `-stop`."
+    "doc": "The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-stopped`, `-error`, `-cancel`, `-export`, `-stop`."
    }
   ],
   "domProps": false

@@ -660,3 +660,104 @@ describe('CommentMarker: the thread beside it, and a range over several lines', 
   })
 })
 
+
+describe('Comments: mentions in Mine, a search over the anchor, and names after @ (kc-tessera7)', () => {
+  const PEOPLE = [
+    { id: 'user:ann', name: 'Ann' },
+    { id: 'user:bo', name: 'Bo' },
+    { id: 'user:cy', name: 'Cy Lane' },
+  ]
+  const MENTIONED: CommentThreadData[] = [
+    ...THREADS,
+    { id: 't4', anchor: { ids: ['frame-9'], label: 'Login screen' }, resolved: false, comments: [{ id: 'c5', author: 'user:ann', name: 'Ann', body: '@Cy Lane can you check the spacing?', created: '2026-12-01T12:00:00Z' }] },
+    { id: 't5', anchor: { ids: ['frame-10'] }, resolved: false, comments: [{ id: 'c6', author: 'user:ann', name: 'Ann', body: '@Cy Lanes is another person', created: '2026-12-01T12:10:00Z' }] },
+  ]
+  const field = (id: string) => byTest(id) as HTMLTextAreaElement
+  const names = () => [...document.querySelectorAll('[data-testid="comment-composer-people"] [role="option"]')].map((row) => row.textContent)
+
+  it('lists under Mine the threads that mention the person by the name the host gives', () => {
+    render(<CommentsPanel threads={MENTIONED} me="user:cy" people={PEOPLE} filters={['all', 'mine']} />)
+    press(byTest('comments-panel-filter-mine'))
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t4'])
+  })
+
+  it('lists under Mine only the threads the person wrote in without the document’s people', () => {
+    render(<CommentsPanel threads={MENTIONED} me="user:cy" filters={['all', 'mine']} />)
+    press(byTest('comments-panel-filter-mine'))
+    expect(byTest('comments-panel-none')?.textContent).toBe('No comments match.')
+  })
+
+  it('searches the anchor’s label and quote too (a frame’s name)', () => {
+    render(<CommentsPanel threads={MENTIONED} me="user:ann" searchable />)
+    const search = byTest('comments-panel-search') as HTMLInputElement
+    const find = (text: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(search, text)
+        search.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    find('login')
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t4'])
+    find('quarterly')
+    expect(allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)).toEqual(['t2'])
+  })
+
+  it('offers the people whose name holds what follows @, and writes the chosen name in its place', () => {
+    const onSubmit = vi.fn()
+    render(<CommentComposer people={PEOPLE} onSubmit={onSubmit} />)
+    const input = field('comment-composer-input')
+    act(() => input.focus())
+    type(input, 'Thanks @')
+    expect(names()).toEqual(['Ann', 'Bo', 'Cy Lane'])
+    expect(byTest('comment-composer-people')?.getAttribute('aria-label')).toBe('Mention')
+    type(input, 'Thanks @la')
+    expect(names()).toEqual(['Cy Lane'])
+    key(input, 'Enter')
+    expect(input.value).toBe('Thanks @Cy Lane ')
+    expect(input.selectionStart).toBe('Thanks @Cy Lane '.length)
+    expect(byTest('comment-composer-people')).toBeNull()
+    // Enter went to the list, not the field: nothing was sent.
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('moves through the people with Down, takes Tab, and keeps the text on Escape', () => {
+    const onCancel = vi.fn()
+    render(<CommentComposer people={PEOPLE} onSubmit={() => undefined} onCancel={onCancel} />)
+    const input = field('comment-composer-input')
+    act(() => input.focus())
+    type(input, '@')
+    key(input, 'ArrowDown')
+    key(input, 'Tab')
+    expect(input.value).toBe('@Bo ')
+    type(input, '@Bo and @a')
+    expect(names()).toEqual(['Ann', 'Cy Lane'])
+    key(input, 'Escape')
+    expect(byTest('comment-composer-people')).toBeNull()
+    expect(input.value).toBe('@Bo and @a')
+    // The first Escape closed the list only; the next one cancels.
+    expect(onCancel).not.toHaveBeenCalled()
+    key(input, 'Escape')
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers nobody without the document’s people, for an @ inside a word, or when no name matches', () => {
+    render(<CommentComposer onSubmit={() => undefined} />)
+    type(field('comment-composer-input'), '@')
+    expect(byTest('comment-composer-people')).toBeNull()
+    act(() => root!.unmount())
+    render(<CommentComposer people={PEOPLE} onSubmit={() => undefined} />)
+    type(field('comment-composer-input'), 'mail@a')
+    expect(byTest('comment-composer-people')).toBeNull()
+    type(field('comment-composer-input'), '@zz')
+    expect(byTest('comment-composer-people')).toBeNull()
+  })
+
+  it('offers the people in a thread’s reply field and the panel’s new thread', () => {
+    render(<CommentThread thread={THREADS[0]} me="user:ann" onReply={() => undefined} people={PEOPLE} />)
+    type(field('comment-thread-reply-input'), '@b')
+    expect([...document.querySelectorAll('[data-testid="comment-thread-reply-people"] [role="option"]')].map((row) => row.textContent)).toEqual(['Bo'])
+    act(() => root!.unmount())
+    render(<CommentsPanel threads={[]} me="user:ann" people={PEOPLE} newThread={{ ids: ['x'] }} onAdd={() => undefined} />)
+    type(field('comments-panel-composer-input'), '@c')
+    expect([...document.querySelectorAll('[data-testid="comments-panel-composer-people"] [role="option"]')].map((row) => row.textContent)).toEqual(['Cy Lane'])
+  })
+})

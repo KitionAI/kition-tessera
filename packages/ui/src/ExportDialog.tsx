@@ -62,8 +62,11 @@ export type ExportField = ExportFieldBase &
      * false). `default` may be `{ width, height }`. A preset sets both dimensions together.
      */
     | { kind: 'size'; widthName?: string; heightName?: string; min?: number; max?: number; linked?: boolean; presets?: readonly { id: string; label: string; width: number; height: number }[] }
-    /** A whole number from 0 to 100 with a slider (`quality`). */
-    | { kind: 'slider' }
+    /**
+     * A number on a slider with its field (`quality`): from `min` to `max` (0 and 100 by default)
+     * in steps of `step` (1) from `min`. A value off those steps or outside them is not exported.
+     */
+    | { kind: 'slider'; min?: number; max?: number; step?: number }
     /**
      * A check box. With `optional`, the parameter may be left unset: while `value` has no entry
      * the box is mixed with `unsetLabel` beside it ("Document default") and the key is absent
@@ -100,8 +103,11 @@ export type ExportPreview = {
   error?: string
 }
 
-/** What the export is doing: nothing, running (with how far it is and a phrase for the step), or failed with a reason. */
-export type ExportState = { status: 'idle' } | { status: 'running'; progress?: number | null; phrase?: string } | { status: 'error'; reason: string }
+/**
+ * What the export is doing: nothing, running (with how far it is and a phrase for the step),
+ * stopped by the person (a notice, values kept), or failed with a reason.
+ */
+export type ExportState = { status: 'idle' } | { status: 'running'; progress?: number | null; phrase?: string } | { status: 'stopped' } | { status: 'error'; reason: string }
 
 export type ExportDialogLabels = {
   title: string
@@ -121,6 +127,8 @@ export type ExportDialogLabels = {
   resolution: string
   /** `{reason}` is the reason. */
   failed: string
+  /** The notice after Stop. */
+  stopped: string
   exporting: string
   previewPending: string
   /** Beside an optional check box left unset. */
@@ -144,7 +152,8 @@ export type ExportDialogProps = {
   /**
    * The options; a field whose `formats` does not name `value.format` is not shown. A function
    * gives the fields for the values and scope now. A size field accepts `presets` of
-   * `{ id, label, width, height }`. Editing either dimension selects Custom.
+   * `{ id, label, width, height }`. Editing either dimension selects Custom. A slider takes `min`,
+   * `max` and `step` (0, 100 and 1 by default); its field keeps a typed value within them.
    */
   fields?: readonly ExportField[] | ((value: ExportValue, scope: string | undefined) => readonly ExportField[])
   /** Defaults by format and parameter. Switching formats keeps valid values, then tries these defaults. */
@@ -165,7 +174,8 @@ export type ExportDialogProps = {
   onExport: (value: ExportValue) => void
   /**
    * Stops a running export (Stop, and the first Escape while it runs; a second Escape closes the
-   * dialog); absent: the export cannot be stopped and no Stop shows.
+   * dialog); absent: the export cannot be stopped and no Stop shows. The kit then sets `state` to
+   * `stopped`, which says so until the next export.
    */
   onStop?: () => void
   /** Cancel, Escape, a press outside. Not while an export runs. */
@@ -175,7 +185,7 @@ export type ExportDialogProps = {
   labels?: Partial<ExportDialogLabels>
   /** The dialog's Kit UI id. */
   uiId?: string
-  /** The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-error`, `-cancel`, `-export`, `-stop`. */
+  /** The dialog's test id; its parts take `${testId}-format`, `-scope`, `-pages`, `-field-${name}`, `-destination`, `-choose`, `-preview`, `-progress`, `-stopped`, `-error`, `-cancel`, `-export`, `-stop`. */
   testId?: string
 }
 
@@ -198,6 +208,7 @@ function useLabels(given: Partial<ExportDialogLabels> | undefined): ExportDialog
     custom: t('exportDialogCustom'),
     resolution: t('exportDialogResolution'),
     failed: t('exportDialogFailed'),
+    stopped: t('exportDialogStopped'),
     exporting: t('exportDialogExporting'),
     previewPending: t('exportDialogPreviewPending'),
     unset: t('exportDialogUnset'),
@@ -225,6 +236,9 @@ const DEFAULT_PRESETS = [1, 2, 3] as const
 const MAX_SEGMENTED_FORMATS = 6
 const MAX_SEGMENTED_SCOPES = 4
 
+/** A slider's range and step. */
+const sliderRange = (field: ExportField & { kind: 'slider' }) => ({ min: field.min ?? 0, max: field.max ?? 100, step: field.step && field.step > 0 ? field.step : 1 })
+
 /** The value a field shows: `value`'s entry, else its default. */
 const shownValue = (field: ExportField, value: ExportValue) => (value[field.name] !== undefined ? value[field.name] : field.default)
 
@@ -235,7 +249,11 @@ function accepts(field: ExportField, entry: unknown): boolean {
     case 'boolean': return typeof entry === 'boolean'
     case 'text': return typeof entry === 'string'
     case 'color': return typeof entry === 'string' && (/^#[\da-f]{6}$/i.test(entry) || (entry === 'transparent' && field.transparent !== false))
-    case 'slider': return Number.isInteger(entry) && between(0, 100)
+    case 'slider': {
+      const { min, max, step } = sliderRange(field)
+      const steps = ((entry as number) - min) / step
+      return between(min, max) && Math.abs(steps - Math.round(steps)) < 1e-9
+    }
     case 'scale': return between(field.min ?? 0.01, field.max ?? 32)
     case 'number': return between(field.min ?? -Infinity, field.max ?? Infinity)
     case 'size': return Number.isInteger(entry) && between(field.min ?? 1, field.max ?? 100000)
@@ -455,6 +473,11 @@ export function ExportDialog({ formats, scopes = [], scope: heldScope, defaultSc
         </div>
       </div>
       {state.status === 'running' ? <ExportProgress progress={state.progress} phrase={state.phrase ?? labels.exporting} testId={part('progress')} /> : null}
+      {state.status === 'stopped' ? (
+        <div className="kui-dialog-notice" role="status" data-testid={part('stopped')}>
+          {labels.stopped}
+        </div>
+      ) : null}
       {state.status === 'error' ? (
         <div className="kui-dialog-notice" role="alert" data-testid={part('error')}>
           {labels.failed.replace('{reason}', state.reason)}
@@ -507,15 +530,20 @@ function ExportFieldRow({ field, value, set, change, cleared, labels, testId }: 
           <NumberField label={field.label} lead={false} value={typeof shown === 'number' ? shown : null} min={field.min} max={field.max} step={field.step} unit={field.unit} onChange={(next) => set(field.name, next)} testId={testId} inputTestId={`${testId}-input`} width={120} />
         </ExportRow>
       )
-    case 'slider':
+    case 'slider': {
+      const { min, max, step } = sliderRange(field)
+      // The nearest step from `min`, within the range (a typed 0 on a 1–100 slider is 1).
+      const snap = (next: number) => Math.min(max, Math.max(min, Number((min + Math.round((next - min) / step) * step).toFixed(10))))
+      const put = (next: number) => set(field.name, snap(next))
       return (
         <ExportRow label={field.label}>
           <span className="kui-export-slider">
-            <Slider label={field.label} value={typeof shown === 'number' ? shown : 0} min={0} max={100} step={1} onChange={(next) => set(field.name, Math.round(next))} testId={`${testId}-slider`} />
-            <NumberField label={field.label} lead={false} value={typeof shown === 'number' ? shown : null} min={0} max={100} step={1} onChange={(next) => set(field.name, Math.round(next))} testId={testId} inputTestId={`${testId}-input`} width={64} />
+            <Slider label={field.label} value={typeof shown === 'number' ? shown : min} min={min} max={max} step={step} onChange={put} testId={`${testId}-slider`} />
+            <NumberField label={field.label} lead={false} value={typeof shown === 'number' ? shown : null} min={min} max={max} step={step} onChange={put} testId={testId} inputTestId={`${testId}-input`} width={64} />
           </span>
         </ExportRow>
       )
+    }
     case 'boolean': {
       if (!field.optional) {
         return (

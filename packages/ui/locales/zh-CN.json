@@ -115,6 +115,7 @@
   "exportDialogCustom": "自定义",
   "exportDialogResolution": "分辨率",
   "exportDialogFailed": "导出失败：{reason}",
+  "exportDialogStopped": "已停止导出",
   "exportDialogExporting": "正在导出…",
   "exportDialogPreviewPending": "正在更新预览…",
   "commentsTitle": "批注",
@@ -174,6 +175,7 @@
   "commentsSortNewest": "最新在前",
   "commentsSearch": "搜索批注",
   "commentsEmptyMatch": "没有符合的批注。",
+  "commentsMention": "提及",
   "exportDialogWidth": "宽度",
   "exportDialogHeight": "高度",
   "exportDialogLink": "保持比例"

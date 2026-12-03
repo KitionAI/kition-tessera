@@ -115,6 +115,7 @@
   "exportDialogCustom": "Custom",
   "exportDialogResolution": "Resolution",
   "exportDialogFailed": "Export failed: {reason}",
+  "exportDialogStopped": "Export stopped",
   "exportDialogExporting": "Exporting…",
   "exportDialogPreviewPending": "Updating the preview…",
   "commentsTitle": "Comments",
@@ -174,6 +175,7 @@
   "commentsSortNewest": "Newest first",
   "commentsSearch": "Search comments",
   "commentsEmptyMatch": "No comments match.",
+  "commentsMention": "Mention",
   "exportDialogWidth": "Width",
   "exportDialogHeight": "Height",
   "exportDialogLink": "Keep proportions"

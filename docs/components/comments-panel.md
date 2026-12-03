@@ -180,11 +180,11 @@ The list of threads, on the right (CM-C10): "Comments" and the count, a filter, 
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. |
-| `filters` | `readonly CommentFilter[]` | `DEFAULT_FILTERS` | The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the threads `me` wrote in, `unread` those in `unreadIds`. |
+| `filters` | `readonly CommentFilter[]` | `DEFAULT_FILTERS` | The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the threads `me` wrote in or that mention them (`@Name`, their name in `people`), `unread` those in `unreadIds`. |
 | `unreadIds` | `ReadonlySet<string> \| readonly string[]` |  | The ids of the threads with something the person has not read (for the `unread` filter). |
 | `sort` | `CommentSort`: `'position'`, `'newest'` |  | Shows a sort choice (in the document's order, as `threads` comes, or newest first), starting at this value. The panel holds it unless `onSortChange` is given. Absent: no sort choice. |
 | `onSortChange` | `(sort: CommentSort) => void` |  |  |
-| `searchable` | `boolean` | `false` | A search field over the comments' text and their authors' names. |
+| `searchable` | `boolean` | `false` | A search field over the comments' text, their authors' names, and the anchor's `label` and `quote` (a frame's name). |
 | `width` | `number \| string` | `320` | Its width, px or any CSS width; 320 by default. |
 | `testId` | `string` | `'comments-panel'` |  |
 

@@ -15,7 +15,7 @@ const SCOPES = [
 ]
 const FIELDS: ExportField[] = [
   { kind: 'scale', name: 'scale', label: 'Scale', formats: ['png', 'jpg'], ppi: 72 },
-  { kind: 'slider', name: 'quality', label: 'Quality', formats: ['jpg'], default: 85 },
+  { kind: 'slider', name: 'quality', label: 'Quality', formats: ['jpg'], min: 1, default: 85 },
   { kind: 'color', name: 'background', label: 'Background', formats: ['png', 'jpg', 'svg'] },
   { kind: 'boolean', name: 'outlineText', label: 'Text as outlines', formats: ['svg', 'pdf'] },
 ]
