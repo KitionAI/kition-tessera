@@ -276,6 +276,20 @@ describe('DockArea', () => {
     setItem.mockRestore()
   })
 
+  it('keeps the height of a drag whose last moves and release come before the dock renders', () => {
+    render(<DockArea kit="photo-resize-batched" groups={[colorGroup, layersGroup]} shown={new Set(['color', 'layers'])} testId="dock" />)
+    const grip = handle('dock', 'color')!
+    pointer(grip, 'pointerdown', 100)
+    act(() => {
+      for (const [type, clientY] of [['pointermove', 120], ['pointermove', 140], ['pointerup', 140]] as const) {
+        grip.dispatchEvent(new PointerEvent(type, { clientY, pointerId: 1, bubbles: true }))
+      }
+    })
+    expect(group('dock', 'color')?.style.flexBasis).toBe('230px')
+    render(<DockArea kit="photo-resize-batched" groups={[colorGroup, layersGroup]} shown={new Set(['color', 'layers'])} testId="dock2" />)
+    expect(group('dock2', 'color')?.style.flexBasis).toBe('230px')
+  })
+
   // jsdom does no layout or hit-testing, so the drag above reaches the handle however it is
   // drawn. In a browser the pointer finds it only where it is painted: the group clips its
   // children, so the handle has to lie inside the group's box (it hung 3px below it, and the

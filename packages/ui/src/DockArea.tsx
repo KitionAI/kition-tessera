@@ -194,7 +194,8 @@ function resolveGroup(layout: Layout, group: DockGroup, visibleTabs: readonly Do
 }
 
 /** An in-progress resize gesture: which group, where it started, the height it started from, and whether its first change pinned the other groups. */
-type Drag = { pointerId: number; groupId: string; startY: number; startHeight: number; element: HTMLDivElement; pinned: boolean }
+/** A divider's drag; `layout` is what its last move made (the moves of one frame come before React renders them). */
+type Drag = { pointerId: number; groupId: string; startY: number; startHeight: number; element: HTMLDivElement; pinned: boolean; layout?: Layout }
 
 /**
  * The "expand/collapse panel group" labels: the editor's own strings when a `KitEditorProvider`
@@ -215,10 +216,11 @@ export function DockArea({ kit, groups, shown, width, columns, handle, testId = 
   const [layout, setLayout] = useState<Layout>(() => loadLayout(kit))
 
   /** Updates one group's entry; `persist` writes it through to `localStorage` at once (a discrete change: a click, a keypress), or leaves it for the caller to write later (a drag's own moves, released as one write). */
-  function patch(id: string, change: Partial<GroupLayout>, persist: boolean, base: Layout = layout) {
+  function patch(id: string, change: Partial<GroupLayout>, persist: boolean, base: Layout = layout): Layout {
     const next: Layout = { ...base, [id]: { ...entryOf(base, id), ...change } as GroupLayout }
     setLayout(next)
     if (persist) saveLayout(kit, next)
+    return next
   }
 
   useImperativeHandle(
@@ -326,7 +328,7 @@ type StackProps = {
   kit: string
   layout: Layout
   setLayout: (layout: Layout) => void
-  patch: (id: string, change: Partial<GroupLayout>, persist: boolean, base?: Layout) => void
+  patch: (id: string, change: Partial<GroupLayout>, persist: boolean, base?: Layout) => Layout
   groups: readonly DockGroup[]
   shown: ReadonlySet<string>
   width?: number
@@ -392,9 +394,9 @@ function DockStack({ kit, layout, patch, groups, shown, width, testId, rootTestI
     const next = clamp(current.startHeight + (event.clientY - current.startY), minHeight, DOCK_MAX_HEIGHT)
     // A press or a move that changes no height pins nothing: a drag pins on its first change.
     if (!current.pinned && next === current.startHeight) return
-    const base = !current.pinned && column ? pinned() : layout
+    const base = !current.pinned && column ? pinned() : (current.layout ?? layout)
     current.pinned = true
-    patch(current.groupId, { height: next }, false, base)
+    current.layout = patch(current.groupId, { height: next }, false, base)
   }
 
   function onHandlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
@@ -402,8 +404,9 @@ function DockStack({ kit, layout, patch, groups, shown, width, testId, rootTestI
     if (!current || current.pointerId !== event.pointerId) return
     current.element.releasePointerCapture?.(current.pointerId)
     drag.current = null
-    // One write for the whole gesture, with whatever the last move left in `layout`; a click (no change) writes nothing.
-    if (current.pinned) saveLayout(kit, layout)
+    // One write for the whole gesture, with what its last move made (the last moves may not have
+    // rendered yet); a click (no change) writes nothing.
+    if (current.pinned) saveLayout(kit, current.layout ?? layout)
   }
 
   function onHandleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, group: DockGroup, height: number) {
