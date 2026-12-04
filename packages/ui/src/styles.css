@@ -2078,7 +2078,7 @@ select.kui-ribbon-field:disabled {
   border-radius: 10px;
   background: var(--kit-surface);
   color: var(--kit-text);
-  font-size: 13px;
+  font-size: var(--kui-font-size-md);
   transition: box-shadow 120ms ease, border-color 120ms ease;
 }
 
@@ -2106,7 +2106,7 @@ select.kui-ribbon-field:disabled {
   gap: 6px;
   min-width: 0;
   color: var(--kit-text-muted);
-  font-size: 12px;
+  font-size: var(--kui-font-size-sm);
 }
 
 .kui-comment-anchor-label {
@@ -2165,7 +2165,7 @@ select.kui-ribbon-field:disabled {
 .kui-comment-replies,
 .kui-comment-status {
   color: var(--kit-text-muted);
-  font-size: 12px;
+  font-size: var(--kui-font-size-sm);
   white-space: nowrap;
 }
 
@@ -2264,7 +2264,7 @@ select.kui-ribbon-field:disabled {
 
 .kui-comments-panel > .kui-panel-header {
   height: 40px;
-  font-size: 13px;
+  font-size: var(--kui-font-size-md);
 }
 
 .kui-comments-none {
