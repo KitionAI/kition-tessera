@@ -1,6 +1,6 @@
 {
   "name": "@kition/tessera",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Kition Tessera, the design system for professional editors, in one package: design tokens and skins (@kition/tessera/tokens), Tessera Icons (@kition/tessera/icons), and React components styled only through theme tokens (@kition/tessera/ui).",
   "license": "Apache-2.0",
   "homepage": "https://tessera.kition.ai",
