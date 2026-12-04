@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -361,6 +364,63 @@ describe('Tabs menu, compact size and rename', () => {
   })
 })
 
+
+describe('Tabs compact look under the pointer', () => {
+  // The stylesheet's rules that set `background`, each selector with its specificity, in source order.
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  /** A selector's specificity as one number (ids, classes, types); `:not(a, b)` counts its most specific argument. */
+  const specificity = (selector: string): number => {
+    let rest = selector
+    let extra = 0
+    for (let match = /:not\(([^()]*(?:\([^()]*\)[^()]*)*)\)/.exec(rest); match; match = /:not\(([^()]*(?:\([^()]*\)[^()]*)*)\)/.exec(rest)) {
+      extra += Math.max(...match[1].split(',').map((one) => specificity(one.trim())))
+      rest = rest.replace(match[0], ' ')
+    }
+    const ids = (rest.match(/#[\w-]+/g) ?? []).length
+    const classes = (rest.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) ?? []).length
+    const types = (rest.replace(/\[[^\]]+\]/g, '').match(/(?:^|[\s>+~])[a-z][\w-]*/gi) ?? []).length
+    return extra + ids * 10000 + classes * 100 + types
+  }
+  const backgrounds = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body], order) => {
+    const value = /(?:^|;)\s*background:\s*([^;]+)/.exec(body)?.[1].trim()
+    if (!value) return []
+    return selectors
+      .split(/,(?![^()]*\))/)
+      .map((one) => one.trim())
+      .filter((one) => one.includes('kui-tabs') && !one.includes('::'))
+      .map((selector) => ({ selector, value, order, weight: specificity(selector) }))
+  })
+  /** The background the stylesheet gives `element`, hovered (it and its ancestors) or not. */
+  const background = (element: Element, hovered: boolean) => {
+    const marked: Element[] = []
+    for (let node: Element | null = element; node && hovered; node = node.parentElement) {
+      node.setAttribute('data-test-hover', '')
+      marked.push(node)
+    }
+    const matching = backgrounds.filter(({ selector }) => {
+      const plain = selector.replace(/:hover/g, '[data-test-hover]')
+      return element.matches(plain)
+    })
+    for (const node of marked) node.removeAttribute('data-test-hover')
+    matching.sort((a, b) => a.weight - b.weight || a.order - b.order)
+    return matching.at(-1)?.value ?? null
+  }
+
+  it('keeps the open tab on its surface under the pointer; only the other tabs tint', () => {
+    for (const size of ['2xs', '3xs'] as const) {
+      const out = render(<Tabs items={[{ key: 'a', label: 'Sheet1', testId: 'a' }, { key: 'b', label: 'Sheet2', testId: 'b' }]} activeKey="a" size={size} />)
+      const open = out.querySelector('[data-testid="a"]')!
+      const other = out.querySelector('[data-testid="b"]')!
+      expect(open.getAttribute('aria-selected')).toBe('true')
+      expect([size, background(open, false)]).toEqual([size, 'var(--kit-surface)'])
+      expect([size, background(open, true)]).toEqual([size, 'var(--kit-surface)'])
+      expect([size, background(other, false)]).toEqual([size, 'transparent'])
+      expect([size, background(other, true)]).toEqual([size, 'var(--kui-hover)'])
+      act(() => root?.unmount())
+      out.remove()
+    }
+  })
+})
 
 describe('Tabs on an editor page', () => {
   const ITEMS = [

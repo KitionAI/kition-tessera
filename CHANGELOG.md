@@ -28,6 +28,8 @@ is listed under **Changed** with how to move.
   tab ignored Enter in WebKit, which sends no blur to a removed field.
 - `MenuItem`: its label is no box of its own (`.kui-menu-item-label` is `display: contents`), so in
   WebKit the `innerText` of a row without a shortcut or description no longer ends with a line break.
+- Compact `Tabs` (`size`) without an action button: the open tab keeps its surface under the
+  pointer; the hover tint, which outweighed the open tab's look, now applies to the other tabs only.
 
 ## 0.1.0
 

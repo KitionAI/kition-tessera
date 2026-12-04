@@ -5752,7 +5752,8 @@ div.kui-divider::after {
   font-size: var(--kui-font-size-xs);
 }
 
-.kui-tabs[data-size] .kui-tabs-tab:hover:not(:disabled) {
+/* Only a tab that is not open tints under the pointer: the open one keeps its surface. */
+.kui-tabs[data-size] .kui-tabs-tab:hover:not(:disabled):not([aria-selected='true'], [aria-current='page']) {
   background: var(--kui-hover);
 }
 
