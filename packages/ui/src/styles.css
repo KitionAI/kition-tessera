@@ -4816,8 +4816,10 @@ select.kui-ribbon-field:disabled {
   width: 100%;
 }
 
+/* An `auto` basis: WebKit sizes the fit-content panel from the items' bases, and a 0% basis drew
+   the body at its padding's height. */
 .kui-modal[data-fixed] > .kui-modal-body {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   padding: 16px;
   overflow-y: auto;

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -186,6 +188,19 @@ describe('Modal, long and with its own close button', () => {
     const closes = document.querySelectorAll('.kui-modal-close')
     expect(closes).toHaveLength(1)
     expect((closes[0] as HTMLButtonElement).disabled).toBe(true)
+  })
+  it("a fixed modal's body grows from its content, so WebKit does not draw it at its padding's height", () => {
+    // The panel is as tall as its content (`height: fit-content`). WebKit sizes a column flex
+    // panel like this from each item's flex basis: with `flex: 1` (a 0% basis) the body counted as
+    // 0 and was drawn 32px high, its padding only. An `auto` basis counts the content, and the
+    // body still shrinks and scrolls when the panel reaches its maximum height.
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const at = css.indexOf('.kui-modal[data-fixed] > .kui-modal-body {')
+    expect(at).toBeGreaterThan(-1)
+    const rule = css.slice(at, css.indexOf('}', at))
+    expect(rule).toMatch(/flex:\s*1 1 auto;/)
+    expect(rule).toMatch(/min-height:\s*0;/)
+    expect(rule).toMatch(/overflow-y:\s*auto;/)
   })
 })
 
