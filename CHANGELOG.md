@@ -8,6 +8,8 @@ is listed under **Changed** with how to move.
 
 ### Changed
 
+- The npm package and the two crates are version 0.2.0: Kition's vocabulary unification is an
+  incompatible change, so every Kition package moves from 0.1.x to 0.2.0 together.
 - `ExportDialog` passes the selected format’s fields to `onExport(value)`. The destination can
   offer an editable file name, and size fields can offer named width and height presets.
 - `ExportDialog`: a slider field takes `min`, `max` and `step` (0, 100 and 1 by default); its
