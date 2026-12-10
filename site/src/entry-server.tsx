@@ -29,6 +29,16 @@ for (const [path, module] of Object.entries(demoModules)) registerDemo(path.repl
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
+/** This host as a WebSite (schema.org): its own name, so search does not label it with the domain. */
+const WEBSITE = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_NAME,
+  alternateName: ['Tessera', 'tessera.kition.ai'],
+  url: SITE_URL + '/',
+  publisher: { '@type': 'Organization', name: 'Kition', url: 'https://kition.ai' },
+}
+
 /** The page for `route`, at its own path or at `at` (an alias such as `/docs/`, whose canonical stays the route's). */
 export function render(route: Route, at?: string): { path: string; url: string; title: string; description: string; head: string; html: string } {
   const path = at ?? pathOf(route.page, route.detail)
@@ -41,6 +51,8 @@ export function render(route: Route, at?: string): { path: string; url: string; 
     `<meta property="og:description" content="${escape(description)}" />`,
     `<meta property="og:url" content="${escape(url)}" />`,
     `<meta name="twitter:card" content="summary" />`,
+    // The home page names the site for search (Google's site name for this host), published by Kition.
+    ...(route.page === 'home' && !at ? [`<script type="application/ld+json">${JSON.stringify(WEBSITE).replace(/</g, '\\u003c')}</script>`] : []),
   ].join('\n    ')
   return { path, url, title, description, head, html: renderToString(<App path={path} />) }
 }
