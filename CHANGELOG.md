@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.1
+
 ### Changed
 
 - The npm package and the two crates are version 0.2.0: Kition's vocabulary unification is an
