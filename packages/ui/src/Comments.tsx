@@ -6,7 +6,10 @@
  * know no host and no engine: they take the threads (`CommentThreadData`, the model's thread with
  * its anchor) and the person (`me`), and call back; the kit runs the `comment.*` commands.
  *
- * Mentions and reactions appear only when the host gives the document's people (CM-C11).
+ * Mentions and reactions appear only when the host gives the document's people (CM-C11), as a
+ * list (`people`) or a search (`searchPeople`). A name picked after `@` is recorded with the person
+ * and its place in the text (`CommentMention`), and passed with the text to `onAdd`, `onReply` and
+ * `onEdit`; a comment's `mentions` are drawn marked.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type FocusEvent as ReactFocusEvent, type ReactNode } from 'react'
 import { CheckIcon, EllipsisIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
@@ -48,6 +51,21 @@ export type CommentData = {
   created: string
   /** When its text was last changed (ISO 8601). */
   edited?: string
+  /** The people its text mentions, and where; the text is drawn with each of them marked. */
+  mentions?: readonly CommentMention[]
+}
+
+/**
+ * A person mentioned in a comment's text, and where: `start` and `length` are in UTF-16 code units
+ * of the text (JavaScript string indices) and cover the `@Name` written there.
+ */
+export type CommentMention = {
+  /** The person's identity, as the host gives it (`CommentPerson.id`). */
+  person: string
+  /** The person's display name when the mention was written. */
+  name: string
+  start: number
+  length: number
 }
 
 /** A thread (CM-C3): its anchor, whether it is resolved, and its comments, oldest first. */
@@ -102,6 +120,12 @@ export type CommentLabels = {
   emptyMatch: string
   /** The list of people offered after `@`. */
   mention: string
+  /** A mention's accessible name ("Mention: {name}"): `{name}`, the person's. */
+  mentionOf: string
+  /** The list of people while `searchPeople` looks. */
+  peopleSearching: string
+  /** `searchPeople` found nobody. */
+  peopleNone: string
 }
 
 function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLabels {
@@ -142,6 +166,9 @@ function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLab
     search: t('commentsSearch'),
     emptyMatch: t('commentsEmptyMatch'),
     mention: t('commentsMention'),
+    mentionOf: `${t('commentsMention')}: {name}`,
+    peopleSearching: t('loading'),
+    peopleNone: t('noMatches'),
     ...given,
   }
 }
@@ -162,6 +189,75 @@ const mentionOf = (name: string) => new RegExp(`@${name.replace(/[.*+?^${}()|[\]
 
 /** `@` at the start or after a space, then what is typed up to the caret: the query of a mention. */
 const MENTION_QUERY = /(?:^|\s)@([^\s@]*)$/
+
+/** How long the typing pauses before `searchPeople` is asked, ms. */
+const SEARCH_DELAY = 200
+
+/**
+ * The mentions after the text from `from` to `to` was replaced by `inserted` units: those before it
+ * stay, those after it move, and those whose own text it touched are dropped.
+ */
+function shiftMentions(mentions: readonly CommentMention[], from: number, to: number, inserted: number): CommentMention[] {
+  const by = inserted - (to - from)
+  const kept: CommentMention[] = []
+  for (const mention of mentions) {
+    if (mention.start + mention.length <= from) kept.push(mention)
+    else if (mention.start >= to) kept.push(by ? { ...mention, start: mention.start + by } : mention)
+  }
+  return kept
+}
+
+/**
+ * What an edit of the field replaced: `from` to `to` of the text before, by `inserted` units. Of the
+ * two readings of an ambiguous edit (`ab` to `abb`), the one that ends at the caret.
+ */
+function editOf(before: string, after: string, caret: number | null): { from: number; to: number; inserted: number } {
+  const most = Math.min(before.length, after.length)
+  const same = (a: number, b: number) => before.charCodeAt(a) === after.charCodeAt(b)
+  // The longest common start first, then the longest common end of what is left; and the other way round.
+  let start = 0
+  while (start < most && same(start, start)) start++
+  let end = 0
+  while (end < most - start && same(before.length - 1 - end, after.length - 1 - end)) end++
+  if (caret !== null && after.length - end !== caret) {
+    let otherEnd = 0
+    while (otherEnd < most && same(before.length - 1 - otherEnd, after.length - 1 - otherEnd)) otherEnd++
+    let otherStart = 0
+    while (otherStart < most - otherEnd && same(otherStart, otherStart)) otherStart++
+    if (after.length - otherEnd === caret) {
+      start = otherStart
+      end = otherEnd
+    }
+  }
+  return { from: start, to: before.length - end, inserted: after.length - end - start }
+}
+
+/** A comment's text with its mentions marked; the rest stays plain text. Mentions out of the text or over another are left out. */
+function commentText(body: string, mentions: readonly CommentMention[] | undefined, label: string): ReactNode {
+  if (!mentions?.length) return body
+  const parts: ReactNode[] = []
+  let at = 0
+  for (const mention of [...mentions].sort((a, b) => a.start - b.start)) {
+    const end = mention.start + mention.length
+    if (mention.start < at || mention.length <= 0 || end > body.length) continue
+    if (mention.start > at) parts.push(body.slice(at, mention.start))
+    parts.push(
+      <span key={mention.start} className="kui-comment-mention" role="group" aria-label={fill(label, { name: mention.name })} data-person={mention.person}>
+        {body.slice(mention.start, end)}
+      </span>,
+    )
+    at = end
+  }
+  if (at < body.length) parts.push(body.slice(at))
+  return parts
+}
+
+/** Whether an edit left a comment's mentions as they were (absent and none alike). */
+function sameMentions(a: readonly CommentMention[] | undefined, b: readonly CommentMention[] | undefined): boolean {
+  const left = a ?? []
+  const right = b ?? []
+  return left.length === right.length && left.every((each, index) => each.person === right[index].person && each.name === right[index].name && each.start === right[index].start && each.length === right[index].length)
+}
 
 /* CommentMarker */
 
@@ -283,8 +379,12 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
 /* CommentComposer */
 
 export type CommentComposerProps = {
-  /** Sends the text (trimmed, not empty); the field empties. */
-  onSubmit: (body: string) => void
+  /**
+   * Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after
+   * `@` that are still whole in the text, at their places in the text sent; it is passed when there
+   * are any, or when `initialMentions` was given (an edit: `[]` when none are left).
+   */
+  onSubmit: (body: string, mentions?: CommentMention[]) => void
   /** Escape. */
   onCancel?: () => void
   placeholder?: string
@@ -294,6 +394,8 @@ export type CommentComposerProps = {
   cancelButton?: boolean
   /** The text at first (an edit). */
   initialValue?: string
+  /** The mentions of `initialValue` (an edit): kept, and moved with the text, as the text is edited. */
+  initialMentions?: readonly CommentMention[]
   autoFocus?: boolean
   disabled?: boolean
   /** Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11). */
@@ -303,15 +405,23 @@ export type CommentComposerProps = {
    * follows; Up, Down, Enter or Tab (or a click) writes `@Name ` in its place, Escape keeps the text.
    */
   people?: readonly CommentPerson[]
+  /**
+   * The document's people as a search (CM-C11), over `people`: asked for what follows `@` once the
+   * typing pauses; the list says it is searching until the answer, and an answer to a query typed
+   * over since is dropped.
+   */
+  searchPeople?: (query: string) => Promise<CommentPerson[]>
   labels?: Partial<CommentLabels>
   /** Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`. */
   testId?: string
 }
 
 /** A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as the Send button does; Escape cancels (CM-C9). */
-export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialValue = '', autoFocus = false, disabled = false, mentions, people, labels: given, testId = 'comment-composer' }: CommentComposerProps) {
+export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialValue = '', initialMentions, autoFocus = false, disabled = false, mentions, people, searchPeople, labels: given, testId = 'comment-composer' }: CommentComposerProps) {
   const labels = useCommentLabels(given)
   const [body, setBody] = useState(initialValue)
+  // The names picked (and an edit's own), at their places in `body`.
+  const [marked, setMarked] = useState<readonly CommentMention[]>(initialMentions ?? [])
   const field = useRef<HTMLTextAreaElement>(null)
   const [caret, setCaret] = useState(initialValue.length)
   // Escape closes the list until the caret moves; a chosen name puts the caret after it.
@@ -322,14 +432,41 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
     field.current?.setSelectionRange(placeCaret.current, placeCaret.current)
     placeCaret.current = null
   })
-  const query = people?.length && !disabled ? MENTION_QUERY.exec(body.slice(0, caret))?.[1] : undefined
-  const found = query === undefined || dismissed === caret ? [] : people!.filter((person) => person.name.toLowerCase().includes(query.toLowerCase()))
+  const query = (searchPeople || people?.length) && !disabled ? MENTION_QUERY.exec(body.slice(0, caret))?.[1] : undefined
+  const asking = query !== undefined && dismissed !== caret
+  // A search: asked once the typing pauses; its answer counts only while its query is the one typed.
+  const [answer, setAnswer] = useState<{ query: string; people: readonly CommentPerson[] } | null>(null)
+  const search = useRef(searchPeople)
+  search.current = searchPeople
+  const searching = searchPeople !== undefined && asking
+  useEffect(() => {
+    if (!searching || query === undefined) return undefined
+    let current = true
+    const timer = setTimeout(() => {
+      const settle = (found: readonly CommentPerson[]) => {
+        if (current) setAnswer({ query, people: found })
+      }
+      // A search that fails, or throws, found nobody.
+      try {
+        search.current?.(query).then(settle, () => settle([]))
+      } catch {
+        settle([])
+      }
+    }, SEARCH_DELAY)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [searching, query])
+  const answered = searchPeople !== undefined && answer !== null && answer.query === query
+  const offered = !asking ? [] : searchPeople ? (answered ? answer.people : []) : people!.filter((person) => person.name.toLowerCase().includes(query.toLowerCase()))
   const mention = (id: string) => {
-    const person = people?.find((each) => each.id === id)
+    const person = offered.find((each) => each.id === id)
     if (!person || query === undefined) return
     const start = caret - query.length - 1
     const text = `@${person.name} `
     setBody(`${body.slice(0, start)}${text}${body.slice(caret)}`)
+    setMarked((now) => [...shiftMentions(now, start, caret, text.length), { person: person.id, name: person.name, start, length: person.name.length + 1 }].sort((a, b) => a.start - b.start))
     setCaret(start + text.length)
     placeCaret.current = start + text.length
   }
@@ -343,8 +480,14 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
   const send = () => {
     const text = body.trim()
     if (!text || disabled) return
-    onSubmit(text)
+    // The spaces trimmed from the start move the mentions with the text.
+    const lead = body.length - body.trimStart().length
+    const sent = marked.map((each) => ({ ...each, start: each.start - lead })).filter((each) => each.start >= 0 && each.length > 0 && each.start + each.length <= text.length)
+    if (sent.length || initialMentions !== undefined) onSubmit(text, sent)
+    else onSubmit(text)
     setBody('')
+    setMarked([])
+    setDismissed(null)
   }
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229 || event.defaultPrevented) return
@@ -362,10 +505,17 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
   return (
     <div className="kui-comment-composer" data-testid={testId}>
       <Textarea ref={field} value={body} placeholder={name} aria-label={name} rows={1} autoSize={{ minRows: 1, maxRows: 8 }} disabled={disabled} onChange={(event) => {
-          setBody(event.target.value)
+          const next = event.target.value
+          if (marked.length) {
+            const edit = editOf(body, next, event.target.selectionStart)
+            setMarked(shiftMentions(marked, edit.from, edit.to, edit.inserted))
+          }
+          setBody(next)
           setCaret(event.target.selectionStart)
         }} onSelect={(event) => setCaret(event.currentTarget.selectionStart)} onKeyDown={onKeyDown} data-testid={`${testId}-input`} />
-      {found.length ? <SuggestionList label={labels.mention} rows={found.map((person) => ({ key: person.id, label: person.name }))} anchor={field} side="below" align="start" keysFrom={field} resetKey={query} wrap tabActivates maxHeight={200} onActivate={mention} onClose={() => setDismissed(caret)} testId={`${testId}-people`} /> : null}
+      {offered.length || searching ? (
+        <SuggestionList label={labels.mention} rows={offered.map((person) => ({ key: person.id, label: person.name }))} empty={answered ? labels.peopleNone : labels.peopleSearching} anchor={field} side="below" align="start" keysFrom={field} resetKey={query} wrap tabActivates maxHeight={200} onActivate={mention} onClose={() => setDismissed(caret)} testId={`${testId}-people`} />
+      ) : null}
       <div className="kui-comment-composer-actions">
         {mentions?.((text) => {
           setBody((now) => now + text)
@@ -397,8 +547,10 @@ export type CommentThreadProps = {
   selected?: boolean
   /** A press on the thread (in the panel: select it and show its anchor). */
   onSelect?: () => void
-  onReply?: (body: string) => void
-  onEdit?: (comment: string, body: string) => void
+  /** A reply sent; `mentions` as `CommentComposer` passes them (only when there are any). */
+  onReply?: (body: string, mentions?: CommentMention[]) => void
+  /** A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). */
+  onEdit?: (comment: string, body: string, mentions?: CommentMention[]) => void
   /** Deletes one comment (the kit deletes the thread with its first comment, if it does so). */
   onDelete?: (comment: string) => void
   onResolve?: (resolved: boolean) => void
@@ -411,8 +563,10 @@ export type CommentThreadProps = {
   /** The reply field takes the keyboard as the thread opens. */
   autoFocus?: boolean
   formatTime?: (created: string) => string
-  /** The document's people (CM-C11): without them no mentions or reactions show. */
+  /** The document's people (CM-C11): without them (or `searchPeople`) no mentions show, and without them no reactions. */
   people?: readonly CommentPerson[]
+  /** The document's people as a search, over `people`, for the names offered after `@` in the reply and edit fields. */
+  searchPeople?: (query: string) => Promise<CommentPerson[]>
   /** A comment's reactions, drawn under it while `people` is given. */
   renderReactions?: (comment: CommentData) => ReactNode
   /** Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end. */
@@ -436,13 +590,15 @@ export type CommentThreadProps = {
 }
 
 /** A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen. */
-export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
+export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, searchPeople, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
   const labels = useCommentLabels(given)
   const [editing, setEditing] = useState<string | null>(null)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const menuItems = threadMenu?.(thread)
   const hasMenu = menuItems !== undefined && menuItems !== null && menuItems !== false
   const social = people !== undefined && people.length > 0
+  // Names are offered after `@` from a search too.
+  const naming = social || searchPeople !== undefined
   const shown = compact ? thread.comments.slice(0, 1) : thread.comments
   const replies = thread.comments.length - 1
   /** A double-click in a field selects a word; anywhere else in the thread it activates. */
@@ -583,21 +739,26 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
               <div onClick={(event) => event.stopPropagation()}>
                 <CommentComposer
                   initialValue={comment.body}
+                  initialMentions={comment.mentions}
                   autoFocus
                   cancelButton
                   submitLabel={labels.save}
                   labels={given}
                   onCancel={() => setEditing(null)}
-                  onSubmit={(body) => {
+                  onSubmit={(body, mentions) => {
                     setEditing(null)
-                    if (body !== comment.body) onEdit(comment.id, body)
+                    if (body === comment.body && sameMentions(mentions, comment.mentions)) return
+                    if (mentions) onEdit(comment.id, body, mentions)
+                    else onEdit(comment.id, body)
                   }}
+                  people={social ? people : undefined}
+                  searchPeople={searchPeople}
                   testId={`${testId}-editor`}
                 />
               </div>
             ) : (
               <div className="kui-comment-body" data-testid={`${testId}-body`}>
-                {comment.body}
+                {commentText(comment.body, comment.mentions, labels.mentionOf)}
               </div>
             )}
             {social && renderReactions ? <div className="kui-comment-reactions">{renderReactions(comment)}</div> : null}
@@ -616,10 +777,11 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
             placeholder={labels.replyPlaceholder}
             autoFocus={autoFocus}
             labels={given}
-            onSubmit={onReply}
+            onSubmit={(body, mentions) => (mentions ? onReply(body, mentions) : onReply(body))}
             onCancel={onClose}
-            mentions={social ? renderMentions : undefined}
+            mentions={naming ? renderMentions : undefined}
             people={social ? people : undefined}
+            searchPeople={searchPeople}
             testId={`${testId}-reply`}
           />
         </div>
@@ -660,16 +822,26 @@ export type CommentsPanelProps = {
   onNew?: () => void
   /** Where a new thread goes: its field shows first, with the anchor's label. */
   newThread?: CommentAnchor | null
-  onAdd?: (anchor: CommentAnchor, body: string) => void
+  /** A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any. */
+  onAdd?: (anchor: CommentAnchor, body: string, mentions?: CommentMention[]) => void
   onCancelNew?: () => void
-  onReply?: (thread: string, body: string) => void
-  onEdit?: (thread: string, comment: string, body: string) => void
+  /** A reply sent; `mentions` only when there are any. */
+  onReply?: (thread: string, body: string, mentions?: CommentMention[]) => void
+  /** A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). */
+  onEdit?: (thread: string, comment: string, body: string, mentions?: CommentMention[]) => void
   onDelete?: (thread: string, comment: string) => void
   onResolve?: (thread: string, resolved: boolean) => void
   /** Whether a thread's place is gone (CM-C4): it stays listed with its quote and label. */
   isOrphaned?: (thread: CommentThreadData) => boolean
   formatTime?: (created: string) => string
+  /** The document's people (CM-C11): offered after `@` in the fields, and the reactions shown. */
   people?: readonly CommentPerson[]
+  /**
+   * The document's people as a search (CM-C11), for the names offered after `@`: asked once the
+   * typing pauses, with "Loading" until it answers and "No matches" for none. Over `people`
+   * when both are given.
+   */
+  searchPeople?: (query: string) => Promise<CommentPerson[]>
   renderReactions?: (thread: CommentThreadData, comment: CommentData) => ReactNode
   renderMentions?: (insert: (text: string) => void) => ReactNode
   labels?: Partial<CommentLabels>
@@ -686,8 +858,8 @@ export type CommentsPanelProps = {
   onActivate?: (thread: CommentThreadData, comment?: CommentData) => void
   /**
    * The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the
-   * threads `me` wrote in or that mention them (`@Name`, their name in `people`), `unread` those
-   * in `unreadIds`.
+   * threads `me` wrote in or that mention them (a comment's `mentions` naming `me`; for a comment
+   * without `mentions`, `@Name` in its text, their name in `people`), `unread` those in `unreadIds`.
    */
   filters?: readonly CommentFilter[]
   /** The ids of the threads with something the person has not read (for the `unread` filter). */
@@ -787,7 +959,7 @@ function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
  * More than 50 threads: only those in view and a margin are drawn (the selected thread and the one with
  * the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.
  */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
   const [ownSort, setOwnSort] = useState<CommentSort>(givenSort ?? 'position')
   const sort = onSortChange ? (givenSort ?? 'position') : ownSort
@@ -816,7 +988,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
         case 'resolved':
           return thread.resolved
         case 'mine':
-          return me !== null && thread.comments.some((comment) => comment.author === me || (mention !== null && mention.test(comment.body)))
+          return me !== null && thread.comments.some((comment) => comment.author === me || (comment.mentions ? comment.mentions.some((each) => each.person === me) : mention !== null && mention.test(comment.body)))
         case 'unread':
           return unread.has(thread.id)
         default:
@@ -1099,12 +1271,13 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
           showAnchor
           orphaned={isOrphaned?.(thread) ?? false}
           onSelect={onSelect ? () => onSelect(thread.id) : undefined}
-          onReply={onReply ? (text) => onReply(thread.id, text) : undefined}
-          onEdit={onEdit ? (comment, text) => onEdit(thread.id, comment, text) : undefined}
+          onReply={onReply ? (text, mentions) => (mentions ? onReply(thread.id, text, mentions) : onReply(thread.id, text)) : undefined}
+          onEdit={onEdit ? (comment, text, mentions) => (mentions ? onEdit(thread.id, comment, text, mentions) : onEdit(thread.id, comment, text)) : undefined}
           onDelete={onDelete ? (comment) => onDelete(thread.id, comment) : undefined}
           onResolve={onResolve ? (resolved) => onResolve(thread.id, resolved) : undefined}
           formatTime={formatTime}
           people={people}
+          searchPeople={searchPeople}
           renderReactions={renderReactions ? (comment) => renderReactions(thread, comment) : undefined}
           renderMentions={renderMentions}
           onActivate={onActivate}
@@ -1140,7 +1313,17 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
               {newThread.quote ? <q className="kui-comment-quote">{newThread.quote}</q> : null}
             </div>
           ) : null}
-          <CommentComposer autoFocus cancelButton labels={given} onSubmit={(text) => onAdd(newThread, text)} onCancel={onCancelNew} mentions={people?.length ? renderMentions : undefined} people={people} testId={`${testId}-composer`} />
+          <CommentComposer
+            autoFocus
+            cancelButton
+            labels={given}
+            onSubmit={(text, mentions) => (mentions ? onAdd(newThread, text, mentions) : onAdd(newThread, text))}
+            onCancel={onCancelNew}
+            mentions={people?.length || searchPeople ? renderMentions : undefined}
+            people={people}
+            searchPeople={searchPeople}
+            testId={`${testId}-composer`}
+          />
         </div>
       ) : null}
       {empty ? (

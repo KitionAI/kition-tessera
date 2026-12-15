@@ -296,3 +296,28 @@ describe('CommentsPanel with 2,000 threads', () => {
     }
   })
 })
+
+describe('CommentsPanel with 2,000 threads whose comments carry mentions (office-comments-1214 N1)', () => {
+  /** Every fifth thread mentions Cy (by id, in `mentions`); the others mention Bo. */
+  const MENTIONING: CommentThreadData[] = BIG.map((thread, at) => {
+    const [first, ...rest] = thread.comments
+    const name = at % 5 === 0 ? 'Cy' : 'Bo'
+    const body = `@${name} ${first.body}`
+    return { ...thread, comments: [{ ...first, body, mentions: [{ person: `user:${name.toLowerCase()}`, name, start: 0, length: name.length + 1 }] }, ...rest] }
+  })
+
+  it('lists under Mine the threads that mention the person, windowed, each mention marked', () => {
+    render(<Harness threads={MENTIONING} me="user:cy" />)
+    measure('filter: mine by mentions', () => act(() => byTest('comments-panel-filter-mine')!.click()))
+    expect(byTest('comments-panel-count')?.textContent).toBe('400')
+    expect(scroller().hasAttribute('data-virtual')).toBe(true)
+    expect(drawn().length).toBeGreaterThan(0)
+    expect(drawn().length).toBeLessThan(60)
+    expect(drawnIds().every((id) => Number(id!.slice(1)) % 5 === 0)).toBe(true)
+    const marks = drawn().map((thread) => thread.querySelector('.kui-comment-mention')?.getAttribute('aria-label'))
+    expect(marks.every((mark) => mark === 'Mention: Cy')).toBe(true)
+    scrollTo(40_000)
+    expect(drawnIds()[0]).not.toBe('t0')
+    expect(drawn().every((thread) => thread.querySelector('.kui-comment-mention')?.textContent === '@Cy')).toBe(true)
+  })
+})

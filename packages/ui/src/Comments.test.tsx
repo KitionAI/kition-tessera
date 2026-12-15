@@ -761,3 +761,306 @@ describe('Comments: mentions in Mine, a search over the anchor, and names after 
     expect([...document.querySelectorAll('[data-testid="comments-panel-composer-people"] [role="option"]')].map((row) => row.textContent)).toEqual(['Cy Lane'])
   })
 })
+
+describe('Comments: mentions recorded with who and where, and people found as typed (office-comments-1214 N1)', () => {
+  const PEOPLE = [
+    { id: 'user:ann', name: 'Ann' },
+    { id: 'user:bo', name: 'Bo' },
+    { id: 'user:cy', name: 'Cy Lane' },
+  ]
+  const field = (id: string) => byTest(id) as HTMLTextAreaElement
+  const names = (testId = 'comment-composer') => [...document.querySelectorAll(`[data-testid="${testId}-people"] [role="option"]`)].map((row) => row.textContent)
+  /** Types `text` with the caret at `caret` afterwards, as a key press or a paste leaves it. */
+  function typeAt(input: HTMLTextAreaElement, text: string, caret: number) {
+    act(() => {
+      nativeTextareaValue.call(input, text)
+      input.setSelectionRange(caret, caret)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+  /** Types `text` (the caret after it) and picks `name` from the list of people. */
+  function pick(input: HTMLTextAreaElement, text: string, name: string, testId = 'comment-composer') {
+    type(input, text)
+    const row = [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}-people"] [role="option"]`)].find((each) => each.textContent === name)
+    press(row!)
+  }
+
+  it('records the person and the place of each name picked after @, in UTF-16 units of the text sent', () => {
+    const onSubmit = vi.fn()
+    render(<CommentComposer people={PEOPLE} onSubmit={onSubmit} />)
+    const input = field('comment-composer-input')
+    act(() => input.focus())
+    pick(input, 'Thanks @la', 'Cy Lane')
+    expect(input.value).toBe('Thanks @Cy Lane ')
+    pick(input, 'Thanks @Cy Lane and 😀 @b', 'Bo')
+    key(input, 'Enter', { metaKey: true })
+    // The emoji is two UTF-16 units: Bo's mention starts at 23.
+    expect(onSubmit).toHaveBeenCalledWith('Thanks @Cy Lane and 😀 @Bo', [
+      { person: 'user:cy', name: 'Cy Lane', start: 7, length: 8 },
+      { person: 'user:bo', name: 'Bo', start: 23, length: 3 },
+    ])
+    // A text without a picked name is sent alone, as before.
+    type(input, 'No names @Bo ')
+    key(input, 'Enter', { metaKey: true })
+    expect(onSubmit.mock.calls[1]).toEqual(['No names @Bo'])
+  })
+
+  it('moves a mention when the text before it changes, keeps it when the text after it does, and drops it when its own text changes', () => {
+    const onSubmit = vi.fn()
+    render(<CommentComposer people={PEOPLE} onSubmit={onSubmit} />)
+    const input = field('comment-composer-input')
+    act(() => input.focus())
+    pick(input, 'ok @b', 'Bo')
+    expect(input.value).toBe('ok @Bo ')
+    // Typed before it: it moves.
+    typeAt(input, 'Yes ok @Bo ', 4)
+    // An @ typed just before its @ (the caret says where): it moves by one.
+    typeAt(input, 'Yes ok @@Bo ', 8)
+    // Typed after it.
+    type(input, 'Yes ok @@Bo please')
+    key(input, 'Enter', { metaKey: true })
+    expect(onSubmit).toHaveBeenLastCalledWith('Yes ok @@Bo please', [{ person: 'user:bo', name: 'Bo', start: 8, length: 3 }])
+
+    pick(input, '@b', 'Bo')
+    pick(input, '@Bo @c', 'Cy Lane')
+    expect(input.value).toBe('@Bo @Cy Lane ')
+    // A letter deleted inside Bo's mention: it is dropped; Cy Lane's moves back by one.
+    typeAt(input, '@B @Cy Lane ', 2)
+    // The caret after `@B` offers Bo again: Escape closes the list, then the text is sent.
+    key(input, 'Escape')
+    key(input, 'Enter', { metaKey: true })
+    expect(onSubmit).toHaveBeenLastCalledWith('@B @Cy Lane', [{ person: 'user:cy', name: 'Cy Lane', start: 3, length: 8 }])
+
+    // Spaces trimmed from the start move the mentions with the text.
+    type(input, '   ')
+    pick(input, '   @a', 'Ann')
+    key(input, 'Enter', { metaKey: true })
+    expect(onSubmit).toHaveBeenLastCalledWith('@Ann', [{ person: 'user:ann', name: 'Ann', start: 0, length: 4 }])
+
+    // A name picked in place of a mention's own text replaces that mention.
+    pick(input, '@a', 'Ann')
+    typeAt(input, '@Ann', 4)
+    pick(input, '@Ann', 'Ann')
+    key(input, 'Enter', { metaKey: true })
+    expect(onSubmit).toHaveBeenLastCalledWith('@Ann', [{ person: 'user:ann', name: 'Ann', start: 0, length: 4 }])
+  })
+
+  it('draws each mention marked, with its name for assistive technology, and the rest as plain text', () => {
+    const thread: CommentThreadData = {
+      id: 't9',
+      anchor: { ids: ['x'] },
+      resolved: false,
+      comments: [
+        {
+          id: 'c9',
+          author: 'user:ann',
+          name: 'Ann',
+          body: '<b>bold?</b> @Bo and @Cy Lane, see',
+          created: '2026-12-01T12:00:00Z',
+          mentions: [
+            { person: 'user:cy', name: 'Cy Lane', start: 21, length: 8 },
+            { person: 'user:bo', name: 'Bo', start: 13, length: 3 },
+            // Out of the text, and over another mention: not drawn.
+            { person: 'user:ann', name: 'Ann', start: 30, length: 40 },
+            { person: 'user:ann', name: 'Ann', start: 14, length: 4 },
+          ],
+        },
+        { id: 'c10', author: 'user:bo', name: 'Bo', body: 'Plain @Ann', created: '2026-12-01T12:05:00Z' },
+      ],
+    }
+    render(<CommentThread thread={thread} me="user:ann" />)
+    const [first, second] = allByTest('comment-thread-body')
+    expect(first.textContent).toBe('<b>bold?</b> @Bo and @Cy Lane, see')
+    expect(first.querySelector('b')).toBeNull()
+    const marks = [...first.querySelectorAll<HTMLElement>('.kui-comment-mention')]
+    expect(marks.map((mark) => [mark.textContent, mark.getAttribute('aria-label'), mark.dataset.person])).toEqual([
+      ['@Bo', 'Mention: Bo', 'user:bo'],
+      ['@Cy Lane', 'Mention: Cy Lane', 'user:cy'],
+    ])
+    expect(second.textContent).toBe('Plain @Ann')
+    expect(second.querySelector('.kui-comment-mention')).toBeNull()
+  })
+
+  it('keeps a comment’s mentions through an edit, and sends none left when their text is gone', () => {
+    const onEdit = vi.fn()
+    const thread: CommentThreadData = {
+      id: 't9',
+      anchor: { ids: ['x'] },
+      resolved: false,
+      comments: [{ id: 'c9', author: 'user:ann', name: 'Ann', body: 'Ask @Bo', created: '2026-12-01T12:00:00Z', mentions: [{ person: 'user:bo', name: 'Bo', start: 4, length: 3 }] }],
+    }
+    render(<CommentThread thread={thread} me="user:ann" onEdit={onEdit} people={PEOPLE} />)
+    press(byTest('comment-thread-edit'))
+    const editor = field('comment-thread-editor-input')
+    typeAt(editor, 'Please ask @Bo', 8)
+    key(editor, 'Enter', { metaKey: true })
+    expect(onEdit).toHaveBeenLastCalledWith('c9', 'Please ask @Bo', [{ person: 'user:bo', name: 'Bo', start: 11, length: 3 }])
+    press(byTest('comment-thread-edit'))
+    const again = field('comment-thread-editor-input')
+    typeAt(again, 'Ask', 3)
+    key(again, 'Enter', { metaKey: true })
+    expect(onEdit).toHaveBeenLastCalledWith('c9', 'Ask', [])
+    // The edit's field offers the people too, and records a name picked there.
+    press(byTest('comment-thread-edit'))
+    pick(field('comment-thread-editor-input'), 'Ask @Bo and @c', 'Cy Lane', 'comment-thread-editor')
+    key(field('comment-thread-editor-input'), 'Enter', { metaKey: true })
+    expect(onEdit).toHaveBeenLastCalledWith('c9', 'Ask @Bo and @Cy Lane', [
+      { person: 'user:bo', name: 'Bo', start: 4, length: 3 },
+      { person: 'user:cy', name: 'Cy Lane', start: 12, length: 8 },
+    ])
+  })
+
+  it('passes the mentions of a new thread, a reply and an edit through the panel, and calls as before without any', () => {
+    const onAdd = vi.fn()
+    const onReply = vi.fn()
+    const onEdit = vi.fn()
+    const anchor = { ids: ['cell-B4'], label: 'B4' }
+    render(<PanelHarness people={PEOPLE} newThread={anchor} onAdd={onAdd} onReply={onReply} onEdit={onEdit} />)
+    pick(field('comments-panel-composer-input'), 'Check @b', 'Bo', 'comments-panel-composer')
+    key(field('comments-panel-composer-input'), 'Enter', { metaKey: true })
+    expect(onAdd).toHaveBeenLastCalledWith(anchor, 'Check @Bo', [{ person: 'user:bo', name: 'Bo', start: 6, length: 3 }])
+    type(field('comments-panel-composer-input'), 'Check this')
+    key(field('comments-panel-composer-input'), 'Enter', { metaKey: true })
+    expect(onAdd.mock.calls[1]).toEqual([anchor, 'Check this'])
+
+    press(allByTest('comments-panel-thread')[0])
+    pick(field('comments-panel-thread-reply-input'), '@cy', 'Cy Lane', 'comments-panel-thread-reply')
+    key(field('comments-panel-thread-reply-input'), 'Enter', { metaKey: true })
+    expect(onReply).toHaveBeenLastCalledWith('t1', '@Cy Lane', [{ person: 'user:cy', name: 'Cy Lane', start: 0, length: 8 }])
+    type(field('comments-panel-thread-reply-input'), 'Thanks')
+    key(field('comments-panel-thread-reply-input'), 'Enter', { metaKey: true })
+    expect(onReply.mock.calls[1]).toEqual(['t1', 'Thanks'])
+
+    press(byTest('comments-panel-thread-edit'))
+    pick(field('comments-panel-thread-editor-input'), 'Make the title larger, @b', 'Bo', 'comments-panel-thread-editor')
+    key(field('comments-panel-thread-editor-input'), 'Enter', { metaKey: true })
+    expect(onEdit).toHaveBeenLastCalledWith('t1', 'c1', 'Make the title larger, @Bo', [{ person: 'user:bo', name: 'Bo', start: 23, length: 3 }])
+  })
+
+  it('lists under Mine the threads whose mentions name the person, and reads the text only of comments without mentions', () => {
+    const threads: CommentThreadData[] = [
+      { id: 'm1', anchor: {}, resolved: false, comments: [{ id: 'k1', author: 'user:ann', body: 'Over to @Cy', created: '2026-12-01T12:00:00Z', mentions: [{ person: 'user:cy', name: 'Cy', start: 8, length: 3 }] }] },
+      // The text names Cy Lane but the mentions say Bo: not Cy's.
+      { id: 'm2', anchor: {}, resolved: false, comments: [{ id: 'k2', author: 'user:ann', body: '@Cy Lane and @Bo', created: '2026-12-01T12:01:00Z', mentions: [{ person: 'user:bo', name: 'Bo', start: 13, length: 3 }] }] },
+      { id: 'm3', anchor: {}, resolved: false, comments: [{ id: 'k3', author: 'user:ann', body: '@Cy Lane by name only', created: '2026-12-01T12:02:00Z' }] },
+      { id: 'm4', anchor: {}, resolved: false, comments: [{ id: 'k4', author: 'user:ann', body: 'Nobody', created: '2026-12-01T12:03:00Z', mentions: [] }] },
+    ]
+    const listed = () => allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)
+    render(<CommentsPanel threads={threads} me="user:cy" people={PEOPLE} filters={['all', 'mine']} />)
+    press(byTest('comments-panel-filter-mine'))
+    expect(listed()).toEqual(['m1', 'm3'])
+    act(() => root!.unmount())
+    // Without the document's people a mention still names the person.
+    render(<CommentsPanel threads={threads} me="user:cy" filters={['all', 'mine']} />)
+    press(byTest('comments-panel-filter-mine'))
+    expect(listed()).toEqual(['m1'])
+  })
+
+  describe('searchPeople', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    /** A search the test answers: each call waits for `answer`. */
+    function searcher() {
+      const calls: { query: string; resolve: (people: { id: string; name: string }[]) => void; reject: (error: Error) => void }[] = []
+      const search = vi.fn(
+        (query: string) =>
+          new Promise<{ id: string; name: string }[]>((resolve, reject) => {
+            calls.push({ query, resolve, reject })
+          }),
+      )
+      return { search, calls }
+    }
+    const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+    const answer = async (call: { resolve: (people: { id: string; name: string }[]) => void }, people: { id: string; name: string }[]) => {
+      await act(async () => {
+        call.resolve(people)
+        await Promise.resolve()
+      })
+    }
+    const state = (testId = 'comment-composer') => byTest(`${testId}-people`)?.querySelector('.kui-list-empty')?.textContent ?? null
+
+    it('asks once the typing pauses, shows that it is searching, and lists what comes back', async () => {
+      vi.useFakeTimers()
+      const { search, calls } = searcher()
+      const onSubmit = vi.fn()
+      render(<CommentComposer searchPeople={search} onSubmit={onSubmit} />)
+      const input = field('comment-composer-input')
+      act(() => input.focus())
+      type(input, 'Hi @')
+      type(input, 'Hi @c')
+      type(input, 'Hi @cy')
+      expect(state()).toBe('Loading')
+      expect(search).not.toHaveBeenCalled()
+      wait(300)
+      expect(search).toHaveBeenCalledTimes(1)
+      expect(search).toHaveBeenCalledWith('cy')
+      await answer(calls[0], [{ id: 'user:cy', name: 'Cy Lane' }])
+      expect(names()).toEqual(['Cy Lane'])
+      key(input, 'Enter')
+      expect(input.value).toBe('Hi @Cy Lane ')
+      key(input, 'Enter', { metaKey: true })
+      expect(onSubmit).toHaveBeenCalledWith('Hi @Cy Lane', [{ person: 'user:cy', name: 'Cy Lane', start: 3, length: 8 }])
+    })
+
+    it('drops the answer of a query typed over, and says when nobody is found or the search fails', async () => {
+      vi.useFakeTimers()
+      const { search, calls } = searcher()
+      render(<CommentComposer searchPeople={search} onSubmit={() => undefined} />)
+      const input = field('comment-composer-input')
+      act(() => input.focus())
+      type(input, '@a')
+      wait(300)
+      type(input, '@an')
+      wait(300)
+      expect(calls.map((call) => call.query)).toEqual(['a', 'an'])
+      await answer(calls[1], [{ id: 'user:ann', name: 'Ann' }])
+      // The older query answers late: it is not shown.
+      await answer(calls[0], [{ id: 'user:al', name: 'Al' }])
+      expect(names()).toEqual(['Ann'])
+      type(input, '@zz')
+      wait(300)
+      await answer(calls[2], [])
+      expect(names()).toEqual([])
+      expect(state()).toBe('No matches')
+      type(input, '@q')
+      wait(300)
+      await act(async () => {
+        calls[3].reject(new Error('offline'))
+        await Promise.resolve()
+      })
+      expect(state()).toBe('No matches')
+      // Escape closes it, and no query is asked without an @.
+      key(input, 'Escape')
+      expect(byTest('comment-composer-people')).toBeNull()
+      type(input, 'plain text')
+      wait(300)
+      expect(search).toHaveBeenCalledTimes(4)
+    })
+
+    it('wins over the static people, and reaches the reply field and the panel’s new thread', async () => {
+      vi.useFakeTimers()
+      const { search, calls } = searcher()
+      render(<CommentComposer people={PEOPLE} searchPeople={search} onSubmit={() => undefined} />)
+      type(field('comment-composer-input'), '@')
+      expect(state()).toBe('Loading')
+      wait(300)
+      await answer(calls[0], [{ id: 'user:dee', name: 'Dee' }])
+      expect(names()).toEqual(['Dee'])
+      act(() => root!.unmount())
+
+      render(<CommentThread thread={THREADS[0]} me="user:ann" onReply={() => undefined} searchPeople={search} />)
+      type(field('comment-thread-reply-input'), '@d')
+      wait(300)
+      await answer(calls[1], [{ id: 'user:dee', name: 'Dee' }])
+      expect(names('comment-thread-reply')).toEqual(['Dee'])
+      act(() => root!.unmount())
+
+      render(<CommentsPanel threads={[]} me="user:ann" searchPeople={search} newThread={{ ids: ['x'] }} onAdd={() => undefined} />)
+      type(field('comments-panel-composer-input'), '@d')
+      wait(300)
+      await answer(calls[2], [{ id: 'user:dee', name: 'Dee' }])
+      expect(names('comments-panel-composer')).toEqual(['Dee'])
+    })
+  })
+})

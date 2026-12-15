@@ -2194,6 +2194,14 @@ select.kui-ribbon-field:disabled {
   line-height: 1.5;
 }
 
+.kui-comment-mention {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--kit-primary-soft);
+  color: var(--kit-primary);
+  font-weight: 500;
+}
+
 .kui-comment-reactions {
   display: flex;
   flex-wrap: wrap;

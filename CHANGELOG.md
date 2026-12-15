@@ -6,6 +6,28 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Added
+
+- Comments record mentions. A name picked after `@` is kept as a `CommentMention`
+  (`{ person, name, start, length }`, `start` and `length` in UTF-16 code units of the text) and
+  moves with the text as it is edited; a mention whose own text is changed or deleted is dropped.
+  `CommentsPanel` passes them last: `onAdd(anchor, body, mentions?)`,
+  `onReply(thread, body, mentions?)` and `onEdit(thread, comment, body, mentions?)` (the same on
+  `CommentThread` and `CommentComposer`'s `onSubmit`). They are passed only when there are any, or,
+  for an edit, when the comment had `mentions` (`[]` when none are left), so a caller that takes
+  the text alone works as before.
+- `CommentData.mentions`: the comment's text is drawn with each mention marked
+  (`span.kui-comment-mention`, named "Mention: Name"); an edit keeps them.
+- `searchPeople` on `CommentsPanel`, `CommentThread` and `CommentComposer`: the names offered after
+  `@` come from the host's search, asked once the typing pauses, with "Loading" and "No matches";
+  the answer to a query typed over is dropped. It is used over `people` when both are given.
+
+### Changed
+
+- The panel's Mine filter reads a comment's `mentions` when it has them: a comment mentions the
+  person when its `mentions` name `me`. The `@Name` text is read only for comments without
+  `mentions`.
+
 ## 0.2.1
 
 ### Changed

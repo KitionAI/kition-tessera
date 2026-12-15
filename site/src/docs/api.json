@@ -1482,10 +1482,10 @@
   "props": [
    {
     "name": "onSubmit",
-    "type": "(body: string) => void",
+    "type": "(body: string, mentions?: CommentMention[]) => void",
     "required": true,
     "default": null,
-    "doc": "Sends the text (trimmed, not empty); the field empties."
+    "doc": "Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after\n`@` that are still whole in the text, at their places in the text sent; it is passed when there\nare any, or when `initialMentions` was given (an edit: `[]` when none are left)."
    },
    {
     "name": "onCancel",
@@ -1523,6 +1523,13 @@
     "doc": "The text at first (an edit)."
    },
    {
+    "name": "initialMentions",
+    "type": "readonly CommentMention[]",
+    "required": false,
+    "default": null,
+    "doc": "The mentions of `initialValue` (an edit): kept, and moved with the text, as the text is edited."
+   },
+   {
     "name": "autoFocus",
     "type": "boolean",
     "required": false,
@@ -1549,6 +1556,13 @@
     "required": false,
     "default": null,
     "doc": "The document's people (CM-C11): `@` typed at a word's start lists those whose name holds what\nfollows; Up, Down, Enter or Tab (or a click) writes `@Name ` in its place, Escape keeps the text."
+   },
+   {
+    "name": "searchPeople",
+    "type": "(query: string) => Promise<CommentPerson[]>",
+    "required": false,
+    "default": null,
+    "doc": "The document's people as a search (CM-C11), over `people`: asked for what follows `@` once the\ntyping pauses; the list says it is searching until the answer, and an answer to a query typed\nover since is dropped."
    },
    {
     "name": "labels",
@@ -1772,10 +1786,10 @@
    },
    {
     "name": "onAdd",
-    "type": "(anchor: CommentAnchor, body: string) => void",
+    "type": "(anchor: CommentAnchor, body: string, mentions?: CommentMention[]) => void",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any."
    },
    {
     "name": "onCancelNew",
@@ -1786,17 +1800,17 @@
    },
    {
     "name": "onReply",
-    "type": "(thread: string, body: string) => void",
+    "type": "(thread: string, body: string, mentions?: CommentMention[]) => void",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "A reply sent; `mentions` only when there are any."
    },
    {
     "name": "onEdit",
-    "type": "(thread: string, comment: string, body: string) => void",
+    "type": "(thread: string, comment: string, body: string, mentions?: CommentMention[]) => void",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left)."
    },
    {
     "name": "onDelete",
@@ -1831,7 +1845,14 @@
     "type": "readonly CommentPerson[]",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "The document's people (CM-C11): offered after `@` in the fields, and the reactions shown."
+   },
+   {
+    "name": "searchPeople",
+    "type": "(query: string) => Promise<CommentPerson[]>",
+    "required": false,
+    "default": null,
+    "doc": "The document's people as a search (CM-C11), for the names offered after `@`: asked once the\ntyping pauses, with \"Loading\" until it answers and \"No matches\" for none. Over `people`\nwhen both are given."
    },
    {
     "name": "renderReactions",
@@ -1908,7 +1929,7 @@
     "type": "readonly CommentFilter[]",
     "required": false,
     "default": "DEFAULT_FILTERS",
-    "doc": "The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the\nthreads `me` wrote in or that mention them (`@Name`, their name in `people`), `unread` those\nin `unreadIds`."
+    "doc": "The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the\nthreads `me` wrote in or that mention them (a comment's `mentions` naming `me`; for a comment\nwithout `mentions`, `@Name` in its text, their name in `people`), `unread` those in `unreadIds`."
    },
    {
     "name": "unreadIds",
@@ -2006,17 +2027,17 @@
    },
    {
     "name": "onReply",
-    "type": "(body: string) => void",
+    "type": "(body: string, mentions?: CommentMention[]) => void",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "A reply sent; `mentions` as `CommentComposer` passes them (only when there are any)."
    },
    {
     "name": "onEdit",
-    "type": "(comment: string, body: string) => void",
+    "type": "(comment: string, body: string, mentions?: CommentMention[]) => void",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left)."
    },
    {
     "name": "onDelete",
@@ -2072,7 +2093,14 @@
     "type": "readonly CommentPerson[]",
     "required": false,
     "default": null,
-    "doc": "The document's people (CM-C11): without them no mentions or reactions show."
+    "doc": "The document's people (CM-C11): without them (or `searchPeople`) no mentions show, and without them no reactions."
+   },
+   {
+    "name": "searchPeople",
+    "type": "(query: string) => Promise<CommentPerson[]>",
+    "required": false,
+    "default": null,
+    "doc": "The document's people as a search, over `people`, for the names offered after `@` in the reply and edit fields."
    },
    {
     "name": "renderReactions",

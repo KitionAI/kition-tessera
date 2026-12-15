@@ -164,15 +164,16 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `onSelect` | `(thread: string) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). |
 | `onNew` | `() => void` |  | New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). |
 | `newThread` | `CommentAnchor \| null` | `null` | Where a new thread goes: its field shows first, with the anchor's label. |
-| `onAdd` | `(anchor: CommentAnchor, body: string) => void` |  |  |
+| `onAdd` | `(anchor: CommentAnchor, body: string, mentions?: CommentMention[]) => void` |  | A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any. |
 | `onCancelNew` | `() => void` |  |  |
-| `onReply` | `(thread: string, body: string) => void` |  |  |
-| `onEdit` | `(thread: string, comment: string, body: string) => void` |  |  |
+| `onReply` | `(thread: string, body: string, mentions?: CommentMention[]) => void` |  | A reply sent; `mentions` only when there are any. |
+| `onEdit` | `(thread: string, comment: string, body: string, mentions?: CommentMention[]) => void` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). |
 | `onDelete` | `(thread: string, comment: string) => void` |  |  |
 | `onResolve` | `(thread: string, resolved: boolean) => void` |  |  |
 | `isOrphaned` | `(thread: CommentThreadData) => boolean` |  | Whether a thread's place is gone (CM-C4): it stays listed with its quote and label. |
 | `formatTime` | `(created: string) => string` |  |  |
-| `people` | `readonly CommentPerson[]` |  |  |
+| `people` | `readonly CommentPerson[]` |  | The document's people (CM-C11): offered after `@` in the fields, and the reactions shown. |
+| `searchPeople` | `(query: string) => Promise<CommentPerson[]>` |  | The document's people as a search (CM-C11), for the names offered after `@`: asked once the typing pauses, with "Loading" until it answers and "No matches" for none. Over `people` when both are given. |
 | `renderReactions` | `(thread: CommentThreadData, comment: CommentData) => ReactNode` |  |  |
 | `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  |  |
 | `labels` | `Partial<CommentLabels>` |  |  |
@@ -182,7 +183,7 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. With it the rows take the keyboard: Up, Down, Home and End move between them. |
-| `filters` | `readonly CommentFilter[]` | `DEFAULT_FILTERS` | The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the threads `me` wrote in or that mention them (`@Name`, their name in `people`), `unread` those in `unreadIds`. |
+| `filters` | `readonly CommentFilter[]` | `DEFAULT_FILTERS` | The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the threads `me` wrote in or that mention them (a comment's `mentions` naming `me`; for a comment without `mentions`, `@Name` in its text, their name in `people`), `unread` those in `unreadIds`. |
 | `unreadIds` | `ReadonlySet<string> \| readonly string[]` |  | The ids of the threads with something the person has not read (for the `unread` filter). |
 | `sort` | `CommentSort`: `'position'`, `'newest'` |  | Shows a sort choice (in the document's order, as `threads` comes, or newest first), starting at this value. The panel holds it unless `onSortChange` is given. Absent: no sort choice. |
 | `onSortChange` | `(sort: CommentSort) => void` |  |  |
