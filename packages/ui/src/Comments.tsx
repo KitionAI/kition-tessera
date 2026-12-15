@@ -649,7 +649,10 @@ export type CommentsPanelProps = {
   /** The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. */
   filter?: CommentFilter
   onFilterChange?: (filter: CommentFilter) => void
-  /** The selected thread: drawn whole, with its reply field, and scrolled into view. */
+  /**
+   * The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a
+   * long list); it takes the keyboard when the keyboard was in the list.
+   */
   selected?: string | null
   /** A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). */
   onSelect?: (thread: string) => void
@@ -676,7 +679,10 @@ export type CommentsPanelProps = {
   canDelete?: (comment: CommentData, thread: CommentThreadData) => boolean
   threadActions?: (thread: CommentThreadData) => ReactNode
   threadMenu?: (thread: CommentThreadData) => ReactNode
-  /** A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. */
+  /**
+   * A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing
+   * without it. With it the rows take the keyboard: Up, Down, Home and End move between them.
+   */
   onActivate?: (thread: CommentThreadData, comment?: CommentData) => void
   /**
    * The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the
@@ -778,7 +784,8 @@ function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
 
 /**
  * The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state.
- * A long list draws only the threads in view (and a margin), so 2,000 threads open, filter and scroll as a few do.
+ * More than 50 threads: only those in view and a margin are drawn (the selected thread and the one with
+ * the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.
  */
 export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)

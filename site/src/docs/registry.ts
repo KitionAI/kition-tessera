@@ -539,15 +539,10 @@ export const DOCS: DocEntry[] = [
     implements: '`KitCommon 1.0`: CM-C3 (the anchor), CM-C4 (a thread whose place is gone keeps its quote and label), CM-C10, CM-C11, CM-S9.',
     when: ['A kit’s comments, toggled by the editor frame’s comments button (`view.comments`); the kit runs the `comment.*` commands from its callbacks.'],
     demos: [
-      { id: 'comments-panel', title: 'Threads', note: 'A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose. The panel lists all threads at first (`defaultFilter`), so a file whose threads are all resolved does not look empty. A thread selected from outside (its marker pressed, `comment.goto`) scrolls into view, and if the filter hides it the filter turns to All (`onFilterChange` hears it). More than 50 threads: the panel draws only those in view and a margin around them, so a document with thousands of threads opens, filters and scrolls as one with a few; the selected thread and the one with the keyboard stay drawn, and a thread selected while the keyboard is in the list takes it.' },
+      { id: 'comments-panel', title: 'Threads', note: 'A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose. The panel lists all threads at first (`defaultFilter`), so a file whose threads are all resolved does not look empty. A thread selected from outside (its marker pressed, `comment.goto`) scrolls into view, and if the filter hides it the filter turns to All (`onFilterChange` hears it).' },
       { id: 'comments-panel-policy', title: 'Who may edit and delete, and the kit’s own actions', note: '`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. `onActivate` runs on a double-click on a thread row (with the comment, on one of its comments) and on Enter while the row has the keyboard (it then takes Tab); without it a double-click does nothing. CommentThread takes the same props.' },
       { id: 'comments-panel-filters', title: 'Mine, Unread, a sort and a search' },
       { id: 'comments-panel-empty', title: 'No comments yet' },
-    ],
-    keyboard: [
-      ['Up, Down (on a thread)', 'Move to the thread above or below; a thread takes the keyboard when the panel has `onActivate`.'],
-      ['Home, End (on a thread)', 'Move to the first or the last thread of the list.'],
-      ['Tab, Shift+Tab', 'Move through the threads and their buttons, on to threads not drawn yet in a long list.'],
     ],
     api: ['CommentsPanel'],
   },

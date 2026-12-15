@@ -1698,7 +1698,7 @@
   "domProps": false
  },
  "CommentsPanel": {
-  "description": "The list of threads, on the right (CM-C10): \"Comments\" and the count, a filter, Previous and Next, the threads, and an empty state.\nA long list draws only the threads in view (and a margin), so 2,000 threads open, filter and scroll as a few do.",
+  "description": "The list of threads, on the right (CM-C10): \"Comments\" and the count, a filter, Previous and Next, the threads, and an empty state.\nMore than 50 threads: only those in view and a margin are drawn (the selected thread and the one with\nthe keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.",
   "props": [
    {
     "name": "threads",
@@ -1747,7 +1747,7 @@
     "type": "string | null",
     "required": false,
     "default": "null",
-    "doc": "The selected thread: drawn whole, with its reply field, and scrolled into view."
+    "doc": "The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a\nlong list); it takes the keyboard when the keyboard was in the list."
    },
    {
     "name": "onSelect",
@@ -1901,7 +1901,7 @@
     "type": "(thread: CommentThreadData, comment?: CommentData) => void",
     "required": false,
     "default": null,
-    "doc": "A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it."
+    "doc": "A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing\nwithout it. With it the rows take the keyboard: Up, Down, Home and End move between them."
    },
    {
     "name": "filters",
