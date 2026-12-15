@@ -8,7 +8,7 @@
  *
  * Mentions and reactions appear only when the host gives the document's people (CM-C11).
  */
-import { useEffect, useLayoutEffect, useRef, type ReactElement, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type FocusEvent as ReactFocusEvent, type ReactNode } from 'react'
 import { CheckIcon, EllipsisIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
 import { Segmented } from './BarControls'
 import { useStrings } from './context'
@@ -157,8 +157,8 @@ export function formatCommentTime(created: string): string {
 
 const authorName = (comment: CommentData) => comment.name?.trim() || comment.author
 
-/** Whether `text` mentions `name` (`@name`, not followed by a letter or digit). */
-const mentionsName = (text: string, name: string) => new RegExp(`@${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(text)
+/** What mentions `name` in a text: `@name`, not followed by a letter or digit. */
+const mentionOf = (name: string) => new RegExp(`@${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu')
 
 /** `@` at the start or after a space, then what is typed up to the caret: the query of a mention. */
 const MENTION_QUERY = /(?:^|\s)@([^\s@]*)$/
@@ -699,7 +699,87 @@ export type CommentsPanelProps = {
   testId?: string
 }
 
-/** The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state. */
+/** More threads than this: the panel draws only those in view, and a margin around them. */
+const WINDOW_FROM = 50
+/** How far beyond the view, above and below, a windowed list draws threads, px. */
+const OVERSCAN = 600
+/** The room between two threads (`.kui-comments-list`'s gap), px. */
+const THREAD_GAP = 10
+/** The view's height before the panel is laid out, px. */
+const VIEW_AT_FIRST = 600
+
+/** What the panel reads from a thread, once per thread object (a changed thread is a new object). */
+type ThreadFacts = { text: string; newest: number }
+const threadFacts = new WeakMap<CommentThreadData, ThreadFacts>()
+function factsOf(thread: CommentThreadData): ThreadFacts {
+  let facts = threadFacts.get(thread)
+  if (!facts) {
+    facts = {
+      text: [thread.anchor.label, thread.anchor.quote, ...thread.comments.map((comment) => `${comment.body} ${authorName(comment)}`)].join(' ').toLowerCase(),
+      newest: Math.max(...thread.comments.map((comment) => Date.parse(comment.created) || 0), 0),
+    }
+    threadFacts.set(thread, facts)
+  }
+  return facts
+}
+
+/** A thread card's height before it is drawn, px: its parts as styles.css lays them out, its text at about 7 px a character. */
+function estimateHeight(thread: CommentThreadData, open: boolean, width: number, replyField: boolean): number {
+  const perLine = Math.max(12, Math.floor(((width || 320) - 84) / 7))
+  const parts: number[] = []
+  if (thread.anchor.label || thread.anchor.quote) parts.push((thread.anchor.quote?.length ?? 0) > perLine ? 38 : 20)
+  for (const comment of open ? thread.comments : thread.comments.slice(0, 1)) {
+    const lines = comment.body.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)), 0)
+    parts.push(28 + lines * 20)
+  }
+  if (!open && thread.comments.length > 1) parts.push(18)
+  if (open && thread.resolved) parts.push(18)
+  if (open && replyField && !thread.resolved) parts.push(66)
+  return 26 + parts.reduce((sum, part) => sum + part, 0) + THREAD_GAP * Math.max(0, parts.length - 1)
+}
+
+/** The first thread whose bottom is below `y` (`offsets[i]` is thread i's top; a gap follows each). */
+function firstEndingBelow(offsets: Float64Array, y: number): number {
+  let low = 0
+  let high = offsets.length - 1
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (offsets[middle + 1] - THREAD_GAP > y) high = middle
+    else low = middle + 1
+  }
+  return low
+}
+
+/** The first thread whose top is at or below `y`. */
+function firstStartingBelow(offsets: Float64Array, y: number): number {
+  let low = 0
+  let high = offsets.length - 1
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (offsets[middle] >= y) high = middle
+    else low = middle + 1
+  }
+  return low
+}
+
+const TABBABLE = 'button, [href], input, select, textarea, [tabindex]'
+/** What takes Tab in a row, in order: the thread itself (with `onActivate`), then its controls. */
+const tabbablesIn = (row: HTMLElement) => [...row.querySelectorAll<HTMLElement>(TABBABLE)].filter((element) => element.tabIndex >= 0 && !(element as HTMLButtonElement).disabled && !element.closest('[aria-hidden="true"], [inert]'))
+
+/** Where the keyboard goes in a row: the thread, its first control, or its last. */
+type FocusPlace = 'row' | 'first' | 'last'
+function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
+  const thread = row.querySelector<HTMLElement>('[data-thread]')
+  const tabbables = tabbablesIn(row)
+  const target = place === 'row' ? (thread && thread.tabIndex >= 0 ? thread : tabbables[0]) : place === 'first' ? tabbables[0] : tabbables[tabbables.length - 1]
+  target?.focus()
+  return target !== undefined
+}
+
+/**
+ * The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state.
+ * A long list draws only the threads in view (and a margin), so 2,000 threads open, filter and scroll as a few do.
+ */
 export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
   const [ownSort, setOwnSort] = useState<CommentSort>(givenSort ?? 'position')
@@ -709,7 +789,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     onSortChange?.(next)
   }
   const [search, setSearch] = useState('')
-  const unread = new Set(unreadIds ?? [])
+  const unread = useMemo(() => new Set(unreadIds ?? []), [unreadIds])
   const [ownFilter, setOwnFilter] = useState<CommentFilter>(defaultFilter)
   const filter = heldFilter ?? ownFilter
   const setFilter = (next: CommentFilter) => {
@@ -717,44 +797,246 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     onFilterChange?.(next)
   }
   const myName = people?.find((person) => person.id === me)?.name
-  const words = searchable ? search.trim().toLowerCase().split(/\s+/).filter(Boolean) : []
-  const passes = (thread: CommentThreadData) => {
-    switch (filter) {
-      case 'open':
-        return !thread.resolved
-      case 'resolved':
-        return thread.resolved
-      case 'mine':
-        return me !== null && thread.comments.some((comment) => comment.author === me || (myName !== undefined && mentionsName(comment.body, myName)))
-      case 'unread':
-        return unread.has(thread.id)
-      default:
-        return true
+  const query = searchable ? search.trim().toLowerCase() : ''
+  // The threads listed: worked out again only when the threads, the filter, the search or the sort change.
+  const listed = useMemo(() => {
+    const words = query.split(/\s+/).filter(Boolean)
+    const mention = filter === 'mine' && myName !== undefined ? mentionOf(myName) : null
+    const passes = (thread: CommentThreadData) => {
+      switch (filter) {
+        case 'open':
+          return !thread.resolved
+        case 'resolved':
+          return thread.resolved
+        case 'mine':
+          return me !== null && thread.comments.some((comment) => comment.author === me || (mention !== null && mention.test(comment.body)))
+        case 'unread':
+          return unread.has(thread.id)
+        default:
+          return true
+      }
     }
-  }
-  const matches = (thread: CommentThreadData) => {
-    if (!words.length) return true
-    const text = [thread.anchor.label, thread.anchor.quote, ...thread.comments.map((comment) => `${comment.body} ${authorName(comment)}`)].join(' ').toLowerCase()
-    return words.every((word) => text.includes(word))
-  }
-  const newest = (thread: CommentThreadData) => Math.max(...thread.comments.map((comment) => Date.parse(comment.created) || 0), 0)
-  const filtered = threads.filter((thread) => passes(thread) && matches(thread))
-  const listed = sort === 'newest' ? [...filtered].sort((a, b) => newest(b) - newest(a)) : filtered
+    const matches = (thread: CommentThreadData) => !words.length || words.every((word) => factsOf(thread).text.includes(word))
+    const filtered = threads.filter((thread) => passes(thread) && matches(thread))
+    return sort === 'newest' ? [...filtered].sort((a, b) => factsOf(b).newest - factsOf(a).newest) : filtered
+  }, [threads, filter, me, myName, unread, query, sort])
+  const indexOf = useMemo(() => new Map(listed.map((thread, index) => [thread.id, index])), [listed])
   const body = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   // A thread selected from outside (its marker pressed, `comment.goto`) that the filter hides:
   // the filter shows all threads, so the selected one is in the list.
-  const hidden = selected !== null && !listed.some((thread) => thread.id === selected) && threads.some((thread) => thread.id === selected)
+  const hidden = selected !== null && !indexOf.has(selected) && threads.some((thread) => thread.id === selected)
   useEffect(() => {
     if (hidden) setFilter('all')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hidden, selected])
-  // The selected thread scrolls into view, once it is drawn whole (after the layout of this render).
+  const at = selected === null ? -1 : (indexOf.get(selected) ?? -1)
+
+  // A long list is windowed: the threads in view are drawn, with room kept for the others above and
+  // below. A thread's height is measured once it is drawn, and estimated until then.
+  const windowed = listed.length > WINDOW_FROM
+  const [view, setView] = useState({ top: 0, height: 0, width: 0 })
+  const readView = useCallback(() => {
+    const scroller = body.current
+    const element = list.current
+    if (!scroller || !element) return
+    const next = { top: scroller.scrollTop - element.offsetTop, height: scroller.clientHeight, width: scroller.clientWidth }
+    setView((was) => (was.top === next.top && was.height === next.height && was.width === next.width ? was : next))
+  }, [])
+  useLayoutEffect(() => {
+    const scroller = body.current
+    if (!windowed || !scroller) return undefined
+    readView()
+    scroller.addEventListener('scroll', readView, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(readView)
+    observer?.observe(scroller)
+    return () => {
+      scroller.removeEventListener('scroll', readView)
+      observer?.disconnect()
+    }
+  }, [windowed, readView])
+  // Measured heights, per thread object and form (compact or whole); a new width measures again.
+  const heights = useRef({ width: 0, of: new WeakMap<CommentThreadData, { compact?: number; open?: number }>() })
+  if (heights.current.width !== view.width) heights.current = { width: view.width, of: new WeakMap() }
+  const [, setMeasured] = useState(0)
+  const replyField = canComment && onReply !== undefined
+  const heightOf = (thread: CommentThreadData, open: boolean) => heights.current.of.get(thread)?.[open ? 'open' : 'compact'] ?? estimateHeight(thread, open, view.width, replyField)
+  let offsets: Float64Array | null = null
+  if (windowed) {
+    offsets = new Float64Array(listed.length + 1)
+    for (let index = 0; index < listed.length; index++) offsets[index + 1] = offsets[index] + heightOf(listed[index], index === at) + THREAD_GAP
+  }
+  // The thread with the keyboard, and one the keys go to: drawn wherever they are, so the focus stays.
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const pendingFocus = useRef<{ id: string; place: FocusPlace; direction: 1 | -1 } | null>(null)
+  /** The selected thread to bring into view once drawn, and whether it takes the keyboard. */
+  const pendingReveal = useRef<{ id: string; focus: boolean } | null>(null)
+  let first = 0
+  let last = listed.length
+  if (offsets) {
+    const height = view.height || VIEW_AT_FIRST
+    first = firstEndingBelow(offsets, view.top - OVERSCAN)
+    last = Math.max(first + 1, firstStartingBelow(offsets, view.top + height + OVERSCAN))
+    if (first >= listed.length) first = Math.max(0, listed.length - 1)
+    last = Math.min(listed.length, last)
+  }
+  const focusAt = focusId === null ? -1 : (indexOf.get(focusId) ?? -1)
+  const drawnIndexes = useMemo(() => {
+    if (!windowed) return []
+    const kept = [...new Set([at, focusAt])].filter((index) => index >= 0 && (index < first || index >= last))
+    const indexes: number[] = []
+    for (let index = first; index < last; index++) indexes.push(index)
+    return kept.concat(indexes).sort((a, b) => a - b)
+  }, [windowed, first, last, at, focusAt])
+
+  /** Scrolls the list so the thread at `index` is in view (nearest edge), from the offsets; it is drawn in the next render. */
+  const scrollToIndex = (index: number) => {
+    const scroller = body.current
+    const element = list.current
+    if (!scroller || !element || !offsets) return
+    const top = element.offsetTop + offsets[index]
+    const bottom = element.offsetTop + offsets[index + 1] - THREAD_GAP
+    const height = scroller.clientHeight || VIEW_AT_FIRST
+    if (top < scroller.scrollTop) scroller.scrollTop = top
+    else if (bottom > scroller.scrollTop + height) scroller.scrollTop = Math.min(top, bottom - height)
+    readView()
+  }
+  const rowAt = (index: number) => list.current?.querySelector<HTMLElement>(`:scope > [data-index="${index}"]`) ?? null
+  /** The keyboard to the thread at `index`: at once if it is drawn, otherwise once it is scrolled to and drawn. */
+  const moveFocus = (index: number, place: FocusPlace, direction: 1 | -1) => {
+    const row = rowAt(index)
+    if (row) {
+      // A thread with nothing that takes Tab is passed over, as the browser does.
+      if (!focusInRow(row, place) && place !== 'row' && index + direction >= 0 && index + direction < listed.length) moveFocus(index + direction, place, direction)
+      return
+    }
+    pendingFocus.current = { id: listed[index].id, place, direction }
+    setFocusId(listed[index].id)
+    scrollToIndex(index)
+  }
+
+  // The selected thread scrolls into view, once it is drawn whole; it takes the keyboard when the
+  // keyboard was in the list (a key or a press there chose it).
   useEffect(() => {
-    if (!selected) return
+    if (!selected || windowed) return
     const shown = [...(body.current?.querySelectorAll<HTMLElement>('[data-thread]') ?? [])].find((element) => element.dataset.thread === selected)
     shown?.scrollIntoView?.({ block: 'nearest' })
+    const row = shown?.parentElement
+    if (row && list.current?.contains(document.activeElement) && !row.contains(document.activeElement)) focusInRow(row, 'row')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, filter])
-  const at = listed.findIndex((thread) => thread.id === selected)
+  // Windowed: scrolled to from the offsets first (it may not have been drawn), then exactly once drawn.
+  useLayoutEffect(() => {
+    if (!selected || !windowed || at < 0) return
+    const focus = Boolean(list.current?.contains(document.activeElement)) && !rowAt(at)?.contains(document.activeElement)
+    pendingReveal.current = { id: selected, focus }
+    scrollToIndex(at)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, filter, windowed])
+
+  // After each render of a windowed list: measure the threads drawn, keep the threads in view where
+  // they were when threads above them change height, and finish a pending reveal or focus.
+  const latest = useRef({ listed, at })
+  latest.current = { listed, at }
+  const rowObserver = useRef<ResizeObserver | null>(null)
+  useLayoutEffect(() => {
+    const element = list.current
+    const scroller = body.current
+    if (!windowed || !offsets || !element || !scroller) {
+      rowObserver.current?.disconnect()
+      return
+    }
+    readView()
+    const rows = [...element.querySelectorAll<HTMLElement>(':scope > [data-index]')]
+    const viewTop = scroller.scrollTop - element.offsetTop
+    let changed = false
+    let shift = 0
+    for (const row of rows) {
+      const index = Number(row.dataset.index)
+      const thread = listed[index]
+      const height = row.getBoundingClientRect().height
+      if (!thread || !(height > 0)) continue
+      const open = index === at
+      const form = open ? 'open' : 'compact'
+      const stored = heights.current.of.get(thread)
+      const known = stored?.[form] ?? estimateHeight(thread, open, view.width, replyField)
+      if (stored?.[form] === undefined || Math.abs(stored[form] - height) >= 0.5) heights.current.of.set(thread, { ...stored, [form]: height })
+      if (Math.abs(height - known) < 0.5) continue
+      changed = true
+      // Wholly above the view: what is in view moved by the difference; the scroll follows it.
+      if (offsets[index + 1] - THREAD_GAP <= viewTop) shift += height - known
+    }
+    if (shift) scroller.scrollTop += shift
+    if (changed) setMeasured((count) => count + 1)
+    if (typeof ResizeObserver !== 'undefined') {
+      // A drawn thread that changes height later (a reply field growing, fonts): measured again.
+      rowObserver.current ??= new ResizeObserver((entries) => {
+        const now = latest.current
+        const stale = entries.some((entry) => {
+          const row = entry.target as HTMLElement
+          const index = Number(row.dataset.index)
+          const thread = now.listed[index]
+          const height = row.getBoundingClientRect().height
+          if (!thread || !(height > 0)) return false
+          const known = heights.current.of.get(thread)?.[index === now.at ? 'open' : 'compact']
+          return known === undefined || Math.abs(height - known) >= 0.5
+        })
+        if (stale) setMeasured((count) => count + 1)
+      })
+      rowObserver.current.disconnect()
+      for (const row of rows) rowObserver.current.observe(row)
+    }
+    const reveal = pendingReveal.current
+    const revealRow = reveal ? rowAt(indexOf.get(reveal.id) ?? -1) : null
+    if (reveal && revealRow) {
+      pendingReveal.current = null
+      revealRow.querySelector<HTMLElement>('[data-thread]')?.scrollIntoView?.({ block: 'nearest' })
+      if (reveal.focus) focusInRow(revealRow, 'row')
+    }
+    const pending = pendingFocus.current
+    const focusRow = pending ? rowAt(indexOf.get(pending.id) ?? -1) : null
+    if (pending && focusRow) {
+      pendingFocus.current = null
+      focusRow.querySelector<HTMLElement>('[data-thread]')?.scrollIntoView?.({ block: 'nearest' })
+      moveFocus(Number(focusRow.dataset.index), pending.place, pending.direction)
+    }
+  })
+  useEffect(() => () => rowObserver.current?.disconnect(), [])
+
+  // The keys in the list: Up, Down, Home and End move between threads that take the keyboard
+  // (`onActivate`); Tab at a drawn edge goes on to the next thread, drawing it first.
+  const onListKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
+    const target = event.target as HTMLElement
+    const row = target.closest<HTMLElement>('[data-index]')
+    if (!row || row.parentElement !== list.current) return
+    const index = Number(row.dataset.index)
+    const onThread = target.parentElement === row && target.hasAttribute('data-thread')
+    if (onThread && !event.shiftKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End')) {
+      event.preventDefault()
+      const next = event.key === 'ArrowDown' ? Math.min(index + 1, listed.length - 1) : event.key === 'ArrowUp' ? Math.max(index - 1, 0) : event.key === 'Home' ? 0 : listed.length - 1
+      if (next !== index) moveFocus(next, 'row', next > index ? 1 : -1)
+      return
+    }
+    if (event.key !== 'Tab' || !windowed) return
+    const tabbables = tabbablesIn(row)
+    const forward = !event.shiftKey
+    if (target !== (forward ? tabbables[tabbables.length - 1] : tabbables[0])) return
+    const next = index + (forward ? 1 : -1)
+    // The browser moves to a drawn thread itself; past the list's ends Tab leaves the list.
+    if (next < 0 || next >= listed.length || rowAt(next)) return
+    event.preventDefault()
+    moveFocus(next, forward ? 'first' : 'last', forward ? 1 : -1)
+  }
+  const onListFocus = (event: ReactFocusEvent<HTMLDivElement>) => {
+    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-index]')
+    const id = row ? listed[Number(row.dataset.index)]?.id : undefined
+    if (id !== undefined && id !== focusId) setFocusId(id)
+  }
+  const onListBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
+    if (focusId !== null && !(event.relatedTarget instanceof Node && list.current?.contains(event.relatedTarget))) setFocusId(null)
+  }
+
   const step = (direction: 1 | -1) => {
     if (!listed.length || !onSelect) return
     const next = at < 0 ? (direction > 0 ? 0 : listed.length - 1) : (at + direction + listed.length) % listed.length
@@ -797,8 +1079,52 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     </div>
   )
   const empty = threads.length === 0 && !newThread
+  const row = (thread: CommentThreadData, index: number) => {
+    const open = index === at
+    return (
+      <div key={thread.id} role="listitem" className="kui-comments-item" data-index={index} aria-setsize={windowed ? listed.length : undefined} aria-posinset={windowed ? index + 1 : undefined}>
+        <CommentThread
+          thread={thread}
+          me={me}
+          canComment={canComment}
+          compact={!open}
+          selected={open}
+          showAnchor
+          orphaned={isOrphaned?.(thread) ?? false}
+          onSelect={onSelect ? () => onSelect(thread.id) : undefined}
+          onReply={onReply ? (text) => onReply(thread.id, text) : undefined}
+          onEdit={onEdit ? (comment, text) => onEdit(thread.id, comment, text) : undefined}
+          onDelete={onDelete ? (comment) => onDelete(thread.id, comment) : undefined}
+          onResolve={onResolve ? (resolved) => onResolve(thread.id, resolved) : undefined}
+          formatTime={formatTime}
+          people={people}
+          renderReactions={renderReactions ? (comment) => renderReactions(thread, comment) : undefined}
+          renderMentions={renderMentions}
+          onActivate={onActivate}
+          canEdit={canEdit}
+          canDelete={canDelete}
+          threadActions={threadActions}
+          threadMenu={threadMenu}
+          labels={given}
+          testId={`${testId}-thread`}
+        />
+      </div>
+    )
+  }
+  /** Room for the threads from `from` up to `to` (not drawn): their heights and the gaps between them. */
+  const spacer = (from: number, to: number) => (offsets && to > from ? <div key={`room-${from}`} className="kui-comments-spacer" aria-hidden="true" style={{ height: offsets[to] - offsets[from] - THREAD_GAP }} /> : null)
+  let rows: ReactNode[]
+  if (offsets) {
+    rows = []
+    let next = 0
+    for (const index of drawnIndexes) {
+      rows.push(spacer(next, index), row(listed[index], index))
+      next = index + 1
+    }
+    rows.push(spacer(next, listed.length))
+  } else rows = listed.map(row)
   return (
-    <Panel side="right" width={width} title={title} actions={actions} before={filterRow} testId={testId} className="kui-comments-panel" aria-label={labels.title} bodyRef={body} bodyProps={{ className: 'kui-comments-body' }}>
+    <Panel side="right" width={width} title={title} actions={actions} before={filterRow} testId={testId} className="kui-comments-panel" aria-label={labels.title} bodyRef={body} bodyProps={{ className: 'kui-comments-body', 'data-virtual': windowed || undefined }}>
       {newThread && canComment && onAdd ? (
         <div className="kui-comment-thread" data-new="true" data-testid={`${testId}-new-thread`}>
           {newThread.label || newThread.quote ? (
@@ -820,41 +1146,13 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
         </Empty>
       ) : listed.length === 0 && !newThread ? (
         <div className="kui-comments-none" data-testid={`${testId}-none`}>
-          {words.length || (filter !== 'open' && filter !== 'resolved') ? labels.emptyMatch : filter === 'resolved' ? labels.emptyResolved : labels.emptyOpen}
+          {query || (filter !== 'open' && filter !== 'resolved') ? labels.emptyMatch : filter === 'resolved' ? labels.emptyResolved : labels.emptyOpen}
         </div>
-      ) : (
-        listed.map((thread) => {
-          const open = thread.id === selected
-          return (
-            <CommentThread
-              key={thread.id}
-              thread={thread}
-              me={me}
-              canComment={canComment}
-              compact={!open}
-              selected={open}
-              showAnchor
-              orphaned={isOrphaned?.(thread) ?? false}
-              onSelect={onSelect ? () => onSelect(thread.id) : undefined}
-              onReply={onReply ? (text) => onReply(thread.id, text) : undefined}
-              onEdit={onEdit ? (comment, text) => onEdit(thread.id, comment, text) : undefined}
-              onDelete={onDelete ? (comment) => onDelete(thread.id, comment) : undefined}
-              onResolve={onResolve ? (resolved) => onResolve(thread.id, resolved) : undefined}
-              formatTime={formatTime}
-              people={people}
-              renderReactions={renderReactions ? (comment) => renderReactions(thread, comment) : undefined}
-              renderMentions={renderMentions}
-              onActivate={onActivate}
-              canEdit={canEdit}
-              canDelete={canDelete}
-              threadActions={threadActions}
-              threadMenu={threadMenu}
-              labels={given}
-              testId={`${testId}-thread`}
-            />
-          )
-        })
-      )}
+      ) : listed.length ? (
+        <div ref={list} role="list" className="kui-comments-list" data-testid={`${testId}-list`} onKeyDown={onListKeyDown} onFocus={onListFocus} onBlur={onListBlur}>
+          {rows}
+        </div>
+      ) : null}
     </Panel>
   )
 }

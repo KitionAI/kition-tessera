@@ -2250,10 +2250,28 @@ select.kui-ribbon-field:disabled {
 }
 
 .kui-comments-body {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 2px 12px 12px;
+}
+
+/* A long list draws the threads in view (`data-virtual`): it keeps its own scroll place when a
+   thread above the view is measured, so the browser's scroll anchoring stays out of it. */
+.kui-comments-body[data-virtual] {
+  overflow-anchor: none;
+}
+
+.kui-comments-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kui-comments-spacer {
+  flex: none;
 }
 
 /* The comments panel on the document's own surface (white), as the frame's top bar; its header

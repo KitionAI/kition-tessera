@@ -1698,7 +1698,7 @@
   "domProps": false
  },
  "CommentsPanel": {
-  "description": "The list of threads, on the right (CM-C10): \"Comments\" and the count, a filter, Previous and Next, the threads, and an empty state.",
+  "description": "The list of threads, on the right (CM-C10): \"Comments\" and the count, a filter, Previous and Next, the threads, and an empty state.\nA long list draws only the threads in view (and a margin), so 2,000 threads open, filter and scroll as a few do.",
   "props": [
    {
     "name": "threads",

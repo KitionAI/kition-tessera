@@ -19,6 +19,14 @@ is listed under **Changed** with how to move.
   `@Name `); the thread's reply field and the panel's new thread pass theirs. The panel's Mine
   filter also lists threads that mention the person, and its search reads the anchor's `label` and
   `quote`.
+- `CommentsPanel` with more than 50 threads draws only the threads in view and a margin around
+  them (measured once drawn, estimated until then), so 2,000 threads open, filter, search and
+  select as a few do; the threads are a list (`role="list"`, with `aria-setsize` and
+  `aria-posinset` while windowed). The selected thread and the one with the keyboard stay drawn,
+  a selected thread scrolls into view though it was not drawn, and it takes the keyboard when the
+  keyboard was in the list. Up, Down, Home and End move between threads that take the keyboard
+  (`onActivate`). Filtering, search and sorting are worked out only when the threads, the filter,
+  the search or the sort change. No prop changed.
 - `ListBox`/`TreeView` and `Gallery` pointer drags call `pointerDrag.onDrop` before
   `pointerDrag.onEnd` (it was the other way round), so a kit that clears its drag state in `onEnd`
   still has it in `onDrop`. A kit that kept the ended drag for `onDrop` can read its live state
