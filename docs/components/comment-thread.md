@@ -65,7 +65,7 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 | `compact` | `boolean` | `false` | The panel's row: the first comment and the count of replies, no reply field. |
 | `selected` | `boolean` | `false` |  |
 | `onSelect` | `() => void` |  | A press on the thread (in the panel: select it and show its anchor). |
-| `onReply` | `(body: string, mentions?: CommentMention[]) => void` |  | A reply sent; `mentions` as `CommentComposer` passes them (only when there are any). |
+| `onReply` | `(body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and `suggestion` with `suggestions`, when the person changed it. |
 | `onEdit` | `(comment: string, body: string, mentions?: CommentMention[]) => void` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). |
 | `onDelete` | `(comment: string) => void` |  | Deletes one comment (the kit deletes the thread with its first comment, if it does so). |
 | `onResolve` | `(resolved: boolean) => void` |  |  |
@@ -73,6 +73,7 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 | `orphaned` | `boolean` | `false` | The thread's place was deleted: its `quote` and `label` show with a note (CM-C4). |
 | `showAnchor` | `boolean` | `false` | Shows the anchor's `label` and `quote` above the comments (in the panel). |
 | `autoFocus` | `boolean` | `false` | The reply field takes the keyboard as the thread opens. |
+| `suggestions` | `boolean` | `false` | The reply field has a second field for a suggested change (`CommentComposer`'s `suggestion`), holding the anchor's `quote` at first. Off by default. |
 | `formatTime` | `(created: string) => string` | `formatCommentTime` |  |
 | `people` | `readonly CommentPerson[]` |  | The document's people (CM-C11): without them (or `searchPeople`) no mentions show, and without them no reactions. |
 | `searchPeople` | `(query: string) => Promise<CommentPerson[]>` |  | The document's people as a search, over `people`, for the names offered after `@` in the reply and edit fields. |
@@ -93,7 +94,7 @@ A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as 
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `onSubmit` (required) | `(body: string, mentions?: CommentMention[]) => void` |  | Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after `@` that are still whole in the text, at their places in the text sent; it is passed when there are any, or when `initialMentions` was given (an edit: `[]` when none are left). |
+| `onSubmit` (required) | `(body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after `@` that are still whole in the text, at their places in the text sent; it is passed when there are any, or when `initialMentions` was given (an edit: `[]` when none are left). `suggestion` is the suggested change's text, passed when the person changed it (see `suggestion`). |
 | `onCancel` | `() => void` |  | Escape. |
 | `placeholder` | `string` |  |  |
 | `submitLabel` | `string` |  | The send button's label ("Send", "Save"). |
@@ -105,8 +106,9 @@ A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as 
 | `mentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the buttons, given `insert` (adds text to the field): only when the host gives the document's people (CM-C11). |
 | `people` | `readonly CommentPerson[]` |  | The document's people (CM-C11): `@` typed at a word's start lists those whose name holds what follows; Up, Down, Enter or Tab (or a click) writes `@Name ` in its place, Escape keeps the text. |
 | `searchPeople` | `(query: string) => Promise<CommentPerson[]>` |  | The document's people as a search (CM-C11), over `people`: asked for what follows `@` once the typing pauses; the list says it is searching until the answer, and an answer to a query typed over since is dropped. |
+| `suggestion` | `string` |  | A second field, for the text the commented text should become (a suggested change), holding this text at first (the commented text): `onSubmit` gets its text when the person changed it (empty: delete the text). Absent: no second field. |
 | `labels` | `Partial<CommentLabels>` |  |  |
-| `testId` | `string` | `'comment-composer'` | Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`. |
+| `testId` | `string` | `'comment-composer'` | Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the suggested change's field `${testId}-suggestion`. |
 
 ## See also
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { act, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import ts from 'typescript'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStrings, StringsProvider, TESSERA_CATALOGS } from './context'
 import { CommentComposer, CommentMarker, CommentsPanel, CommentThread, MenuItem, type CommentFilter, type CommentsPanelProps, type CommentThreadData } from './index'
 
@@ -1233,5 +1233,227 @@ describe('Comments by hand: filters with a selection, the thread’s detail, hov
     for (const rule of ["[data-variant='range'][data-hovered] .kui-comment-tint", "[data-variant='range'][data-pending] .kui-comment-tint", "[data-variant='pin'][data-hovered]", "[data-variant='pin'][data-pending]", "[data-variant='cell'][data-hovered]"]) expect(css).toContain(`.kui-comment-marker${rule}`)
     const marks = css.slice(css.indexOf('/* Comments: markers'), css.indexOf('.kui-comment-thread {'))
     expect(marks).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i)
+  })
+})
+
+describe('Comments by hand, the second batch: the thread beside its mark, the flag, a place with several threads, a suggested change (comments-by-hand-1216 shared-2)', () => {
+  /** Lets the popover be placed (its position is worked out after it mounts). */
+  const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 0))))
+  const pointerDown = (element: Element) => act(() => void element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 })))
+  const RECTS = [
+    { x: 120, y: 40, width: 300, height: 16 },
+    { x: 20, y: 58, width: 140, height: 16 },
+  ]
+  // A window of a real size, so the popover is placed as in a browser (jsdom's is 0 by 0).
+  beforeEach(() => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 1024 })
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 768 })
+  })
+  afterEach(() => {
+    delete (document.documentElement as { clientWidth?: number }).clientWidth
+    delete (document.documentElement as { clientHeight?: number }).clientHeight
+  })
+
+  it('opens a range’s thread below its rectangles and the kit’s, not beside the line it covers', async () => {
+    render(<CommentMarker variant="range" name="Ann" testId="r" rects={RECTS} clear={[{ x: 10, y: 30, width: 50, height: 60 }]} renderThread={() => <span data-testid="thread" />} />)
+    press(byTest('r-flag'))
+    await settle()
+    expect(byTest('r-popover')?.getAttribute('data-side')).toBe('bottom')
+    expect(byTest('r-popover')?.getAttribute('data-align')).toBe('start')
+    // It is placed by the box around what it keeps clear: the range's lines and the kit's rectangle.
+    const box = byTest('r-clear')!
+    expect([box.style.left, box.style.top, box.style.width, box.style.height]).toEqual(['10px', '30px', '410px', '60px'])
+    expect(box.getAttribute('aria-hidden')).toBe('true')
+    // A press on the flag of the open thread closes it (it is the marker's, not a press outside).
+    pointerDown(byTest('r-flag')!)
+    press(byTest('r-flag'))
+    expect(byTest('r-popover')).toBeNull()
+  })
+
+  it('opens an in-line range’s thread below its text, and a pin’s beside it, also beside what the kit keeps clear', async () => {
+    render(
+      <>
+        <CommentMarker variant="range" name="Ann" testId="t" renderThread={() => <span />}>
+          quarterly results
+        </CommentMarker>
+        <CommentMarker variant="pin" name="Ann" testId="p" renderThread={() => <span />} />
+        <CommentMarker variant="pin" name="Ann" testId="q" clear={[{ x: 5, y: 6, width: 70, height: 80 }]} renderThread={() => <span />} />
+      </>,
+    )
+    press(byTest('t-flag'))
+    await settle()
+    expect(byTest('t-popover')?.getAttribute('data-side')).toBe('bottom')
+    press(byTest('p'))
+    await settle()
+    expect(byTest('p-popover')?.getAttribute('data-side')).toBe('right')
+    expect(byTest('p-clear')).toBeNull()
+    press(byTest('q'))
+    await settle()
+    expect(byTest('q-popover')?.getAttribute('data-side')).toBe('right')
+    expect(byTest('q-clear')?.style.width).toBe('70px')
+  })
+
+  it('makes the whole box around the flag pressable, no lower than the flag, and draws the triangle inside it', () => {
+    const css = readFileSync(join(here, 'styles.css'), 'utf8')
+    const rule = (selector: string) => {
+      const at = css.indexOf(`${selector} {`)
+      expect(at, selector).toBeGreaterThanOrEqual(0)
+      return css.slice(at, css.indexOf('}', at))
+    }
+    // The flag itself is not clipped to its triangle (a clip takes the presses with it).
+    expect(rule('.kui-comment-flag')).not.toContain('clip-path')
+    expect(rule('.kui-comment-flag::before')).toContain('clip-path')
+    // The press area reaches beyond the flag on three sides and not below it, over the line.
+    const area = rule('.kui-comment-flag::after')
+    expect(area).toMatch(/inset: -\d+px -\d+px 0 -\d+px;/)
+  })
+
+  it('shows one mark with the count for several threads at a place: the pin’s face, beside a range’s flag', () => {
+    render(
+      <>
+        <CommentMarker variant="range" name="Ann" count={3} testId="r" rects={RECTS} />
+        <CommentMarker variant="range" name="Ann" count={1} testId="one" rects={RECTS} />
+      </>,
+    )
+    const flag = byTest('r-flag')!
+    expect(flag.textContent).toBe('3')
+    expect(flag.getAttribute('aria-label')).toBe('3 comments')
+    expect(flag.hasAttribute('data-count')).toBe(true)
+    expect(byTest('one-flag')!.textContent).toBe('')
+    expect(byTest('one-flag')!.getAttribute('aria-label')).toBe('Comment by Ann')
+  })
+
+  it('draws a range’s tint without its flag when another marker at the same start has it', () => {
+    const onPress = vi.fn()
+    render(
+      <>
+        <CommentMarker variant="range" name="Ann" flag={false} onPress={onPress} testId="r" rects={RECTS} />
+        <CommentMarker variant="range" name="Ann" flag={false} testId="t">
+          quarterly results
+        </CommentMarker>
+      </>,
+    )
+    expect(byTest('r-flag')).toBeNull()
+    expect(byTest('t-flag')).toBeNull()
+    expect(byTest('t')!.textContent).toBe('quarterly results')
+    press(byTest('r-rect-0'))
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets presses through a range’s tint when asked, and opens the thread from the flag', () => {
+    const onPress = vi.fn()
+    render(<CommentMarker variant="range" name="Ann" passThrough onPress={onPress} testId="r" rects={RECTS} renderThread={() => <span />} />)
+    expect(byTest('r')!.hasAttribute('data-pass-through')).toBe(true)
+    const css = readFileSync(join(here, 'styles.css'), 'utf8')
+    const at = css.indexOf(".kui-comment-marker[data-pass-through] .kui-comment-tint {")
+    expect(at).toBeGreaterThanOrEqual(0)
+    expect(css.slice(at, css.indexOf('}', at))).toContain('pointer-events: none')
+    press(byTest('r-flag'))
+    expect(onPress).toHaveBeenCalledTimes(1)
+    expect(byTest('r-popover')).not.toBeNull()
+  })
+
+  it('with keepFocus, opens the thread and leaves the keyboard in the document, which may take it back without closing the thread', async () => {
+    render(
+      <>
+        <textarea data-testid="document" />
+        <button data-testid="elsewhere" />
+        <CommentMarker variant="range" name="Ann" keepFocus testId="r" rects={RECTS} renderThread={() => <button data-testid="inside">Reply</button>} />
+      </>,
+    )
+    const text = byTest('document')!
+    act(() => text.focus())
+    // A press on the tint does not take the keyboard.
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    act(() => void byTest('r-rect-0')!.dispatchEvent(down))
+    expect(down.defaultPrevented).toBe(true)
+    press(byTest('r-rect-0'))
+    await settle()
+    expect(byTest('r-popover')).not.toBeNull()
+    expect(document.activeElement).toBe(text)
+    // The document takes the keyboard back: the thread stays.
+    act(() => byTest('elsewhere')!.focus())
+    act(() => text.focus())
+    await settle()
+    expect(byTest('r-popover')).not.toBeNull()
+  })
+
+  it('without keepFocus, the thread takes the keyboard as it opens, as before', async () => {
+    render(
+      <>
+        <textarea data-testid="document" />
+        <CommentMarker variant="pin" name="Ann" testId="p" renderThread={() => <button data-testid="inside">Reply</button>} />
+      </>,
+    )
+    act(() => byTest('document')!.focus())
+    press(byTest('p'))
+    await settle()
+    expect(document.activeElement).toBe(byTest('inside'))
+  })
+
+  it('marks the thread beside its marker shown once it is placed and its fade-in has ended, and not after it closes', async () => {
+    render(<CommentMarker variant="pin" name="Ann" testId="p" renderThread={(close) => <button data-testid="inside" onClick={close} />} />)
+    press(byTest('p'))
+    await settle()
+    expect(byTest('p-popover')?.getAttribute('data-shown')).toBe('true')
+    press(byTest('inside'))
+    press(byTest('p'))
+    // Shown again only once placed again.
+    expect(byTest('p-popover')?.hasAttribute('data-shown')).toBe(false)
+    await settle()
+    expect(byTest('p-popover')?.getAttribute('data-shown')).toBe('true')
+  })
+
+  it('calls onSelect again when the person presses the thread that is selected (to go back to its place)', () => {
+    const onSelect = vi.fn()
+    render(<CommentsPanel threads={THREADS} me="user:ann" selected="t1" onSelect={onSelect} />)
+    press(document.querySelector('[data-thread="t1"] [data-testid="comments-panel-thread-body"]'))
+    expect(onSelect).toHaveBeenCalledWith('t1')
+  })
+
+  it('has a field for a suggested change only when asked: the commented text at first, sent when the person changed it', () => {
+    const onSubmit = vi.fn()
+    render(<CommentComposer onSubmit={onSubmit} suggestion="quarterly results" testId="c" />)
+    const field = byTest('c-suggestion') as HTMLTextAreaElement
+    expect(field.value).toBe('quarterly results')
+    expect(field.getAttribute('aria-label')).toBe('Replace with')
+    // Unchanged: no suggestion goes with the comment.
+    type(byTest('c-input') as HTMLTextAreaElement, 'Fine as it is')
+    press(byTest('c-send'))
+    expect(onSubmit).toHaveBeenLastCalledWith('Fine as it is')
+    type(field, 'yearly results')
+    type(byTest('c-input') as HTMLTextAreaElement, 'Say yearly')
+    key(field, 'Enter', { metaKey: true })
+    expect(onSubmit).toHaveBeenLastCalledWith('Say yearly', undefined, 'yearly results')
+    // The field starts again from the commented text; emptied, it suggests deleting the text.
+    expect((byTest('c-suggestion') as HTMLTextAreaElement).value).toBe('quarterly results')
+    type(byTest('c-suggestion') as HTMLTextAreaElement, '')
+    type(byTest('c-input') as HTMLTextAreaElement, 'Cut it')
+    press(byTest('c-send'))
+    expect(onSubmit).toHaveBeenLastCalledWith('Cut it', undefined, '')
+    act(() => root!.unmount())
+    render(<CommentComposer onSubmit={onSubmit} testId="c" />)
+    expect(byTest('c-suggestion')).toBeNull()
+  })
+
+  it('passes a suggested change from the panel’s new thread and a reply, with the quote at first', () => {
+    const onAdd = vi.fn()
+    const onReply = vi.fn()
+    const anchor = { ids: ['p-7'], quote: 'quarterly results' }
+    render(<CommentsPanel threads={THREADS} me="user:ann" selected="t3" newThread={anchor} onAdd={onAdd} onReply={onReply} suggestions />)
+    expect((byTest('comments-panel-composer-suggestion') as HTMLTextAreaElement).value).toBe('quarterly results')
+    type(byTest('comments-panel-composer-suggestion') as HTMLTextAreaElement, 'yearly results')
+    type(byTest('comments-panel-composer-input') as HTMLTextAreaElement, 'Say yearly')
+    press(byTest('comments-panel-composer-send'))
+    expect(onAdd).toHaveBeenCalledWith(anchor, 'Say yearly', undefined, 'yearly results')
+    expect((byTest('comments-panel-thread-reply-suggestion') as HTMLTextAreaElement).value).toBe('an old paragraph')
+    type(byTest('comments-panel-thread-reply-suggestion') as HTMLTextAreaElement, 'a new paragraph')
+    type(byTest('comments-panel-thread-reply-input') as HTMLTextAreaElement, 'Rewrite')
+    press(byTest('comments-panel-thread-reply-send'))
+    expect(onReply).toHaveBeenCalledWith('t3', 'Rewrite', undefined, 'a new paragraph')
+    act(() => root!.unmount())
+    render(<CommentsPanel threads={THREADS} me="user:ann" selected="t3" newThread={anchor} onAdd={onAdd} onReply={onReply} />)
+    expect(byTest('comments-panel-composer-suggestion')).toBeNull()
+    expect(byTest('comments-panel-thread-reply-suggestion')).toBeNull()
   })
 })

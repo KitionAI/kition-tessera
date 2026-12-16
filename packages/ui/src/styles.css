@@ -2049,8 +2049,10 @@ select.kui-ribbon-field:disabled {
   background: color-mix(in srgb, var(--kit-text-muted) 16%, transparent);
 }
 
-/* The flag at a range's start: a small triangle above the line. */
+/* The flag at a range's start: a small triangle above the line, pressed anywhere in a larger
+   box around it that reaches no lower than the flag (the commented line stays the text's). */
 .kui-comment-flag {
+  position: relative;
   display: inline-block;
   width: 8px;
   height: 10px;
@@ -2058,9 +2060,58 @@ select.kui-ribbon-field:disabled {
   padding: 0;
   border: 0;
   vertical-align: text-top;
+  background: transparent;
+  cursor: pointer;
+}
+
+.kui-comment-flag::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: var(--kui-comment-color);
   clip-path: polygon(0 0, 100% 0, 0 100%);
-  cursor: pointer;
+}
+
+.kui-comment-flag::after {
+  content: '';
+  position: absolute;
+  inset: -6px -8px 0 -6px;
+}
+
+/* Several threads at one place (`count`): the number beside the flag, pressed with it. */
+.kui-comment-flag[data-count]::after {
+  right: -24px;
+}
+
+.kui-comment-flag-count {
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  left: 9px;
+  box-sizing: border-box;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--kui-comment-color);
+  color: var(--kit-primary-text);
+  font-size: var(--kui-font-size-2xs);
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* A range whose tint lets presses through (`passThrough`): the text under it takes them. */
+.kui-comment-marker[data-pass-through] .kui-comment-tint {
+  pointer-events: none;
+  cursor: inherit;
+}
+
+/* What the thread beside a marker keeps clear (`clear`, a range's rectangles): placed, not drawn. */
+.kui-comment-clear {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* A cell's corner: a triangle in its top right corner (the kit places it in the cell). */
@@ -2268,6 +2319,11 @@ select.kui-ribbon-field:disabled {
 .kui-comment-composer .kui-textarea {
   width: 100%;
   resize: none;
+}
+
+/* A suggested change's field (`suggestion`): the text the commented text should become. */
+.kui-comment-composer .kui-comment-suggestion {
+  border-left: 3px solid var(--kit-primary);
 }
 
 .kui-comment-composer-actions {

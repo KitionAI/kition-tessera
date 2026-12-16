@@ -19,8 +19,29 @@ is listed under **Changed** with how to move.
   the panel) and `pending` (the place of a comment being written: dashed, nothing to press, no
   flag). A `range` mark now has three looks: at rest, hovered (a deeper tint) and selected (deeper
   still, and underlined); a pin and a cell are drawn hovered too.
+- `CommentMarker`'s `clear` (rectangles the thread beside it keeps clear, besides a range's own
+  `rects`), `passThrough` (a range's tint lets presses through to the text under it; the flag still
+  opens the thread) and `keepFocus` (the thread opens and the keyboard stays in the document: a
+  press on the marker does not take it, the thread does not take it, and the document taking it
+  back does not close the thread). A range's flag shows `count` beside it, as a pin shows it, and
+  `flag={false}` draws a range's tint alone (another marker at the same start has the flag).
+- The thread beside a marker has `data-shown` once it is placed and its fade-in has ended: what a
+  test waits for before it looks or takes a picture.
+- A suggested change in the comment fields: `CommentComposer`'s `suggestion` (a second field
+  holding the commented text, sent as `onSubmit`'s third argument when the person changed it; empty
+  means delete the text), `CommentThread`'s and `CommentsPanel`'s `suggestions` (the reply fields
+  and the new thread's field have it, holding the anchor's `quote`), passed as the last argument of
+  `onReply` and `onAdd`. Off unless asked for. Its label is `labels.suggestion` ("Replace with").
+- `PopoverContent`'s `onPlaced`: called once the popover is placed, before its fade-in.
 
 ### Fixed
+
+- `CommentMarker`: a `range` thread opened beside the flag, over the rest of the commented line.
+  It opens below the range's rectangles (above when there is no room below), a pin's and a cell's
+  beside them.
+- `CommentMarker`: a range's flag took presses only on its small triangle; a press elsewhere in
+  its box went through to the document. The flag is pressed anywhere in a box around it that
+  reaches no lower than the flag, so the commented line keeps its presses.
 
 - `CommentsPanel`: with a thread selected, the Open and Resolved filters the person pressed snapped
   back to All. The switch to All is now only for a thread selected from outside (its marker

@@ -1482,10 +1482,10 @@
   "props": [
    {
     "name": "onSubmit",
-    "type": "(body: string, mentions?: CommentMention[]) => void",
+    "type": "(body: string, mentions?: CommentMention[], suggestion?: string) => void",
     "required": true,
     "default": null,
-    "doc": "Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after\n`@` that are still whole in the text, at their places in the text sent; it is passed when there\nare any, or when `initialMentions` was given (an edit: `[]` when none are left)."
+    "doc": "Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after\n`@` that are still whole in the text, at their places in the text sent; it is passed when there\nare any, or when `initialMentions` was given (an edit: `[]` when none are left). `suggestion`\nis the suggested change's text, passed when the person changed it (see `suggestion`)."
    },
    {
     "name": "onCancel",
@@ -1565,6 +1565,13 @@
     "doc": "The document's people as a search (CM-C11), over `people`: asked for what follows `@` once the\ntyping pauses; the list says it is searching until the answer, and an answer to a query typed\nover since is dropped."
    },
    {
+    "name": "suggestion",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": "A second field, for the text the commented text should become (a suggested change), holding\nthis text at first (the commented text): `onSubmit` gets its text when the person changed it\n(empty: delete the text). Absent: no second field."
+   },
+   {
     "name": "labels",
     "type": "Partial<CommentLabels>",
     "required": false,
@@ -1576,7 +1583,7 @@
     "type": "string",
     "required": false,
     "default": "'comment-composer'",
-    "doc": "Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`."
+    "doc": "Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the\nsuggested change's field `${testId}-suggestion`."
    }
   ],
   "domProps": false
@@ -1615,7 +1622,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "doc": "Several threads at one place: the pin shows the count in place of the initial."
+    "doc": "Several threads at one place: the pin shows the count in place of the initial, a range's flag\nbeside the flag. One marker stands for them all (`renderThread` draws them)."
    },
    {
     "name": "resolved",
@@ -1695,6 +1702,34 @@
     "doc": ""
    },
    {
+    "name": "clear",
+    "type": "readonly CommentRect[]",
+    "required": false,
+    "default": null,
+    "doc": "What the thread beside the marker must not cover, besides a range's own `rects`: rectangles in\nthe coordinates of `rects` (for a pin or a cell, of the box it is placed in). A range's thread\nopens below them, or above them when there is no room below; a pin's or a cell's beside them.\nWithout it a range's thread opens below its `rects` (or its text), a pin's beside the pin."
+   },
+   {
+    "name": "passThrough",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "A range's tint lets presses through to the content under it (text the person edits there);\nthe flag still opens the thread."
+   },
+   {
+    "name": "flag",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "doc": "A range's flag; `false` draws its tint alone, for a thread whose place starts where another's\ndoes (that marker's flag has the `count` and opens them all)."
+   },
+   {
+    "name": "keepFocus",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "Opening the thread leaves the keyboard where it is (the document's caret): a press on the\nmarker does not take it, the thread does not take it as it opens, and the keyboard going back\nto the document does not close the thread. Escape and a press elsewhere close it."
+   },
+   {
     "name": "unread",
     "type": "boolean",
     "required": false,
@@ -1720,7 +1755,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "doc": "Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`."
+    "doc": "Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. The popover has\n`data-shown` once it is placed and its fade-in has ended: what a test waits for."
    }
   ],
   "domProps": false
@@ -1782,7 +1817,7 @@
     "type": "(thread: string | null) => void",
     "required": false,
     "default": null,
-    "doc": "A thread pressed, or Previous and Next: the kit selects it and shows its anchor\n(`comment.goto`). `null`: a filter or a search the person chose hides the selected thread, and\nthe kit deselects it (the filter the person pressed stays)."
+    "doc": "A thread pressed, or Previous and Next: the kit selects it and shows its anchor\n(`comment.goto`); a press on the selected thread calls it again (back to its place). `null`: a filter or a search the person chose hides the selected thread, and\nthe kit deselects it (the filter the person pressed stays)."
    },
    {
     "name": "onHover",
@@ -1814,10 +1849,10 @@
    },
    {
     "name": "onAdd",
-    "type": "(anchor: CommentAnchor, body: string, mentions?: CommentMention[]) => void",
+    "type": "(anchor: CommentAnchor, body: string, mentions?: CommentMention[], suggestion?: string) => void",
     "required": false,
     "default": null,
-    "doc": "A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any."
+    "doc": "A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in\n`body`) only when there are any; `suggestion` with `suggestions`, when the person changed it."
    },
    {
     "name": "onCancelNew",
@@ -1828,10 +1863,17 @@
    },
    {
     "name": "onReply",
-    "type": "(thread: string, body: string, mentions?: CommentMention[]) => void",
+    "type": "(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => void",
     "required": false,
     "default": null,
-    "doc": "A reply sent; `mentions` only when there are any."
+    "doc": "A reply sent; `mentions` only when there are any; `suggestion` as `onAdd`'s."
+   },
+   {
+    "name": "suggestions",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The new thread's field and the reply fields have a second field for a suggested change: the\ntext the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s\n`suggestion`). Off by default."
    },
    {
     "name": "onEdit",
@@ -2062,10 +2104,10 @@
    },
    {
     "name": "onReply",
-    "type": "(body: string, mentions?: CommentMention[]) => void",
+    "type": "(body: string, mentions?: CommentMention[], suggestion?: string) => void",
     "required": false,
     "default": null,
-    "doc": "A reply sent; `mentions` as `CommentComposer` passes them (only when there are any)."
+    "doc": "A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and\n`suggestion` with `suggestions`, when the person changed it."
    },
    {
     "name": "onEdit",
@@ -2115,6 +2157,13 @@
     "required": false,
     "default": "false",
     "doc": "The reply field takes the keyboard as the thread opens."
+   },
+   {
+    "name": "suggestions",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The reply field has a second field for a suggested change (`CommentComposer`'s `suggestion`),\nholding the anchor's `quote` at first. Off by default."
    },
    {
     "name": "formatTime",
@@ -7513,6 +7562,13 @@
     "required": false,
     "default": "true",
     "doc": "As it closes, the keyboard goes back to the element that had it when the popover opened, when\nnothing else has it then (a popover opened from state at a `PopoverAnchor`, with no trigger).\nNot with `keepFocus`. `false`: the page keeps it. True by default."
+   },
+   {
+    "name": "onPlaced",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Called once the popover is placed beside its anchor, before its fade-in starts."
    }
   ],
   "domProps": true

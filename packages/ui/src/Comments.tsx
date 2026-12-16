@@ -11,7 +11,7 @@
  * and its place in the text (`CommentMention`), and passed with the text to `onAdd`, `onReply` and
  * `onEdit`; a comment's `mentions` are drawn marked.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type FocusEvent as ReactFocusEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement, type RefObject, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type FocusEvent as ReactFocusEvent, type ReactNode } from 'react'
 import { CheckIcon, EllipsisIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
 import { Segmented } from './BarControls'
 import { useStrings } from './context'
@@ -126,6 +126,8 @@ export type CommentLabels = {
   peopleSearching: string
   /** `searchPeople` found nobody. */
   peopleNone: string
+  /** The field of a suggested change: the text the commented text should become. */
+  suggestion: string
 }
 
 function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLabels {
@@ -169,6 +171,7 @@ function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLab
     mentionOf: `${t('commentsMention')}: {name}`,
     peopleSearching: t('loading'),
     peopleNone: t('noMatches'),
+    suggestion: t('findBarReplaceWith'),
     ...given,
   }
 }
@@ -274,7 +277,10 @@ export type CommentMarkerProps = {
   name?: string
   /** The pin's letter, over `name`'s initial. */
   initial?: string
-  /** Several threads at one place: the pin shows the count in place of the initial. */
+  /**
+   * Several threads at one place: the pin shows the count in place of the initial, a range's flag
+   * beside the flag. One marker stands for them all (`renderThread` draws them).
+   */
   count?: number
   resolved?: boolean
   /** Its thread is open or selected: drawn strongest (a range's tint deeper and underlined). */
@@ -310,23 +316,81 @@ export type CommentMarkerProps = {
   /** Whether the thread's popover is open, when the kit holds it (with `onThreadOpenChange`). */
   threadOpen?: boolean
   onThreadOpenChange?: (open: boolean) => void
+  /**
+   * What the thread beside the marker must not cover, besides a range's own `rects`: rectangles in
+   * the coordinates of `rects` (for a pin or a cell, of the box it is placed in). A range's thread
+   * opens below them, or above them when there is no room below; a pin's or a cell's beside them.
+   * Without it a range's thread opens below its `rects` (or its text), a pin's beside the pin.
+   */
+  clear?: readonly CommentRect[]
+  /**
+   * A range's tint lets presses through to the content under it (text the person edits there);
+   * the flag still opens the thread.
+   */
+  passThrough?: boolean
+  /**
+   * A range's flag; `false` draws its tint alone, for a thread whose place starts where another's
+   * does (that marker's flag has the `count` and opens them all).
+   */
+  flag?: boolean
+  /**
+   * Opening the thread leaves the keyboard where it is (the document's caret): a press on the
+   * marker does not take it, the thread does not take it as it opens, and the keyboard going back
+   * to the document does not close the thread. Escape and a press elsewhere close it.
+   */
+  keepFocus?: boolean
   /** A dot for a comment the person has not read: only when the host gives the document's people (CM-C11). */
   unread?: boolean
   /** Where the kit places it (a pin's `left`/`top`, a cell's corner). */
   style?: CSSProperties
   className?: string
-  /** Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. */
+  /**
+   * Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. The popover has
+   * `data-shown` once it is placed and its fade-in has ended: what a test waits for.
+   */
   testId?: string
 }
 
+/** The box around `rects`, or null for none. */
+function boxOf(rects: readonly CommentRect[]): CommentRect | null {
+  if (!rects.length) return null
+  const left = Math.min(...rects.map((rect) => rect.x))
+  const top = Math.min(...rects.map((rect) => rect.y))
+  const right = Math.max(...rects.map((rect) => rect.x + rect.width))
+  const bottom = Math.max(...rects.map((rect) => rect.y + rect.height))
+  return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
+/** The element a Radix outside event is about: what was pressed or focused. */
+const outsideTarget = (event: Event) => (event as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent?.target ?? event.target
+
 /** The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner; with `renderThread`, the thread beside it. */
-export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, hovered = false, pending = false, label: givenLabel, onPress, children, rects, renderThread, threadOpen, onThreadOpenChange, unread = false, style, className, testId }: CommentMarkerProps) {
+export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, hovered = false, pending = false, label: givenLabel, onPress, children, rects, renderThread, threadOpen, onThreadOpenChange, clear, passThrough = false, flag: flagged = true, keepFocus = false, unread = false, style, className, testId }: CommentMarkerProps) {
   const t = useStrings()
   const [ownOpen, setOwnOpen] = useState(false)
   const open = threadOpen ?? ownOpen
   const setOpen = (next: boolean) => {
     if (threadOpen === undefined) setOwnOpen(next)
     onThreadOpenChange?.(next)
+  }
+  // The popover is shown once it is placed and its fade-in has ended (`data-shown`); `opening`
+  // counts the openings, so a fade-in that ends after the popover closed shows nothing.
+  const panel = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLElement>(null)
+  const [shown, setShown] = useState(false)
+  const opening = useRef(0)
+  useEffect(() => {
+    opening.current += 1
+    if (!open) setShown(false)
+  }, [open])
+  const placed = () => {
+    const now = opening.current
+    const show = () => {
+      if (opening.current === now) setShown(true)
+    }
+    const fading = panel.current?.getAnimations?.() ?? []
+    if (!fading.length) show()
+    else void Promise.all(fading.map((animation) => animation.finished)).then(show, show)
   }
   const many = count !== undefined && count > 1
   const classes = className ? `kui-comment-marker ${className}` : 'kui-comment-marker'
@@ -348,7 +412,9 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
   }
   const label = givenLabel ?? (many ? t('commentsMarkerCount', { count }) : t('commentsMarker', { name: name ?? '' }))
   const letter = (initial ?? name?.trim() ?? '').slice(0, 1).toUpperCase()
-  const state = { 'data-variant': variant, 'data-resolved': resolved || undefined, 'data-selected': selected || undefined, 'data-hovered': hovered || undefined, 'data-unread': unread || undefined }
+  const state = { 'data-variant': variant, 'data-resolved': resolved || undefined, 'data-selected': selected || undefined, 'data-hovered': hovered || undefined, 'data-unread': unread || undefined, 'data-pass-through': (variant === 'range' && passThrough) || undefined }
+  // With `keepFocus` a press on the marker leaves the keyboard where it is.
+  const keep = keepFocus ? (event: ReactMouseEvent<HTMLElement>) => event.preventDefault() : undefined
   const press = (event: ReactMouseEvent<HTMLElement>) => {
     event.stopPropagation()
     onPress?.(event)
@@ -360,42 +426,83 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
     onPress?.(event)
     if (renderThread && !open) setOpen(true)
   }
-  const anchor = (node: ReactElement) => (renderThread ? <PopoverAnchor asChild>{node}</PopoverAnchor> : node)
+  // What the thread keeps clear: a range's rectangles and the kit's, else the marker itself.
+  const keptClear = boxOf([...(variant === 'range' && rects ? rects : []), ...(clear ?? [])])
+  const anchor = (node: ReactElement) => (renderThread && !keptClear ? <PopoverAnchor asChild>{node}</PopoverAnchor> : node)
+  const clearBox = keptClear && renderThread ? (
+    <PopoverAnchor asChild>
+      <span className="kui-comment-clear" aria-hidden="true" style={{ left: keptClear.x, top: keptClear.y, width: keptClear.width, height: keptClear.height }} data-testid={part('clear')} />
+    </PopoverAnchor>
+  ) : null
+  const flag = (place?: CSSProperties) => (
+    <button type="button" className="kui-comment-flag" aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} data-count={many || undefined} style={place} onMouseDown={keep} onClick={press} data-testid={part('flag')}>
+      {many ? <span className="kui-comment-flag-count">{count}</span> : null}
+    </button>
+  )
   let drawn: ReactNode
   if (variant === 'range' && rects?.length) {
     const first = rects[0]
     drawn = (
-      <span className={classes} {...state} data-rects="true" style={style} data-testid={testId}>
+      <span ref={root} className={classes} {...state} data-rects="true" style={style} data-testid={testId}>
         {rects.map((rect, index) => (
-          <span key={index} className="kui-comment-tint kui-comment-rect" style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }} onClick={pressTint} data-testid={part(`rect-${index}`)} />
+          <span key={index} className="kui-comment-tint kui-comment-rect" style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }} onMouseDown={keep} onClick={pressTint} data-testid={part(`rect-${index}`)} />
         ))}
-        {anchor(<button type="button" className="kui-comment-flag" aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} style={{ position: 'absolute', left: first.x, top: first.y - 10 }} onClick={press} data-testid={part('flag')} />)}
+        {flagged ? flag({ position: 'absolute', left: first.x, top: first.y - 10 }) : null}
+        {clearBox}
       </span>
     )
   } else if (variant === 'range') {
-    const flag = <button type="button" className="kui-comment-flag" aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} onClick={press} data-testid={part('flag')} />
-    drawn = anchor(
-      <span className={classes} {...state} style={style} data-testid={testId}>
-        {flag}
-        {children === undefined ? null : (
-          <span className="kui-comment-tint" onClick={pressTint}>
-            {children}
-          </span>
+    drawn = (
+      <>
+        {anchor(
+          <span ref={root} className={classes} {...state} style={style} data-testid={testId}>
+            {flagged ? flag() : null}
+            {children === undefined ? null : (
+              <span className="kui-comment-tint" onMouseDown={keep} onClick={pressTint}>
+                {children}
+              </span>
+            )}
+          </span>,
         )}
-      </span>,
+        {clearBox}
+      </>
     )
   } else {
-    drawn = anchor(
-      <button type="button" className={classes} {...state} aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} style={style} onClick={press} data-testid={testId}>
-        {variant === 'pin' ? <span className="kui-comment-pin-face">{many ? count : letter}</span> : null}
-      </button>,
+    drawn = (
+      <>
+        {anchor(
+          <button ref={root as RefObject<HTMLButtonElement>} type="button" className={classes} {...state} aria-label={label} aria-pressed={selected} aria-expanded={renderThread ? open : undefined} style={style} onMouseDown={keep} onClick={press} data-testid={testId}>
+            {variant === 'pin' ? <span className="kui-comment-pin-face">{many ? count : letter}</span> : null}
+          </button>,
+        )}
+        {clearBox}
+      </>
     )
   }
   if (!renderThread) return drawn
+  // A range's thread goes below what it is about (above when there is no room), a pin's and a cell's beside it.
+  const below = variant === 'range'
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {drawn}
-      <PopoverContent className="kui-comment-popover" side="right" align="start" sideOffset={6} anchorInside onClick={(event) => event.stopPropagation()} data-testid={part('popover')}>
+      <PopoverContent
+        ref={panel}
+        className="kui-comment-popover"
+        side={below ? 'bottom' : 'right'}
+        align="start"
+        sideOffset={6}
+        keepFocus={keepFocus}
+        onPlaced={placed}
+        // A press on the marker is its own (it opens and closes the thread), not one outside.
+        onInteractOutside={(event) => {
+          const target = outsideTarget(event)
+          if (target instanceof Node && root.current?.contains(target)) event.preventDefault()
+        }}
+        onFocusOutside={keepFocus ? (event) => event.preventDefault() : undefined}
+        onClick={(event) => event.stopPropagation()}
+        data-shown={(open && shown) || undefined}
+        data-testid={part('popover')}
+      >
         {open ? renderThread(() => setOpen(false)) : null}
       </PopoverContent>
     </Popover>
@@ -408,9 +515,10 @@ export type CommentComposerProps = {
   /**
    * Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after
    * `@` that are still whole in the text, at their places in the text sent; it is passed when there
-   * are any, or when `initialMentions` was given (an edit: `[]` when none are left).
+   * are any, or when `initialMentions` was given (an edit: `[]` when none are left). `suggestion`
+   * is the suggested change's text, passed when the person changed it (see `suggestion`).
    */
-  onSubmit: (body: string, mentions?: CommentMention[]) => void
+  onSubmit: (body: string, mentions?: CommentMention[], suggestion?: string) => void
   /** Escape. */
   onCancel?: () => void
   placeholder?: string
@@ -437,15 +545,26 @@ export type CommentComposerProps = {
    * over since is dropped.
    */
   searchPeople?: (query: string) => Promise<CommentPerson[]>
+  /**
+   * A second field, for the text the commented text should become (a suggested change), holding
+   * this text at first (the commented text): `onSubmit` gets its text when the person changed it
+   * (empty: delete the text). Absent: no second field.
+   */
+  suggestion?: string
   labels?: Partial<CommentLabels>
-  /** Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`. */
+  /**
+   * Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the
+   * suggested change's field `${testId}-suggestion`.
+   */
   testId?: string
 }
 
 /** A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as the Send button does; Escape cancels (CM-C9). */
-export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialValue = '', initialMentions, autoFocus = false, disabled = false, mentions, people, searchPeople, labels: given, testId = 'comment-composer' }: CommentComposerProps) {
+export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialValue = '', initialMentions, autoFocus = false, disabled = false, mentions, people, searchPeople, suggestion, labels: given, testId = 'comment-composer' }: CommentComposerProps) {
   const labels = useCommentLabels(given)
   const [body, setBody] = useState(initialValue)
+  // The suggested change's text, while the person has changed it (`null`: as `suggestion` gives it).
+  const [suggested, setSuggested] = useState<string | null>(null)
   // The names picked (and an edit's own), at their places in `body`.
   const [marked, setMarked] = useState<readonly CommentMention[]>(initialMentions ?? [])
   const field = useRef<HTMLTextAreaElement>(null)
@@ -509,9 +628,12 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
     // The spaces trimmed from the start move the mentions with the text.
     const lead = body.length - body.trimStart().length
     const sent = marked.map((each) => ({ ...each, start: each.start - lead })).filter((each) => each.start >= 0 && each.length > 0 && each.start + each.length <= text.length)
-    if (sent.length || initialMentions !== undefined) onSubmit(text, sent)
+    const named = sent.length || initialMentions !== undefined
+    if (suggestion !== undefined && suggested !== null && suggested !== suggestion) onSubmit(text, named ? sent : undefined, suggested)
+    else if (named) onSubmit(text, sent)
     else onSubmit(text)
     setBody('')
+    setSuggested(null)
     setMarked([])
     setDismissed(null)
   }
@@ -539,6 +661,7 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
           setBody(next)
           setCaret(event.target.selectionStart)
         }} onSelect={(event) => setCaret(event.currentTarget.selectionStart)} onKeyDown={onKeyDown} data-testid={`${testId}-input`} />
+      {suggestion !== undefined ? <Textarea className="kui-comment-suggestion" value={suggested ?? suggestion} placeholder={labels.suggestion} aria-label={labels.suggestion} rows={1} autoSize={{ minRows: 1, maxRows: 4 }} disabled={disabled} onChange={(event) => setSuggested(event.target.value)} onKeyDown={onKeyDown} data-testid={`${testId}-suggestion`} /> : null}
       {offered.length || searching ? (
         <SuggestionList label={labels.mention} rows={offered.map((person) => ({ key: person.id, label: person.name }))} empty={answered ? labels.peopleNone : labels.peopleSearching} anchor={field} side="below" align="start" keysFrom={field} resetKey={query} wrap tabActivates maxHeight={200} onActivate={mention} onClose={() => setDismissed(caret)} testId={`${testId}-people`} />
       ) : null}
@@ -573,8 +696,11 @@ export type CommentThreadProps = {
   selected?: boolean
   /** A press on the thread (in the panel: select it and show its anchor). */
   onSelect?: () => void
-  /** A reply sent; `mentions` as `CommentComposer` passes them (only when there are any). */
-  onReply?: (body: string, mentions?: CommentMention[]) => void
+  /**
+   * A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and
+   * `suggestion` with `suggestions`, when the person changed it.
+   */
+  onReply?: (body: string, mentions?: CommentMention[], suggestion?: string) => void
   /** A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). */
   onEdit?: (comment: string, body: string, mentions?: CommentMention[]) => void
   /** Deletes one comment (the kit deletes the thread with its first comment, if it does so). */
@@ -588,6 +714,11 @@ export type CommentThreadProps = {
   showAnchor?: boolean
   /** The reply field takes the keyboard as the thread opens. */
   autoFocus?: boolean
+  /**
+   * The reply field has a second field for a suggested change (`CommentComposer`'s `suggestion`),
+   * holding the anchor's `quote` at first. Off by default.
+   */
+  suggestions?: boolean
   formatTime?: (created: string) => string
   /** The document's people (CM-C11): without them (or `searchPeople`) no mentions show, and without them no reactions. */
   people?: readonly CommentPerson[]
@@ -627,7 +758,7 @@ export type CommentThreadProps = {
 }
 
 /** A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen. */
-export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, searchPeople, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
+export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, suggestions = false, formatTime = formatCommentTime, people, searchPeople, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
   const labels = useCommentLabels(given)
   const [editing, setEditing] = useState<string | null>(null)
   const detail = threadDetail?.(thread)
@@ -820,8 +951,9 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
             placeholder={labels.replyPlaceholder}
             autoFocus={autoFocus}
             labels={given}
-            onSubmit={(body, mentions) => (mentions ? onReply(body, mentions) : onReply(body))}
+            onSubmit={(body, mentions, suggestion) => (suggestion !== undefined ? onReply(body, mentions, suggestion) : mentions ? onReply(body, mentions) : onReply(body))}
             onCancel={onClose}
+            suggestion={suggestions ? (anchor.quote ?? '') : undefined}
             mentions={naming ? renderMentions : undefined}
             people={social ? people : undefined}
             searchPeople={searchPeople}
@@ -863,7 +995,7 @@ export type CommentsPanelProps = {
   selected?: string | null
   /**
    * A thread pressed, or Previous and Next: the kit selects it and shows its anchor
-   * (`comment.goto`). `null`: a filter or a search the person chose hides the selected thread, and
+   * (`comment.goto`); a press on the selected thread calls it again (back to its place). `null`: a filter or a search the person chose hides the selected thread, and
    * the kit deselects it (the filter the person pressed stays).
    */
   onSelect?: (thread: string | null) => void
@@ -875,11 +1007,20 @@ export type CommentsPanelProps = {
   onNew?: () => void
   /** Where a new thread goes: its field shows first, with the anchor's label. */
   newThread?: CommentAnchor | null
-  /** A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any. */
-  onAdd?: (anchor: CommentAnchor, body: string, mentions?: CommentMention[]) => void
+  /**
+   * A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in
+   * `body`) only when there are any; `suggestion` with `suggestions`, when the person changed it.
+   */
+  onAdd?: (anchor: CommentAnchor, body: string, mentions?: CommentMention[], suggestion?: string) => void
   onCancelNew?: () => void
-  /** A reply sent; `mentions` only when there are any. */
-  onReply?: (thread: string, body: string, mentions?: CommentMention[]) => void
+  /** A reply sent; `mentions` only when there are any; `suggestion` as `onAdd`'s. */
+  onReply?: (thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => void
+  /**
+   * The new thread's field and the reply fields have a second field for a suggested change: the
+   * text the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s
+   * `suggestion`). Off by default.
+   */
+  suggestions?: boolean
   /** A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). */
   onEdit?: (thread: string, comment: string, body: string, mentions?: CommentMention[]) => void
   onDelete?: (thread: string, comment: string) => void
@@ -1039,7 +1180,7 @@ function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
  * More than 50 threads: only those in view and a margin are drawn (the selected thread and the one with
  * the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.
  */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, suggestions = false, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
   const [ownSort, setOwnSort] = useState<CommentSort>(givenSort ?? 'position')
   const sort = onSortChange ? (givenSort ?? 'position') : ownSort
@@ -1393,7 +1534,8 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
           showAnchor
           orphaned={isOrphaned?.(thread) ?? false}
           onSelect={onSelect ? () => onSelect(thread.id) : undefined}
-          onReply={onReply ? (text, mentions) => (mentions ? onReply(thread.id, text, mentions) : onReply(thread.id, text)) : undefined}
+          onReply={onReply ? (text, mentions, suggestion) => (suggestion !== undefined ? onReply(thread.id, text, mentions, suggestion) : mentions ? onReply(thread.id, text, mentions) : onReply(thread.id, text)) : undefined}
+          suggestions={suggestions}
           onEdit={onEdit ? (comment, text, mentions) => (mentions ? onEdit(thread.id, comment, text, mentions) : onEdit(thread.id, comment, text)) : undefined}
           onDelete={onDelete ? (comment) => onDelete(thread.id, comment) : undefined}
           onResolve={onResolve ? (resolved) => onResolve(thread.id, resolved) : undefined}
@@ -1440,8 +1582,9 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
             autoFocus
             cancelButton
             labels={given}
-            onSubmit={(text, mentions) => (mentions ? onAdd(newThread, text, mentions) : onAdd(newThread, text))}
+            onSubmit={(text, mentions, suggestion) => (suggestion !== undefined ? onAdd(newThread, text, mentions, suggestion) : mentions ? onAdd(newThread, text, mentions) : onAdd(newThread, text))}
             onCancel={onCancelNew}
+            suggestion={suggestions ? (newThread.quote ?? '') : undefined}
             mentions={people?.length || searchPeople ? renderMentions : undefined}
             people={people}
             searchPeople={searchPeople}

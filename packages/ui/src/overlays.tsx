@@ -249,6 +249,8 @@ export type PopoverContentProps = ComponentProps<typeof PopoverPrimitive.Content
    * Not with `keepFocus`. `false`: the page keeps it. True by default.
    */
   returnFocus?: boolean
+  /** Called once the popover is placed beside its anchor, before its fade-in starts. */
+  onPlaced?: () => void
 }
 
 /**

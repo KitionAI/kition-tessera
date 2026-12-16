@@ -129,7 +129,7 @@ The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and
 | `variant` (required) | `'pin' \| 'range' \| 'cell'` |  | The anchor's kind (CM-C8): `pin` (a round pin with an initial, or a count) for points and objects, `range` (a tint with a flag at its start) for text, `cell` (a corner triangle) for cells. |
 | `name` | `string` |  | The first author's display name: the pin's letter is its initial, and the marker's name says whose it is. |
 | `initial` | `string` |  | The pin's letter, over `name`'s initial. |
-| `count` | `number` |  | Several threads at one place: the pin shows the count in place of the initial. |
+| `count` | `number` |  | Several threads at one place: the pin shows the count in place of the initial, a range's flag beside the flag. One marker stands for them all (`renderThread` draws them). |
 | `resolved` | `boolean` | `false` |  |
 | `selected` | `boolean` | `false` | Its thread is open or selected: drawn strongest (a range's tint deeper and underlined). |
 | `hovered` | `boolean` | `false` | Its thread's row in the panel has the pointer (`CommentsPanel`'s `onHover`): drawn stronger than at rest, as the marker is under the pointer. |
@@ -141,10 +141,14 @@ The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and
 | `renderThread` | `(close: () => void) => ReactNode` |  | The thread beside the marker: a press opens a popover anchored to it with what this draws (`close` closes it), as well as calling `onPress`. |
 | `threadOpen` | `boolean` |  | Whether the thread's popover is open, when the kit holds it (with `onThreadOpenChange`). |
 | `onThreadOpenChange` | `(open: boolean) => void` |  |  |
+| `clear` | `readonly CommentRect[]` |  | What the thread beside the marker must not cover, besides a range's own `rects`: rectangles in the coordinates of `rects` (for a pin or a cell, of the box it is placed in). A range's thread opens below them, or above them when there is no room below; a pin's or a cell's beside them. Without it a range's thread opens below its `rects` (or its text), a pin's beside the pin. |
+| `passThrough` | `boolean` | `false` | A range's tint lets presses through to the content under it (text the person edits there); the flag still opens the thread. |
+| `flag` | `boolean` | `true` | A range's flag; `false` draws its tint alone, for a thread whose place starts where another's does (that marker's flag has the `count` and opens them all). |
+| `keepFocus` | `boolean` | `false` | Opening the thread leaves the keyboard where it is (the document's caret): a press on the marker does not take it, the thread does not take it as it opens, and the keyboard going back to the document does not close the thread. Escape and a press elsewhere close it. |
 | `unread` | `boolean` | `false` | A dot for a comment the person has not read: only when the host gives the document's people (CM-C11). |
 | `style` | `CSSProperties` |  | Where the kit places it (a pin's `left`/`top`, a cell's corner). |
 | `className` | `string` |  |  |
-| `testId` | `string` |  | Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. |
+| `testId` | `string` |  | Its test id; its parts take `${testId}-flag`, `-rect-${index}` and `-popover`. The popover has `data-shown` once it is placed and its fade-in has ended: what a test waits for. |
 
 ## See also
 

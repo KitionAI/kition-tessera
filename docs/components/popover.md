@@ -95,6 +95,7 @@ says otherwise. It is on Tessera's layer stack: with a menu, a popover or a kit 
 | `keepFocus` | `boolean` |  | Leaves the focus where it is as the popover opens and closes (the keyboard stays with the editor's canvas or the field that opened it), in place of moving it into the panel and back to the trigger. |
 | `anchorInside` | `boolean` |  | A press on the `PopoverAnchor`'s element is not a press outside (the anchor's own click opens and closes the popover, rather than the press closing it and the click opening it again). |
 | `returnFocus` | `boolean` | `true` | As it closes, the keyboard goes back to the element that had it when the popover opened, when nothing else has it then (a popover opened from state at a `PopoverAnchor`, with no trigger). Not with `keepFocus`. `false`: the page keeps it. True by default. |
+| `onPlaced` | `() => void` |  | Called once the popover is placed beside its anchor, before its fade-in starts. |
 
 Also takes the attributes of its HTML element (`className`, `aria-*`, events).
 

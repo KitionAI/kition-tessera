@@ -178,14 +178,15 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'`, `'mine'`, `'unread'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
 | `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
 | `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a long list); it takes the keyboard when the keyboard was in the list. A thread selected from outside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is shown: the filter turns to All (`onFilterChange` hears it) and the search is cleared. |
-| `onSelect` | `(thread: string \| null) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). `null`: a filter or a search the person chose hides the selected thread, and the kit deselects it (the filter the person pressed stays). |
+| `onSelect` | `(thread: string \| null) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`); a press on the selected thread calls it again (back to its place). `null`: a filter or a search the person chose hides the selected thread, and the kit deselects it (the filter the person pressed stays). |
 | `onHover` | `(thread: string \| null) => void` |  | The pointer moved onto a thread's row (its id), or off it (`null`): the kit marks the thread's place while it is hovered. |
 | `focusReply` | `boolean` | `false` | The selected thread's reply field takes the keyboard (New Comment on a place that has a thread opens it for a reply). |
 | `onNew` | `() => void` |  | New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). |
 | `newThread` | `CommentAnchor \| null` | `null` | Where a new thread goes: its field shows first, with the anchor's label. |
-| `onAdd` | `(anchor: CommentAnchor, body: string, mentions?: CommentMention[]) => void` |  | A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any. |
+| `onAdd` | `(anchor: CommentAnchor, body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any; `suggestion` with `suggestions`, when the person changed it. |
 | `onCancelNew` | `() => void` |  |  |
-| `onReply` | `(thread: string, body: string, mentions?: CommentMention[]) => void` |  | A reply sent; `mentions` only when there are any. |
+| `onReply` | `(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A reply sent; `mentions` only when there are any; `suggestion` as `onAdd`'s. |
+| `suggestions` | `boolean` | `false` | The new thread's field and the reply fields have a second field for a suggested change: the text the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s `suggestion`). Off by default. |
 | `onEdit` | `(thread: string, comment: string, body: string, mentions?: CommentMention[]) => void` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). |
 | `onDelete` | `(thread: string, comment: string) => void` |  |  |
 | `onResolve` | `(thread: string, resolved: boolean) => void` |  |  |
