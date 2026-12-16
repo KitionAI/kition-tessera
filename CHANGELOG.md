@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.2
+
 ### Added
 
 - Comments record mentions. A name picked after `@` is kept as a `CommentMention`
