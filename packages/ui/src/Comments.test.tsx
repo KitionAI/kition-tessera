@@ -1455,5 +1455,10 @@ describe('Comments by hand, the second batch: the thread beside its mark, the fl
     render(<CommentsPanel threads={THREADS} me="user:ann" selected="t3" newThread={anchor} onAdd={onAdd} onReply={onReply} />)
     expect(byTest('comments-panel-composer-suggestion')).toBeNull()
     expect(byTest('comments-panel-thread-reply-suggestion')).toBeNull()
+    // The new thread's field only.
+    act(() => root!.unmount())
+    render(<CommentsPanel threads={THREADS} me="user:ann" selected="t3" newThread={anchor} onAdd={onAdd} onReply={onReply} suggestions="new" />)
+    expect(byTest('comments-panel-composer-suggestion')).not.toBeNull()
+    expect(byTest('comments-panel-thread-reply-suggestion')).toBeNull()
   })
 })

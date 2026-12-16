@@ -1870,10 +1870,10 @@
    },
    {
     "name": "suggestions",
-    "type": "boolean",
+    "type": "boolean | 'new'",
     "required": false,
     "default": "false",
-    "doc": "The new thread's field and the reply fields have a second field for a suggested change: the\ntext the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s\n`suggestion`). Off by default."
+    "doc": "The new thread's field and the reply fields have a second field for a suggested change: the\ntext the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s\n`suggestion`); `'new'`: the new thread's field only. Off by default."
    },
    {
     "name": "onEdit",

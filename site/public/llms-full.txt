@@ -8533,7 +8533,7 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `onAdd` | `(anchor: CommentAnchor, body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any; `suggestion` with `suggestions`, when the person changed it. |
 | `onCancelNew` | `() => void` |  |  |
 | `onReply` | `(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A reply sent; `mentions` only when there are any; `suggestion` as `onAdd`'s. |
-| `suggestions` | `boolean` | `false` | The new thread's field and the reply fields have a second field for a suggested change: the text the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s `suggestion`). Off by default. |
+| `suggestions` | `boolean \| 'new'` | `false` | The new thread's field and the reply fields have a second field for a suggested change: the text the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s `suggestion`); `'new'`: the new thread's field only. Off by default. |
 | `onEdit` | `(thread: string, comment: string, body: string, mentions?: CommentMention[]) => void` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). |
 | `onDelete` | `(thread: string, comment: string) => void` |  |  |
 | `onResolve` | `(thread: string, resolved: boolean) => void` |  |  |

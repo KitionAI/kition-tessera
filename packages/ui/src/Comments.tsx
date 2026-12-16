@@ -1018,9 +1018,9 @@ export type CommentsPanelProps = {
   /**
    * The new thread's field and the reply fields have a second field for a suggested change: the
    * text the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s
-   * `suggestion`). Off by default.
+   * `suggestion`); `'new'`: the new thread's field only. Off by default.
    */
-  suggestions?: boolean
+  suggestions?: boolean | 'new'
   /** A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). */
   onEdit?: (thread: string, comment: string, body: string, mentions?: CommentMention[]) => void
   onDelete?: (thread: string, comment: string) => void
@@ -1535,7 +1535,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
           orphaned={isOrphaned?.(thread) ?? false}
           onSelect={onSelect ? () => onSelect(thread.id) : undefined}
           onReply={onReply ? (text, mentions, suggestion) => (suggestion !== undefined ? onReply(thread.id, text, mentions, suggestion) : mentions ? onReply(thread.id, text, mentions) : onReply(thread.id, text)) : undefined}
-          suggestions={suggestions}
+          suggestions={suggestions === true}
           onEdit={onEdit ? (comment, text, mentions) => (mentions ? onEdit(thread.id, comment, text, mentions) : onEdit(thread.id, comment, text)) : undefined}
           onDelete={onDelete ? (comment) => onDelete(thread.id, comment) : undefined}
           onResolve={onResolve ? (resolved) => onResolve(thread.id, resolved) : undefined}

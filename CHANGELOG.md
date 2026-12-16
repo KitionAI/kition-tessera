@@ -30,8 +30,8 @@ is listed under **Changed** with how to move.
 - A suggested change in the comment fields: `CommentComposer`'s `suggestion` (a second field
   holding the commented text, sent as `onSubmit`'s third argument when the person changed it; empty
   means delete the text), `CommentThread`'s and `CommentsPanel`'s `suggestions` (the reply fields
-  and the new thread's field have it, holding the anchor's `quote`), passed as the last argument of
-  `onReply` and `onAdd`. Off unless asked for. Its label is `labels.suggestion` ("Replace with").
+  and the new thread's field have it, holding the anchor's `quote`; the panel's `suggestions="new"`:
+  the new thread's field only), passed as the last argument of `onReply` and `onAdd`. Off unless asked for. Its label is `labels.suggestion` ("Replace with").
 - `PopoverContent`'s `onPlaced`: called once the popover is placed, before its fade-in.
 
 ### Fixed
