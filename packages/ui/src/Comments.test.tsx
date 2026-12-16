@@ -278,7 +278,7 @@ describe('CommentThread', () => {
   })
 })
 
-type PanelHarnessProps = Partial<CommentsPanelProps> & { onPick?: (id: string) => void }
+type PanelHarnessProps = Partial<CommentsPanelProps> & { onPick?: (id: string | null) => void }
 
 function PanelHarness({ onPick, ...props }: PanelHarnessProps) {
   const [selected, setSelected] = useState<string | null>(null)
@@ -329,7 +329,7 @@ describe('CommentsPanel', () => {
   })
 
   it('goes to the next and previous thread of the list, round', () => {
-    const picked: string[] = []
+    const picked: (string | null)[] = []
     render(<PanelHarness onPick={(id) => picked.push(id)} />)
     press(byTest('comments-panel-next'))
     press(byTest('comments-panel-next'))
@@ -1062,5 +1062,176 @@ describe('Comments: mentions recorded with who and where, and people found as ty
       await answer(calls[2], [{ id: 'user:dee', name: 'Dee' }])
       expect(names('comments-panel-composer')).toEqual(['Dee'])
     })
+  })
+})
+
+describe('Comments by hand: filters with a selection, the thread’s detail, hover, and the marks (comments-by-hand-1216)', () => {
+  const listedIds = () => allByTest('comments-panel-thread').map((thread) => thread.dataset.thread)
+  const pressedFilter = () => [...byTest('comments-panel-filter')!.querySelectorAll('button')].find((button) => button.getAttribute('aria-pressed') === 'true')?.textContent
+  const search = (text: string) =>
+    act(() => {
+      const field = byTest('comments-panel-search') as HTMLInputElement
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(field, text)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+
+  it('applies a filter the person presses while a thread is selected, and deselects the thread it hides', () => {
+    const picks: (string | null)[] = []
+    render(<PanelHarness defaultFilter="all" onPick={(id) => picks.push(id)} />)
+    press(document.querySelector('[data-thread="t1"]'))
+    expect(document.querySelector('[data-thread="t1"]')?.hasAttribute('data-selected')).toBe(true)
+    // Resolved hides the selected open thread: the filter holds, and the thread is deselected.
+    press(byTest('comments-panel-filter-resolved'))
+    expect(pressedFilter()).toBe('Resolved')
+    expect(listedIds()).toEqual(['t2'])
+    expect(picks).toEqual(['t1', null])
+    press(document.querySelector('[data-thread="t2"]'))
+    press(byTest('comments-panel-filter-open'))
+    expect(pressedFilter()).toBe('Open')
+    expect(listedIds()).toEqual(['t1', 't3'])
+    expect(picks).toEqual(['t1', null, 't2', null])
+    // A filter that keeps the selected thread keeps the selection.
+    press(document.querySelector('[data-thread="t3"]'))
+    press(byTest('comments-panel-filter-all'))
+    expect(picks).toEqual(['t1', null, 't2', null, 't3'])
+    expect(document.querySelector('[data-thread="t3"]')?.hasAttribute('data-selected')).toBe(true)
+  })
+
+  it('keeps the filter the person presses when the selection does not follow (a kit that keeps it)', () => {
+    render(<CommentsPanel threads={THREADS} me="user:ann" selected="t1" defaultFilter="all" />)
+    press(byTest('comments-panel-filter-resolved'))
+    expect(pressedFilter()).toBe('Resolved')
+    expect(listedIds()).toEqual(['t2'])
+  })
+
+  it('still shows a thread selected from outside that the filter hides, also one that comes after its selection', () => {
+    const changes: CommentFilter[] = []
+    function Outside({ selected, threads = THREADS }: { selected: string | null; threads?: CommentThreadData[] }) {
+      return <CommentsPanel threads={threads} me="user:ann" selected={selected} defaultFilter="open" onFilterChange={(filter) => changes.push(filter)} />
+    }
+    render(<Outside selected="t2" threads={THREADS.slice(0, 1)} />)
+    expect(changes).toEqual([])
+    act(() => root!.render(<Outside selected="t2" />))
+    expect(changes).toEqual(['all'])
+    expect(document.querySelector('[data-thread="t2"]')?.hasAttribute('data-selected')).toBe(true)
+  })
+
+  it('clears the search when a thread selected from outside does not match it, so the thread shows', () => {
+    const scrolled: string[] = []
+    ;(HTMLElement.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.dataset.thread ?? '')
+    }
+    try {
+      function Outside({ selected }: { selected: string | null }) {
+        return <CommentsPanel threads={THREADS} me="user:ann" selected={selected} searchable />
+      }
+      render(<Outside selected={null} />)
+      search('figure')
+      expect(listedIds()).toEqual(['t2'])
+      act(() => root!.render(<Outside selected="t1" />))
+      expect((byTest('comments-panel-search') as HTMLInputElement).value).toBe('')
+      expect(listedIds()).toEqual(['t1', 't2', 't3'])
+      expect(document.querySelector('[data-thread="t1"]')?.hasAttribute('data-selected')).toBe(true)
+      expect(scrolled.at(-1)).toBe('t1')
+      // A thread the search matches keeps the search.
+      search('check')
+      act(() => root!.render(<Outside selected="t2" />))
+      expect((byTest('comments-panel-search') as HTMLInputElement).value).toBe('check')
+    } finally {
+      delete (HTMLElement.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView
+    }
+  })
+
+  it('deselects the selected thread when the person’s search hides it', () => {
+    const picks: (string | null)[] = []
+    render(<PanelHarness defaultFilter="all" searchable onPick={(id) => picks.push(id)} />)
+    press(document.querySelector('[data-thread="t1"]'))
+    search('title')
+    expect(picks).toEqual(['t1'])
+    search('figure')
+    expect(listedIds()).toEqual(['t2'])
+    expect(picks).toEqual(['t1', null])
+  })
+
+  it('draws the kit’s detail of a thread under its first comment, always: compact, selected, and beside a marker', () => {
+    const detail = (thread: CommentThreadData) => (thread.id === 't2' ? null : <span data-testid={`detail-${thread.id}`}>Replace “x” with “y”</span>)
+    render(<PanelHarness defaultFilter="all" threadDetail={detail} />)
+    const compact = document.querySelector('[data-thread="t1"]')!
+    const shown = compact.querySelector('[data-testid="comments-panel-thread-detail"]')!
+    expect(shown.textContent).toBe('Replace “x” with “y”')
+    // Under the first comment's text, inside that comment.
+    expect(shown.previousElementSibling?.getAttribute('data-testid')).toBe('comments-panel-thread-body')
+    expect(shown.closest('[data-comment]')?.getAttribute('data-comment')).toBe('c1')
+    // Nothing drawn for a thread the kit has no detail for.
+    expect(document.querySelector('[data-thread="t2"] [data-testid="comments-panel-thread-detail"]')).toBeNull()
+    press(compact)
+    expect(document.querySelectorAll('[data-thread="t1"] [data-testid="comments-panel-thread-detail"]')).toHaveLength(1)
+    act(() => root!.unmount())
+    render(<CommentThread thread={THREADS[0]} me="user:ann" threadDetail={detail} />)
+    expect(byTest('detail-t1')).not.toBeNull()
+  })
+
+  it('tells which thread’s row the pointer is over, and null as it leaves or the row goes', () => {
+    const hovers: (string | null)[] = []
+    const over = (element: Element, related: Element | null) => act(() => void element.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: related })))
+    const out = (element: Element, related: Element | null) => act(() => void element.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: related })))
+    function Hovered({ threads = THREADS }: { threads?: CommentThreadData[] }) {
+      return <CommentsPanel threads={threads} me="user:ann" onHover={(id) => hovers.push(id)} />
+    }
+    render(<Hovered />)
+    const first = document.querySelector('[data-thread="t1"]')!
+    const second = document.querySelector('[data-thread="t2"]')!
+    over(first, document.body)
+    expect(hovers).toEqual(['t1'])
+    out(first, second)
+    over(second, first)
+    expect(hovers).toEqual(['t1', null, 't2'])
+    out(second, document.body)
+    expect(hovers).toEqual(['t1', null, 't2', null])
+    over(second, document.body)
+    // The hovered thread is gone from the list: the pointer is over no thread.
+    act(() => root!.render(<Hovered threads={[THREADS[0]]} />))
+    expect(hovers).toEqual(['t1', null, 't2', null, 't2', null])
+  })
+
+  it('gives the selected thread’s reply field the keyboard when asked (a place that has a thread)', () => {
+    render(<CommentsPanel threads={THREADS} me="user:ann" selected="t1" onReply={() => undefined} focusReply />)
+    expect(document.activeElement).toBe(byTest('comments-panel-thread-reply-input'))
+  })
+
+  it('marks a hovered and a selected range, pin and cell, and a pending place without a press', () => {
+    const onPress = vi.fn()
+    render(
+      <>
+        <CommentMarker variant="range" name="Ann" hovered testId="h" rects={[{ x: 0, y: 0, width: 10, height: 10 }]} />
+        <CommentMarker variant="pin" name="Ann" hovered testId="hp" />
+        <CommentMarker variant="cell" name="Ann" hovered testId="hc" />
+        <CommentMarker variant="range" pending onPress={onPress} testId="pr" rects={[{ x: 0, y: 0, width: 10, height: 10 }]} />
+        <CommentMarker variant="range" pending testId="pt">
+          the text
+        </CommentMarker>
+        <CommentMarker variant="pin" pending onPress={onPress} testId="pp" />
+      </>,
+    )
+    expect(byTest('h')?.hasAttribute('data-hovered')).toBe(true)
+    expect(byTest('hp')?.hasAttribute('data-hovered')).toBe(true)
+    expect(byTest('hc')?.hasAttribute('data-hovered')).toBe(true)
+    // A pending place: marked, nothing to open or press, no flag.
+    for (const id of ['pr', 'pt', 'pp']) expect(byTest(id)?.hasAttribute('data-pending')).toBe(true)
+    expect(byTest('pr-flag')).toBeNull()
+    expect(byTest('pt-flag')).toBeNull()
+    expect(byTest('pt')?.textContent).toBe('the text')
+    expect(byTest('pp')?.tagName).toBe('SPAN')
+    expect(byTest('pp')?.getAttribute('aria-label')).toBe('New Comment')
+    press(byTest('pr-rect-0'))
+    press(byTest('pp'))
+    expect(onPress).not.toHaveBeenCalled()
+  })
+
+  it('styles the hovered, selected and pending marks with the theme’s tokens only', () => {
+    const css = readFileSync(join(here, 'styles.css'), 'utf8')
+    for (const rule of ["[data-variant='range'][data-hovered] .kui-comment-tint", "[data-variant='range'][data-pending] .kui-comment-tint", "[data-variant='pin'][data-hovered]", "[data-variant='pin'][data-pending]", "[data-variant='cell'][data-hovered]"]) expect(css).toContain(`.kui-comment-marker${rule}`)
+    const marks = css.slice(css.indexOf('/* Comments: markers'), css.indexOf('.kui-comment-thread {'))
+    expect(marks).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i)
   })
 })

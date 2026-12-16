@@ -46,6 +46,39 @@ export default function Demo() {
 }
 ```
 
+## Example: Hovered, selected, pending
+
+```tsx
+import { CommentMarker } from '@kition/tessera/ui'
+
+// The same range and pin at rest, hovered (its thread's row in the panel has the pointer), selected, and pending (a comment being written there).
+export default function Demo() {
+  const states = [
+    { title: 'At rest', props: {} },
+    { title: 'Hovered', props: { hovered: true } },
+    { title: 'Selected', props: { selected: true } },
+    { title: 'Pending', props: { pending: true } },
+  ]
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'auto auto auto', alignItems: 'center', gap: '12px 24px' }}>
+      {states.map(({ title, props }) => (
+        <div key={title} style={{ display: 'contents' }}>
+          <span style={{ color: 'var(--kit-text-muted)' }}>{title}</span>
+          <p style={{ margin: 0 }}>
+            Revenue{' '}
+            <CommentMarker variant="range" name="Kai" {...props}>
+              grew by a third
+            </CommentMarker>{' '}
+            this year.
+          </p>
+          <CommentMarker variant="pin" name="Kai" {...props} />
+        </div>
+      ))}
+    </div>
+  )
+}
+```
+
 ## Example: The thread beside a range over several lines
 
 ```tsx
@@ -98,7 +131,9 @@ The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and
 | `initial` | `string` |  | The pin's letter, over `name`'s initial. |
 | `count` | `number` |  | Several threads at one place: the pin shows the count in place of the initial. |
 | `resolved` | `boolean` | `false` |  |
-| `selected` | `boolean` | `false` | Its thread is open or selected. |
+| `selected` | `boolean` | `false` | Its thread is open or selected: drawn strongest (a range's tint deeper and underlined). |
+| `hovered` | `boolean` | `false` | Its thread's row in the panel has the pointer (`CommentsPanel`'s `onHover`): drawn stronger than at rest, as the marker is under the pointer. |
+| `pending` | `boolean` | `false` | The place of a comment being written, before it has a thread: drawn dashed, with nothing to press or open (no flag on a range); `onPress` and `renderThread` are not used. Its name is "New Comment" unless `label` gives one. |
 | `label` | `string` |  | Its accessible name; by default "Comment by {name}", or "{count} comments". |
 | `onPress` | `(event: ReactMouseEvent<HTMLElement>) => void` |  | Opens the thread (CM-C9). |
 | `children` | `ReactNode` |  | A range's text: drawn tinted, with the flag at its start. Without it the flag alone shows (a kit that tints its own text). |

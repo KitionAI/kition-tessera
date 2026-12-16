@@ -80,7 +80,8 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 | `renderMentions` | `(insert: (text: string) => void) => ReactNode` |  | Mentions beside the reply field while `people` is given: `insert` adds text at the caret's end. |
 | `canEdit` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  | Whether the person may edit a comment; by default their own comments only. |
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  | Whether the person may delete a comment; by default their own comments only. |
-| `threadActions` | `(thread: CommentThreadData) => ReactNode` |  | The kit's own actions for the thread, in its action row after Resolve (icon buttons). |
+| `threadActions` | `(thread: CommentThreadData) => ReactNode` |  | The kit's own actions for the thread, in its action row after Resolve (icon buttons). The row shows only while the thread is selected, hovered or has the keyboard: what must always show goes in `threadDetail`. |
+| `threadDetail` | `(thread: CommentThreadData) => ReactNode` |  | The kit's content of the thread, under its first comment's text, always shown (the panel's compact row too), such as a suggested change: the text it would replace and the new text. Nothing is drawn for `null`. A press in it selects the thread as a press on the text does; a control in it stops its own presses. |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  | The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button. |
 | `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click on the thread (with `comment`, on one of its comments), or Enter on the thread while it has the keyboard (it then takes Tab): the kit's own action, such as editing the annotation. Without it a double-click does nothing. |
 | `labels` | `Partial<CommentLabels>` |  |  |

@@ -1629,7 +1629,21 @@
     "type": "boolean",
     "required": false,
     "default": "false",
-    "doc": "Its thread is open or selected."
+    "doc": "Its thread is open or selected: drawn strongest (a range's tint deeper and underlined)."
+   },
+   {
+    "name": "hovered",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "Its thread's row in the panel has the pointer (`CommentsPanel`'s `onHover`): drawn stronger\nthan at rest, as the marker is under the pointer."
+   },
+   {
+    "name": "pending",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The place of a comment being written, before it has a thread: drawn dashed, with nothing to\npress or open (no flag on a range); `onPress` and `renderThread` are not used. Its name is\n\"New Comment\" unless `label` gives one."
    },
    {
     "name": "label",
@@ -1761,14 +1775,28 @@
     "type": "string | null",
     "required": false,
     "default": "null",
-    "doc": "The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a\nlong list); it takes the keyboard when the keyboard was in the list."
+    "doc": "The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a\nlong list); it takes the keyboard when the keyboard was in the list. A thread selected from\noutside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is\nshown: the filter turns to All (`onFilterChange` hears it) and the search is cleared."
    },
    {
     "name": "onSelect",
-    "type": "(thread: string) => void",
+    "type": "(thread: string | null) => void",
     "required": false,
     "default": null,
-    "doc": "A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`)."
+    "doc": "A thread pressed, or Previous and Next: the kit selects it and shows its anchor\n(`comment.goto`). `null`: a filter or a search the person chose hides the selected thread, and\nthe kit deselects it (the filter the person pressed stays)."
+   },
+   {
+    "name": "onHover",
+    "type": "(thread: string | null) => void",
+    "required": false,
+    "default": null,
+    "doc": "The pointer moved onto a thread's row (its id), or off it (`null`): the kit marks the thread's place while it is hovered."
+   },
+   {
+    "name": "focusReply",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "The selected thread's reply field takes the keyboard (New Comment on a place that has a thread opens it for a reply)."
    },
    {
     "name": "onNew",
@@ -1909,6 +1937,13 @@
     "required": false,
     "default": null,
     "doc": ""
+   },
+   {
+    "name": "threadDetail",
+    "type": "(thread: CommentThreadData) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "The kit's content of a thread, under its first comment's text, always shown (`CommentThread`'s `threadDetail`)."
    },
    {
     "name": "threadMenu",
@@ -2135,7 +2170,14 @@
     "type": "(thread: CommentThreadData) => ReactNode",
     "required": false,
     "default": null,
-    "doc": "The kit's own actions for the thread, in its action row after Resolve (icon buttons)."
+    "doc": "The kit's own actions for the thread, in its action row after Resolve (icon buttons). The row\nshows only while the thread is selected, hovered or has the keyboard: what must always show\ngoes in `threadDetail`."
+   },
+   {
+    "name": "threadDetail",
+    "type": "(thread: CommentThreadData) => ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "The kit's content of the thread, under its first comment's text, always shown (the panel's\ncompact row too), such as a suggested change: the text it would replace and the new text.\nNothing is drawn for `null`. A press in it selects the thread as a press on the text does; a\ncontrol in it stops its own presses."
    },
    {
     "name": "threadMenu",

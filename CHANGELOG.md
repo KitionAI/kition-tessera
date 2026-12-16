@@ -6,6 +6,35 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Added
+
+- `CommentThread` and `CommentsPanel` take `threadDetail(thread)`: the kit's content of a thread,
+  drawn under its first comment's text and always shown, also in the panel's compact rows (a
+  suggested change: the text it would replace and the new text). `threadActions` stays as it was,
+  in the action row that shows only while the thread is selected, hovered or has the keyboard.
+- `CommentsPanel`'s `onHover(thread | null)`: the thread whose row has the pointer, and `null` as
+  it leaves or as the row goes (filtered out, deleted, the panel closed).
+- `CommentsPanel`'s `focusReply`: the selected thread's reply field takes the keyboard.
+- `CommentMarker`'s `hovered` (drawn as the pointer over it does, for its thread's row hovered in
+  the panel) and `pending` (the place of a comment being written: dashed, nothing to press, no
+  flag). A `range` mark now has three looks: at rest, hovered (a deeper tint) and selected (deeper
+  still, and underlined); a pin and a cell are drawn hovered too.
+
+### Fixed
+
+- `CommentsPanel`: with a thread selected, the Open and Resolved filters the person pressed snapped
+  back to All. The switch to All is now only for a thread selected from outside (its marker
+  pressed, `comment.goto`); a filter or a search the person chooses takes effect, and the selected
+  thread it hides is deselected through `onSelect(null)`.
+- `CommentsPanel`: a thread selected from outside that the search hid stayed hidden. The search is
+  now cleared, as the filter turns to All.
+
+### Changed
+
+- `CommentsPanel`'s `onSelect` is `(thread: string | null) => void`: `null` asks the kit to
+  deselect the thread a filter or a search the person chose hides. A handler typed
+  `(thread: string) => void` takes `string | null` now (or ignores `null` to keep the selection).
+
 ## 0.2.2
 
 ### Added

@@ -539,8 +539,8 @@ export const DOCS: DocEntry[] = [
     implements: '`KitCommon 1.0`: CM-C3 (the anchor), CM-C4 (a thread whose place is gone keeps its quote and label), CM-C10, CM-C11, CM-S9.',
     when: ['A kit’s comments, toggled by the editor frame’s comments button (`view.comments`); the kit runs the `comment.*` commands from its callbacks.'],
     demos: [
-      { id: 'comments-panel', title: 'Threads', note: 'A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose. The panel lists all threads at first (`defaultFilter`), so a file whose threads are all resolved does not look empty. A thread selected from outside (its marker pressed, `comment.goto`) scrolls into view, and if the filter hides it the filter turns to All (`onFilterChange` hears it).' },
-      { id: 'comments-panel-policy', title: 'Who may edit and delete, and the kit’s own actions', note: '`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. `onActivate` runs on a double-click on a thread row (with the comment, on one of its comments) and on Enter while the row has the keyboard (it then takes Tab); without it a double-click does nothing. CommentThread takes the same props.' },
+      { id: 'comments-panel', title: 'Threads', note: 'A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides.' },
+      { id: 'comments-panel-policy', title: 'Who may edit and delete, and the kit’s own actions', note: '`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` adds buttons after Resolve (shown on hover or selection); `threadDetail` adds content under the first comment, always shown; `threadMenu` gives `MenuItem`s for a right-click and More. `onActivate` runs on a double-click on a row (with the comment, on one of its comments) and on Enter while the row has the keyboard; without it a double-click does nothing. CommentThread takes the same props.' },
       { id: 'comments-panel-filters', title: 'Mine, Unread, a sort and a search' },
       { id: 'comments-panel-empty', title: 'No comments yet' },
     ],
@@ -570,6 +570,7 @@ export const DOCS: DocEntry[] = [
     whenNot: ['Markup a file format draws itself (a page archive’s highlight): it keeps its own look.', 'Resolved threads, unless the person chose to show them.'],
     demos: [
       { id: 'comment-marker', title: 'Pin, range and cell' },
+      { id: 'comment-marker-states', title: 'Hovered, selected, pending' },
       { id: 'comment-marker-thread', title: 'The thread beside a range over several lines' },
     ],
     api: ['CommentMarker'],

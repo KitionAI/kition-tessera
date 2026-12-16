@@ -16,7 +16,7 @@ import { CommentsPanel } from '@kition/tessera/ui'
 
 ## Example: Threads
 
-A thread pressed, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place was deleted. `newThread` shows a field for a thread at an anchor the kit chose. The panel lists all threads at first (`defaultFilter`), so a file whose threads are all resolved does not look empty. A thread selected from outside (its marker pressed, `comment.goto`) scrolls into view, and if the filter hides it the filter turns to All (`onFilterChange` hears it).
+A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides.
 
 ```tsx
 import { useState } from 'react'
@@ -67,7 +67,7 @@ export default function Demo() {
 
 ## Example: Who may edit and delete, and the kit’s own actions
 
-`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` draws the kit’s buttons in a thread’s action row after Resolve; `threadMenu` gives `MenuItem`s for a right-click on the thread and for its More button. `onActivate` runs on a double-click on a thread row (with the comment, on one of its comments) and on Enter while the row has the keyboard (it then takes Tab); without it a double-click does nothing. CommentThread takes the same props.
+`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` adds buttons after Resolve (shown on hover or selection); `threadDetail` adds content under the first comment, always shown; `threadMenu` gives `MenuItem`s for a right-click and More. `onActivate` runs on a double-click on a row (with the comment, on one of its comments) and on Enter while the row has the keyboard; without it a double-click does nothing. CommentThread takes the same props.
 
 ```tsx
 import { useState } from 'react'
@@ -87,9 +87,18 @@ const THREADS: CommentThreadData[] = [
     resolved: false,
     comments: [{ id: 'c2', author: 'user:kai', name: 'Kai', body: 'Swap these two figures?', created: '2026-12-01T10:05:00Z' }],
   },
+  {
+    id: 't3',
+    anchor: { page: '5', label: 'Page 5', quote: 'in the first half' },
+    resolved: false,
+    comments: [{ id: 'c3', author: 'user:kai', name: 'Kai', body: 'Say when.', created: '2026-12-01T11:30:00Z' }],
+  },
 ]
 
-// A reviewer may delete anyone's comment; each thread has the kit's Go To button and menu.
+/** The kit's suggested changes, by thread: shown under the first comment, always. */
+const SUGGESTED: Record<string, { quote: string; text: string }> = { t3: { quote: 'in the first half', text: 'by June' } }
+
+// A reviewer may delete anyone's comment; each thread has the kit's Go To button and menu, and a thread with a suggested change shows it.
 export default function Demo() {
   const [selected, setSelected] = useState<string | null>(null)
   return (
@@ -104,6 +113,14 @@ export default function Demo() {
         canDelete={() => true}
         formatTime={(created) => created.slice(11, 16)}
         threadActions={(thread) => <IconButton icon={ArrowRightIcon} label={`Go to ${thread.anchor.label}`} size="2xs" onClick={() => setSelected(thread.id)} />}
+        threadDetail={(thread) => {
+          const change = SUGGESTED[thread.id]
+          return change ? (
+            <span>
+              <del>{change.quote}</del> <ins>{change.text}</ins>
+            </span>
+          ) : null
+        }}
         threadMenu={(thread) => <MenuItem label="Copy Link" onSelect={() => void navigator.clipboard?.writeText(`#comment-${thread.id}`)} />}
       />
     </div>
@@ -160,8 +177,10 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `canComment` | `boolean` | `true` |  |
 | `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'`, `'mine'`, `'unread'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
 | `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
-| `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a long list); it takes the keyboard when the keyboard was in the list. |
-| `onSelect` | `(thread: string) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). |
+| `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a long list); it takes the keyboard when the keyboard was in the list. A thread selected from outside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is shown: the filter turns to All (`onFilterChange` hears it) and the search is cleared. |
+| `onSelect` | `(thread: string \| null) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). `null`: a filter or a search the person chose hides the selected thread, and the kit deselects it (the filter the person pressed stays). |
+| `onHover` | `(thread: string \| null) => void` |  | The pointer moved onto a thread's row (its id), or off it (`null`): the kit marks the thread's place while it is hovered. |
+| `focusReply` | `boolean` | `false` | The selected thread's reply field takes the keyboard (New Comment on a place that has a thread opens it for a reply). |
 | `onNew` | `() => void` |  | New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). |
 | `newThread` | `CommentAnchor \| null` | `null` | Where a new thread goes: its field shows first, with the anchor's label. |
 | `onAdd` | `(anchor: CommentAnchor, body: string, mentions?: CommentMention[]) => void` |  | A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any. |
@@ -181,6 +200,7 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `canEdit` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `canDelete` | `(comment: CommentData, thread: CommentThreadData) => boolean` |  |  |
 | `threadActions` | `(thread: CommentThreadData) => ReactNode` |  |  |
+| `threadDetail` | `(thread: CommentThreadData) => ReactNode` |  | The kit's content of a thread, under its first comment's text, always shown (`CommentThread`'s `threadDetail`). |
 | `threadMenu` | `(thread: CommentThreadData) => ReactNode` |  |  |
 | `onActivate` | `(thread: CommentThreadData, comment?: CommentData) => void` |  | A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing without it. With it the rows take the keyboard: Up, Down, Home and End move between them. |
 | `filters` | `readonly CommentFilter[]` | `DEFAULT_FILTERS` | The filter buttons, in order; `['open', 'resolved', 'all']` by default. `mine` lists the threads `me` wrote in or that mention them (a comment's `mentions` naming `me`; for a comment without `mentions`, `@Name` in its text, their name in `people`), `unread` those in `unreadIds`. |

@@ -277,8 +277,19 @@ export type CommentMarkerProps = {
   /** Several threads at one place: the pin shows the count in place of the initial. */
   count?: number
   resolved?: boolean
-  /** Its thread is open or selected. */
+  /** Its thread is open or selected: drawn strongest (a range's tint deeper and underlined). */
   selected?: boolean
+  /**
+   * Its thread's row in the panel has the pointer (`CommentsPanel`'s `onHover`): drawn stronger
+   * than at rest, as the marker is under the pointer.
+   */
+  hovered?: boolean
+  /**
+   * The place of a comment being written, before it has a thread: drawn dashed, with nothing to
+   * press or open (no flag on a range); `onPress` and `renderThread` are not used. Its name is
+   * "New Comment" unless `label` gives one.
+   */
+  pending?: boolean
   /** Its accessible name; by default "Comment by {name}", or "{count} comments". */
   label?: string
   /** Opens the thread (CM-C9). */
@@ -309,7 +320,7 @@ export type CommentMarkerProps = {
 }
 
 /** The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner; with `renderThread`, the thread beside it. */
-export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, label: givenLabel, onPress, children, rects, renderThread, threadOpen, onThreadOpenChange, unread = false, style, className, testId }: CommentMarkerProps) {
+export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, hovered = false, pending = false, label: givenLabel, onPress, children, rects, renderThread, threadOpen, onThreadOpenChange, unread = false, style, className, testId }: CommentMarkerProps) {
   const t = useStrings()
   const [ownOpen, setOwnOpen] = useState(false)
   const open = threadOpen ?? ownOpen
@@ -318,10 +329,26 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
     onThreadOpenChange?.(next)
   }
   const many = count !== undefined && count > 1
+  const classes = className ? `kui-comment-marker ${className}` : 'kui-comment-marker'
+  const part = (name: string) => (testId ? `${testId}-${name}` : undefined)
+  if (pending) {
+    // The place of a comment being written: marked, with nothing to press or open.
+    const mark = { className: classes, 'data-variant': variant, 'data-pending': true, style, 'data-testid': testId }
+    if (variant === 'range' && rects?.length) {
+      return (
+        <span {...mark} data-rects="true" aria-hidden="true">
+          {rects.map((rect, index) => (
+            <span key={index} className="kui-comment-tint kui-comment-rect" style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }} data-testid={part(`rect-${index}`)} />
+          ))}
+        </span>
+      )
+    }
+    if (variant === 'range') return <span {...mark}>{children === undefined ? null : <span className="kui-comment-tint">{children}</span>}</span>
+    return <span {...mark} role="img" aria-label={givenLabel ?? t('commentsNew')} />
+  }
   const label = givenLabel ?? (many ? t('commentsMarkerCount', { count }) : t('commentsMarker', { name: name ?? '' }))
   const letter = (initial ?? name?.trim() ?? '').slice(0, 1).toUpperCase()
-  const state = { 'data-variant': variant, 'data-resolved': resolved || undefined, 'data-selected': selected || undefined, 'data-unread': unread || undefined }
-  const classes = className ? `kui-comment-marker ${className}` : 'kui-comment-marker'
+  const state = { 'data-variant': variant, 'data-resolved': resolved || undefined, 'data-selected': selected || undefined, 'data-hovered': hovered || undefined, 'data-unread': unread || undefined }
   const press = (event: ReactMouseEvent<HTMLElement>) => {
     event.stopPropagation()
     onPress?.(event)
@@ -333,7 +360,6 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
     onPress?.(event)
     if (renderThread && !open) setOpen(true)
   }
-  const part = (name: string) => (testId ? `${testId}-${name}` : undefined)
   const anchor = (node: ReactElement) => (renderThread ? <PopoverAnchor asChild>{node}</PopoverAnchor> : node)
   let drawn: ReactNode
   if (variant === 'range' && rects?.length) {
@@ -575,8 +601,19 @@ export type CommentThreadProps = {
   canEdit?: (comment: CommentData, thread: CommentThreadData) => boolean
   /** Whether the person may delete a comment; by default their own comments only. */
   canDelete?: (comment: CommentData, thread: CommentThreadData) => boolean
-  /** The kit's own actions for the thread, in its action row after Resolve (icon buttons). */
+  /**
+   * The kit's own actions for the thread, in its action row after Resolve (icon buttons). The row
+   * shows only while the thread is selected, hovered or has the keyboard: what must always show
+   * goes in `threadDetail`.
+   */
   threadActions?: (thread: CommentThreadData) => ReactNode
+  /**
+   * The kit's content of the thread, under its first comment's text, always shown (the panel's
+   * compact row too), such as a suggested change: the text it would replace and the new text.
+   * Nothing is drawn for `null`. A press in it selects the thread as a press on the text does; a
+   * control in it stops its own presses.
+   */
+  threadDetail?: (thread: CommentThreadData) => ReactNode
   /** The kit's menu for the thread (`MenuItem`s): opened by a right-click on the thread and by its More button. */
   threadMenu?: (thread: CommentThreadData) => ReactNode
   /**
@@ -590,9 +627,10 @@ export type CommentThreadProps = {
 }
 
 /** A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen. */
-export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, searchPeople, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
+export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, formatTime = formatCommentTime, people, searchPeople, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
   const labels = useCommentLabels(given)
   const [editing, setEditing] = useState<string | null>(null)
+  const detail = threadDetail?.(thread)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const menuItems = threadMenu?.(thread)
   const hasMenu = menuItems !== undefined && menuItems !== null && menuItems !== false
@@ -761,6 +799,11 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
                 {commentText(comment.body, comment.mentions, labels.mentionOf)}
               </div>
             )}
+            {index === 0 && detail !== undefined && detail !== null && detail !== false ? (
+              <div className="kui-comment-detail" data-testid={`${testId}-detail`}>
+                {detail}
+              </div>
+            ) : null}
             {social && renderReactions ? <div className="kui-comment-reactions">{renderReactions(comment)}</div> : null}
           </div>
         )
@@ -813,11 +856,21 @@ export type CommentsPanelProps = {
   onFilterChange?: (filter: CommentFilter) => void
   /**
    * The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a
-   * long list); it takes the keyboard when the keyboard was in the list.
+   * long list); it takes the keyboard when the keyboard was in the list. A thread selected from
+   * outside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is
+   * shown: the filter turns to All (`onFilterChange` hears it) and the search is cleared.
    */
   selected?: string | null
-  /** A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`). */
-  onSelect?: (thread: string) => void
+  /**
+   * A thread pressed, or Previous and Next: the kit selects it and shows its anchor
+   * (`comment.goto`). `null`: a filter or a search the person chose hides the selected thread, and
+   * the kit deselects it (the filter the person pressed stays).
+   */
+  onSelect?: (thread: string | null) => void
+  /** The pointer moved onto a thread's row (its id), or off it (`null`): the kit marks the thread's place while it is hovered. */
+  onHover?: (thread: string | null) => void
+  /** The selected thread's reply field takes the keyboard (New Comment on a place that has a thread opens it for a reply). */
+  focusReply?: boolean
   /** New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). */
   onNew?: () => void
   /** Where a new thread goes: its field shows first, with the anchor's label. */
@@ -850,6 +903,8 @@ export type CommentsPanelProps = {
   canEdit?: (comment: CommentData, thread: CommentThreadData) => boolean
   canDelete?: (comment: CommentData, thread: CommentThreadData) => boolean
   threadActions?: (thread: CommentThreadData) => ReactNode
+  /** The kit's content of a thread, under its first comment's text, always shown (`CommentThread`'s `threadDetail`). */
+  threadDetail?: (thread: CommentThreadData) => ReactNode
   threadMenu?: (thread: CommentThreadData) => ReactNode
   /**
    * A double-click (or Enter) on a thread row or one of its comments; a double-click does nothing
@@ -900,6 +955,31 @@ function factsOf(thread: CommentThreadData): ThreadFacts {
   }
   return facts
 }
+
+/** What the filters read besides the thread: the person, the name that mentions them, the unread threads. */
+type FilterContext = { me: string | null; mention: RegExp | null; unread: ReadonlySet<string> }
+
+/** Whether `filter` lists the thread. */
+function passesFilter(thread: CommentThreadData, filter: CommentFilter, { me, mention, unread }: FilterContext): boolean {
+  switch (filter) {
+    case 'open':
+      return !thread.resolved
+    case 'resolved':
+      return thread.resolved
+    case 'mine':
+      return me !== null && thread.comments.some((comment) => comment.author === me || (comment.mentions ? comment.mentions.some((each) => each.person === me) : mention !== null && mention.test(comment.body)))
+    case 'unread':
+      return unread.has(thread.id)
+    default:
+      return true
+  }
+}
+
+/** The words of a search (lower case, trimmed). */
+const searchWords = (query: string) => query.split(/\s+/).filter(Boolean)
+
+/** Whether the thread holds every word of the search. */
+const matchesSearch = (thread: CommentThreadData, words: readonly string[]) => !words.length || words.every((word) => factsOf(thread).text.includes(word))
 
 /** A thread card's height before it is drawn, px: its parts as styles.css lays them out, its text at about 7 px a character. */
 function estimateHeight(thread: CommentThreadData, open: boolean, width: number, replyField: boolean): number {
@@ -959,7 +1039,7 @@ function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
  * More than 50 threads: only those in view and a margin are drawn (the selected thread and the one with
  * the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.
  */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadMenu, onActivate, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
   const [ownSort, setOwnSort] = useState<CommentSort>(givenSort ?? 'position')
   const sort = onSortChange ? (givenSort ?? 'position') : ownSort
@@ -977,38 +1057,56 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
   }
   const myName = people?.find((person) => person.id === me)?.name
   const query = searchable ? search.trim().toLowerCase() : ''
+  const context = useMemo<FilterContext>(() => ({ me, mention: myName !== undefined ? mentionOf(myName) : null, unread }), [me, myName, unread])
   // The threads listed: worked out again only when the threads, the filter, the search or the sort change.
   const listed = useMemo(() => {
-    const words = query.split(/\s+/).filter(Boolean)
-    const mention = filter === 'mine' && myName !== undefined ? mentionOf(myName) : null
-    const passes = (thread: CommentThreadData) => {
-      switch (filter) {
-        case 'open':
-          return !thread.resolved
-        case 'resolved':
-          return thread.resolved
-        case 'mine':
-          return me !== null && thread.comments.some((comment) => comment.author === me || (comment.mentions ? comment.mentions.some((each) => each.person === me) : mention !== null && mention.test(comment.body)))
-        case 'unread':
-          return unread.has(thread.id)
-        default:
-          return true
-      }
-    }
-    const matches = (thread: CommentThreadData) => !words.length || words.every((word) => factsOf(thread).text.includes(word))
-    const filtered = threads.filter((thread) => passes(thread) && matches(thread))
+    const words = searchWords(query)
+    const filtered = threads.filter((thread) => passesFilter(thread, filter, context) && matchesSearch(thread, words))
     return sort === 'newest' ? [...filtered].sort((a, b) => factsOf(b).newest - factsOf(a).newest) : filtered
-  }, [threads, filter, me, myName, unread, query, sort])
+  }, [threads, filter, context, query, sort])
   const indexOf = useMemo(() => new Map(listed.map((thread, index) => [thread.id, index])), [listed])
   const body = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  // A thread selected from outside (its marker pressed, `comment.goto`) that the filter hides:
-  // the filter shows all threads, so the selected one is in the list.
-  const hidden = selected !== null && !indexOf.has(selected) && threads.some((thread) => thread.id === selected)
+
+  // A thread selected from outside (its marker pressed, `comment.goto`) that the filter or the
+  // search hides is shown: the filter turns to All and the search is cleared. Only a change of the
+  // selection does this (also once its thread arrives in `threads`); a filter or a search the
+  // person chose takes effect, and the selected thread it hides is deselected.
+  const toReveal = useRef<string | null>(null)
+  const lastSelected = useRef<string | null>(null)
+  // Counts the reveals, so the selected thread scrolls into view once it is listed.
+  const [revealed, setRevealed] = useState(0)
+  if (lastSelected.current !== selected) {
+    lastSelected.current = selected
+    toReveal.current = selected
+  }
   useEffect(() => {
-    if (hidden) setFilter('all')
+    const id = toReveal.current
+    if (id === null || id !== selected) return
+    const thread = threads.find((each) => each.id === id)
+    if (!thread) return
+    toReveal.current = null
+    const hiddenByFilter = !passesFilter(thread, filter, context)
+    const hiddenBySearch = !matchesSearch(thread, searchWords(query))
+    if (hiddenByFilter) setFilter('all')
+    if (hiddenBySearch) setSearch('')
+    if (hiddenByFilter || hiddenBySearch) setRevealed((count) => count + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hidden, selected])
+  }, [selected, threads, filter, context, query])
+  /** The person chose what the list shows: the selected thread it hides is deselected. */
+  const chosen = (shows: (thread: CommentThreadData) => boolean) => {
+    toReveal.current = null
+    const thread = selected === null ? undefined : threads.find((each) => each.id === selected)
+    if (thread && !shows(thread)) onSelect?.(null)
+  }
+  const pressFilter = (next: CommentFilter) => {
+    chosen((thread) => passesFilter(thread, next, context) && matchesSearch(thread, searchWords(query)))
+    setFilter(next)
+  }
+  const typeSearch = (text: string) => {
+    chosen((thread) => passesFilter(thread, filter, context) && matchesSearch(thread, searchWords(text.trim().toLowerCase())))
+    setSearch(text)
+  }
   const at = selected === null ? -1 : (indexOf.get(selected) ?? -1)
 
   // A long list is windowed: the threads in view are drawn, with room kept for the others above and
@@ -1103,7 +1201,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     const row = shown?.parentElement
     if (row && list.current?.contains(document.activeElement) && !row.contains(document.activeElement)) focusInRow(row, 'row')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, filter])
+  }, [selected, filter, revealed])
   // Windowed: scrolled to from the offsets first (it may not have been drawn), then exactly once drawn.
   useLayoutEffect(() => {
     if (!selected || !windowed || at < 0) return
@@ -1111,7 +1209,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     pendingReveal.current = { id: selected, focus }
     scrollToIndex(at)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, filter, windowed])
+  }, [selected, filter, windowed, revealed])
 
   // After each render of a windowed list: measure the threads drawn, keep the threads in view where
   // they were when threads above them change height, and finish a pending reveal or focus.
@@ -1216,6 +1314,29 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     if (focusId !== null && !(event.relatedTarget instanceof Node && list.current?.contains(event.relatedTarget))) setFocusId(null)
   }
 
+  // The thread whose row has the pointer: told as it changes, and as its row goes (filtered out,
+  // deleted, scrolled out of a long list, the panel closed) with the pointer still on it.
+  const hoveredId = useRef<string | null>(null)
+  const hoverTo = useRef(onHover)
+  hoverTo.current = onHover
+  const hover = (id: string | null) => {
+    if (hoveredId.current === id) return
+    hoveredId.current = id
+    hoverTo.current?.(id)
+  }
+  useEffect(() => {
+    const id = hoveredId.current
+    if (id === null) return
+    const index = indexOf.get(id)
+    if (index === undefined || (windowed && !drawnIndexes.includes(index))) hover(null)
+  })
+  useEffect(
+    () => () => {
+      if (hoveredId.current !== null) hoverTo.current?.(null)
+    },
+    [],
+  )
+
   const step = (direction: 1 | -1) => {
     if (!listed.length || !onSelect) return
     const next = at < 0 ? (direction > 0 ? 0 : listed.length - 1) : (at + direction + listed.length) % listed.length
@@ -1244,7 +1365,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
         fill
         size="2xs"
         segments={filters.map((value) => ({ value, label: filterLabel(labels, value) }))}
-        onChange={setFilter}
+        onChange={pressFilter}
         testId={`${testId}-filter`}
         groupTestId={`${testId}-filter`}
       />
@@ -1254,20 +1375,21 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
           <option value="newest">{labels.sortNewest}</option>
         </Select>
       ) : null}
-      {searchable ? <TextInput size="2xs" type="search" aria-label={labels.search} placeholder={labels.search} value={search} onChange={(event) => setSearch(event.target.value)} data-testid={`${testId}-search`} /> : null}
+      {searchable ? <TextInput size="2xs" type="search" aria-label={labels.search} placeholder={labels.search} value={search} onChange={(event) => typeSearch(event.target.value)} data-testid={`${testId}-search`} /> : null}
     </div>
   )
   const empty = threads.length === 0 && !newThread
   const row = (thread: CommentThreadData, index: number) => {
     const open = index === at
     return (
-      <div key={thread.id} role="listitem" className="kui-comments-item" data-index={index} aria-setsize={windowed ? listed.length : undefined} aria-posinset={windowed ? index + 1 : undefined}>
+      <div key={thread.id} role="listitem" className="kui-comments-item" data-index={index} aria-setsize={windowed ? listed.length : undefined} aria-posinset={windowed ? index + 1 : undefined} onMouseEnter={onHover ? () => hover(thread.id) : undefined} onMouseLeave={onHover ? () => hover(null) : undefined}>
         <CommentThread
           thread={thread}
           me={me}
           canComment={canComment}
           compact={!open}
           selected={open}
+          autoFocus={open && focusReply}
           showAnchor
           orphaned={isOrphaned?.(thread) ?? false}
           onSelect={onSelect ? () => onSelect(thread.id) : undefined}
@@ -1284,6 +1406,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
           canEdit={canEdit}
           canDelete={canDelete}
           threadActions={threadActions}
+          threadDetail={threadDetail}
           threadMenu={threadMenu}
           labels={given}
           testId={`${testId}-thread`}
