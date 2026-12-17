@@ -1104,6 +1104,45 @@ describe('Comments by hand: filters with a selection, the thread’s detail, hov
     expect(listedIds()).toEqual(['t2'])
   })
 
+  it('keeps a selected thread chosen and shown when the person resolves it under Open: the filter turns to All', () => {
+    const picks: (string | null)[] = []
+    const changes: CommentFilter[] = []
+    function Resolving() {
+      const [threads, setThreads] = useState(THREADS)
+      const [selected, setSelected] = useState<string | null>(null)
+      return (
+        <CommentsPanel
+          threads={threads}
+          me="user:ann"
+          selected={selected}
+          defaultFilter="open"
+          onFilterChange={(filter) => changes.push(filter)}
+          onSelect={(id) => {
+            picks.push(id)
+            setSelected(id)
+          }}
+          onResolve={(id, resolved) => setThreads((all) => all.map((thread) => (thread.id === id ? { ...thread, resolved } : thread)))}
+        />
+      )
+    }
+    render(<Resolving />)
+    expect(listedIds()).toEqual(['t1', 't3'])
+    press(document.querySelector('[data-thread="t1"]'))
+    press(document.querySelector('[data-thread="t1"] [data-testid="comments-panel-thread-resolve"]'))
+    // The thread changed, not the person's filter: it stays selected and listed, under All.
+    expect(picks).toEqual(['t1'])
+    expect(changes).toEqual(['all'])
+    expect(pressedFilter()).toBe('All')
+    expect(listedIds()).toEqual(['t1', 't2', 't3'])
+    const thread = document.querySelector('[data-thread="t1"]')!
+    expect(thread.hasAttribute('data-selected')).toBe(true)
+    expect(thread.querySelector('[data-testid="comments-panel-thread-resolve"]')?.getAttribute('aria-label')).toBe('Reopen')
+    // A filter the person presses afterwards still takes effect and deselects the thread it hides.
+    press(byTest('comments-panel-filter-open'))
+    expect(pressedFilter()).toBe('Open')
+    expect(picks).toEqual(['t1', null])
+  })
+
   it('still shows a thread selected from outside that the filter hides, also one that comes after its selection', () => {
     const changes: CommentFilter[] = []
     function Outside({ selected, threads = THREADS }: { selected: string | null; threads?: CommentThreadData[] }) {

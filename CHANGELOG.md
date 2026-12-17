@@ -6,6 +6,13 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Fixed
+
+- `CommentsPanel`: a selected thread that itself changes so the filter hides it (the person
+  resolves it while the filter is Open, or reopens it under Resolved) stays selected and shown: the
+  filter turns to All, as for a thread selected from outside. A filter or a search the person
+  chooses still takes effect and deselects the thread it hides (0.2.3).
+
 ## 0.2.3
 
 ### Added

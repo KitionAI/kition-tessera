@@ -1810,7 +1810,7 @@
     "type": "string | null",
     "required": false,
     "default": "null",
-    "doc": "The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a\nlong list); it takes the keyboard when the keyboard was in the list. A thread selected from\noutside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is\nshown: the filter turns to All (`onFilterChange` hears it) and the search is cleared."
+    "doc": "The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a\nlong list); it takes the keyboard when the keyboard was in the list. A thread selected from\noutside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is\nshown: the filter turns to All (`onFilterChange` hears it) and the search is cleared. So is the\nselected thread that itself changes so the filter hides it (resolved under Open), and it stays selected."
    },
    {
     "name": "onSelect",

@@ -8363,7 +8363,7 @@ import { CommentsPanel } from '@kition/tessera/ui'
 
 ### Example: Threads
 
-A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides.
+A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides. A selected thread that changes so the filter hides it (resolved under Open) stays selected and shown: the filter turns to All.
 
 ```tsx
 import { useState } from 'react'
@@ -8524,7 +8524,7 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `canComment` | `boolean` | `true` |  |
 | `filter` | `CommentFilter`: `'resolved'`, `'open'`, `'all'`, `'mine'`, `'unread'` |  | The filter, when the kit holds it (with `onFilterChange`); `defaultFilter` at first otherwise. |
 | `onFilterChange` | `(filter: CommentFilter) => void` |  |  |
-| `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a long list); it takes the keyboard when the keyboard was in the list. A thread selected from outside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is shown: the filter turns to All (`onFilterChange` hears it) and the search is cleared. |
+| `selected` | `string \| null` | `null` | The selected thread: drawn whole, with its reply field, and scrolled into view (drawn first in a long list); it takes the keyboard when the keyboard was in the list. A thread selected from outside the panel (its marker pressed, `comment.goto`) that the filter or the search hides is shown: the filter turns to All (`onFilterChange` hears it) and the search is cleared. So is the selected thread that itself changes so the filter hides it (resolved under Open), and it stays selected. |
 | `onSelect` | `(thread: string \| null) => void` |  | A thread pressed, or Previous and Next: the kit selects it and shows its anchor (`comment.goto`); a press on the selected thread calls it again (back to its place). `null`: a filter or a search the person chose hides the selected thread, and the kit deselects it (the filter the person pressed stays). |
 | `onHover` | `(thread: string \| null) => void` |  | The pointer moved onto a thread's row (its id), or off it (`null`): the kit marks the thread's place while it is hovered. |
 | `focusReply` | `boolean` | `false` | The selected thread's reply field takes the keyboard (New Comment on a place that has a thread opens it for a reply). |
