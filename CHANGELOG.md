@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.3
+
 ### Added
 
 - `CommentThread` and `CommentsPanel` take `threadDetail(thread)`: the kit's content of a thread,
