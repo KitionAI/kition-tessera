@@ -1222,38 +1222,24 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     lastSelected.current = selected
     toReveal.current = selected
   }
+  // So is the selected thread that itself changed so that the list would hide it (resolved under
+  // Open, reopened under Resolved, read under Unread) while the filter and the search stayed as the
+  // person left them; it stays selected. `shownAs` names the selected thread, filter and search
+  // while the thread was listed.
+  const shownAs = useRef<string | null>(null)
   useEffect(() => {
-    const id = toReveal.current
-    if (id === null || id !== selected) return
-    const thread = threads.find((each) => each.id === id)
+    const thread = selected === null ? undefined : threads.find((each) => each.id === selected)
     if (!thread) return
-    toReveal.current = null
     const hiddenByFilter = !passesFilter(thread, filter, context)
     const hiddenBySearch = !matchesSearch(thread, searchWords(query))
+    const as = `${selected}\n${filter}\n${query}`
+    const changed = shownAs.current === as
+    shownAs.current = hiddenByFilter || hiddenBySearch ? null : as
+    if (toReveal.current !== selected && !changed) return
+    toReveal.current = null
     if (hiddenByFilter) setFilter('all')
     if (hiddenBySearch) setSearch('')
     if (hiddenByFilter || hiddenBySearch) setRevealed((count) => count + 1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, threads, filter, context, query])
-  // The selected thread itself changed so that the list would hide it (resolved under Open,
-  // reopened under Resolved, read under Unread), while the filter and the search stayed as the
-  // person left them: it stays shown, as a selection from outside does, and stays selected.
-  const lastShown = useRef<{ id: string; filter: CommentFilter; query: string; shown: boolean } | null>(null)
-  useEffect(() => {
-    const thread = selected === null ? undefined : threads.find((each) => each.id === selected)
-    if (!thread) {
-      lastShown.current = null
-      return
-    }
-    const hiddenByFilter = !passesFilter(thread, filter, context)
-    const hiddenBySearch = !matchesSearch(thread, searchWords(query))
-    const before = lastShown.current
-    lastShown.current = { id: thread.id, filter, query, shown: !hiddenByFilter && !hiddenBySearch }
-    if (!before || before.id !== thread.id || before.filter !== filter || before.query !== query || !before.shown) return
-    if (!hiddenByFilter && !hiddenBySearch) return
-    if (hiddenByFilter) setFilter('all')
-    if (hiddenBySearch) setSearch('')
-    setRevealed((count) => count + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, threads, filter, context, query])
   /** The person chose what the list shows: the selected thread it hides is deselected. */
