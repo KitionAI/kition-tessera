@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.4
+
 ### Fixed
 
 - `CommentsPanel`: a selected thread that itself changes so the filter hides it (the person
