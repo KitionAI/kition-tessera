@@ -6,6 +6,10 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.5
+
+- Changes since 0.2.4.
+
 ## 0.2.4
 
 ### Fixed
