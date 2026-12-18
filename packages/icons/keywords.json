@@ -26,6 +26,12 @@
     "text",
     "formatting",
     "smaller"
+   ],
+   "zh": [
+    "减小字号",
+    "缩小文字",
+    "字号",
+    "文字"
    ]
   },
   "a-arrow-up": {
@@ -37,6 +43,12 @@
     "formatting",
     "larger",
     "bigger"
+   ],
+   "zh": [
+    "增大字号",
+    "放大文字",
+    "字号",
+    "文字"
    ]
   },
   "a-large-small": {
@@ -46,6 +58,11 @@
     "font size",
     "text",
     "formatting"
+   ],
+   "zh": [
+    "字号",
+    "字体大小",
+    "文字"
    ]
   },
   "accessibility": {
@@ -91,12 +108,23 @@
     "synthesizer",
     "synthesiser",
     "music"
+   ],
+   "zh": [
+    "活动",
+    "心率",
+    "脉搏",
+    "健康"
    ]
   },
   "alarm-clock": {
    "category": "devices",
    "keywords": [
     "morning"
+   ],
+   "zh": [
+    "闹钟",
+    "提醒",
+    "定时"
    ]
   },
   "align-center-horizontal": {
@@ -128,6 +156,11 @@
     "bottom",
     "flex",
     "justify"
+   ],
+   "zh": [
+    "底端对齐",
+    "底部对齐",
+    "对齐"
    ]
   },
   "align-end-vertical": {
@@ -137,6 +170,11 @@
     "right",
     "flex",
     "justify"
+   ],
+   "zh": [
+    "右对齐",
+    "靠右对齐",
+    "对齐"
    ]
   },
   "align-horizontal-justify-center": {
@@ -144,6 +182,11 @@
    "keywords": [
     "items",
     "flex"
+   ],
+   "zh": [
+    "水平居中排列",
+    "居中排列",
+    "横向排列"
    ]
   },
   "align-start-horizontal": {
@@ -153,6 +196,11 @@
     "items",
     "flex",
     "justify"
+   ],
+   "zh": [
+    "顶端对齐",
+    "顶部对齐",
+    "对齐"
    ]
   },
   "align-start-vertical": {
@@ -162,6 +210,11 @@
     "items",
     "flex",
     "justify"
+   ],
+   "zh": [
+    "左对齐",
+    "靠左对齐",
+    "对齐"
    ]
   },
   "align-vertical-justify-center": {
@@ -171,6 +224,11 @@
     "flex",
     "distribute",
     "between"
+   ],
+   "zh": [
+    "垂直居中排列",
+    "居中排列",
+    "纵向排列"
    ]
   },
   "align-vertical-justify-end": {
@@ -181,6 +239,11 @@
     "flex",
     "distribute",
     "between"
+   ],
+   "zh": [
+    "底部排列",
+    "靠下排列",
+    "纵向排列"
    ]
   },
   "align-vertical-justify-start": {
@@ -191,6 +254,11 @@
     "flex",
     "distribute",
     "between"
+   ],
+   "zh": [
+    "顶部排列",
+    "靠上排列",
+    "纵向排列"
    ]
   },
   "angle": {
@@ -370,6 +438,12 @@
     "pictures",
     "shutter",
     "exposure"
+   ],
+   "zh": [
+    "光圈",
+    "快门",
+    "曝光",
+    "相机"
    ]
   },
   "app-window": {
@@ -395,6 +469,11 @@
     "macos",
     "osx",
     "executable"
+   ],
+   "zh": [
+    "应用窗口",
+    "窗口",
+    "应用"
    ]
   },
   "arc": {
@@ -629,6 +708,11 @@
     "rising",
     "falling",
     "alphabetical"
+   ],
+   "zh": [
+    "按字母排序",
+    "升序",
+    "排序"
    ]
   },
   "arrow-down-to-line": {
@@ -645,6 +729,11 @@
     "collapse",
     "fold",
     "vertical"
+   ],
+   "zh": [
+    "下载",
+    "移到底部",
+    "向下"
    ]
   },
   "arrow-down-wide-narrow": {
@@ -658,6 +747,11 @@
     "decreasing",
     "rising",
     "falling"
+   ],
+   "zh": [
+    "降序",
+    "从大到小",
+    "排序"
    ]
   },
   "arrow-left": {
@@ -685,6 +779,11 @@
     "fold",
     "horizontal",
     "<-|"
+   ],
+   "zh": [
+    "向左展开",
+    "向左",
+    "左移"
    ]
   },
   "arrow-left-right": {
@@ -700,6 +799,12 @@
     "move",
     "<-",
     "->"
+   ],
+   "zh": [
+    "交换",
+    "互换",
+    "切换",
+    "双向"
    ]
   },
   "arrow-left-to-line": {
@@ -713,6 +818,11 @@
     "fold",
     "horizontal",
     "|<-"
+   ],
+   "zh": [
+    "移到开头",
+    "移到最左",
+    "向左"
    ]
   },
   "arrow-right": {
@@ -741,6 +851,11 @@
     "fold",
     "horizontal",
     "|->"
+   ],
+   "zh": [
+    "向右展开",
+    "导出",
+    "向右"
    ]
   },
   "arrow-right-left": {
@@ -756,6 +871,12 @@
     "move",
     "<-",
     "->"
+   ],
+   "zh": [
+    "交换",
+    "互换",
+    "切换",
+    "双向"
    ]
   },
   "arrow-right-to-line": {
@@ -773,6 +894,12 @@
     "fold",
     "horizontal",
     "->|"
+   ],
+   "zh": [
+    "移到末尾",
+    "移到最右",
+    "制表符",
+    "向右"
    ]
   },
   "arrow-up": {
@@ -812,6 +939,11 @@
     "direction",
     "north-east",
     "diagonal"
+   ],
+   "zh": [
+    "右上",
+    "向右上",
+    "箭头"
    ]
   },
   "at-sign": {
@@ -853,6 +985,12 @@
     "vocals",
     "singer",
     "song"
+   ],
+   "zh": [
+    "音频",
+    "声音",
+    "均衡器",
+    "声波"
    ]
   },
   "audio-waveform": {
@@ -880,6 +1018,12 @@
     "vocals",
     "singer",
     "song"
+   ],
+   "zh": [
+    "音频波形",
+    "波形",
+    "音频",
+    "声音"
    ]
   },
   "ban": {
@@ -899,6 +1043,12 @@
     "slash",
     "null",
     "void"
+   ],
+   "zh": [
+    "禁止",
+    "禁用",
+    "不可用",
+    "取消"
    ]
   },
   "bandage": {
@@ -919,6 +1069,12 @@
     "aid",
     "safety",
     "patch"
+   ],
+   "zh": [
+    "创可贴",
+    "急救",
+    "医疗",
+    "包扎"
    ]
   },
   "baseline": {
@@ -927,6 +1083,12 @@
     "text",
     "format",
     "color"
+   ],
+   "zh": [
+    "文字颜色",
+    "字体颜色",
+    "字色",
+    "颜色"
    ]
   },
   "bell": {
@@ -966,6 +1128,11 @@
     "blocks",
     "rectangles",
     "chevron"
+   ],
+   "zh": [
+    "插入行",
+    "行间插入",
+    "插入"
    ]
   },
   "between-horizontal-start": {
@@ -992,6 +1159,11 @@
     "blocks",
     "rectangles",
     "chevron"
+   ],
+   "zh": [
+    "插入行",
+    "行间插入",
+    "插入"
    ]
   },
   "between-vertical-end": {
@@ -1014,6 +1186,11 @@
     "blocks",
     "rectangles",
     "chevron"
+   ],
+   "zh": [
+    "插入列",
+    "列间插入",
+    "插入"
    ]
   },
   "between-vertical-start": {
@@ -1036,6 +1213,11 @@
     "blocks",
     "rectangles",
     "chevron"
+   ],
+   "zh": [
+    "插入列",
+    "列间插入",
+    "插入"
    ]
   },
   "blend": {
@@ -1145,6 +1327,12 @@
     "version control",
     "git",
     "repository"
+   ],
+   "zh": [
+    "书籍",
+    "书签",
+    "阅读",
+    "参考资料"
    ]
   },
   "book-open": {
@@ -1182,6 +1370,12 @@
     "revealed",
     "blank",
     "plain"
+   ],
+   "zh": [
+    "阅读",
+    "书籍",
+    "文档",
+    "阅读模式"
    ]
   },
   "book-open-text": {
@@ -1216,6 +1410,12 @@
     "research",
     "documentation",
     "revealed"
+   ],
+   "zh": [
+    "阅读",
+    "书籍",
+    "文档",
+    "使用说明"
    ]
   },
   "bookmark": {
@@ -1281,6 +1481,12 @@
     "collection",
     "cluster",
     "geometry"
+   ],
+   "zh": [
+    "模块",
+    "立方体",
+    "集合",
+    "三维"
    ]
   },
   "braces": {
@@ -1317,6 +1523,11 @@
    "keywords": [
     "split",
     "gap"
+   ],
+   "zh": [
+    "打断",
+    "两点打断",
+    "断开"
    ]
   },
   "briefcase": {
@@ -1326,6 +1537,11 @@
     "bag",
     "baggage",
     "folder"
+   ],
+   "zh": [
+    "公文包",
+    "工作",
+    "业务"
    ]
   },
   "briefcase-business": {
@@ -1336,6 +1552,12 @@
     "baggage",
     "folder",
     "portfolio"
+   ],
+   "zh": [
+    "公文包",
+    "商务",
+    "工作",
+    "业务"
    ]
   },
   "bring-to-front": {
@@ -1404,6 +1626,12 @@
     "erase",
     "purge",
     "eliminate"
+   ],
+   "zh": [
+    "清除",
+    "清理",
+    "清除格式",
+    "清空"
    ]
   },
   "cable": {
@@ -1438,6 +1666,12 @@
     "tv",
     "television",
     "optical"
+   ],
+   "zh": [
+    "线缆",
+    "数据线",
+    "插头",
+    "连接"
    ]
   },
   "calendar": {
@@ -1464,6 +1698,12 @@
     "year",
     "event",
     "hour"
+   ],
+   "zh": [
+    "日程",
+    "日期和时间",
+    "日历",
+    "时间"
    ]
   },
   "calendar-days": {
@@ -1473,6 +1713,12 @@
     "month",
     "year",
     "event"
+   ],
+   "zh": [
+    "日历",
+    "日期",
+    "选择日期",
+    "月视图"
    ]
   },
   "calendar-range": {
@@ -1484,6 +1730,12 @@
     "year",
     "event",
     "period"
+   ],
+   "zh": [
+    "日期范围",
+    "时间段",
+    "日历",
+    "日期"
    ]
   },
   "camera": {
@@ -1517,6 +1769,11 @@
     "transcribe",
     "dialogue",
     "accessibility"
+   ],
+   "zh": [
+    "字幕",
+    "隐藏字幕",
+    "转写"
    ]
   },
   "case-lower": {
@@ -1527,6 +1784,12 @@
     "characters",
     "font",
     "typography"
+   ],
+   "zh": [
+    "小写",
+    "转为小写",
+    "大小写",
+    "字母"
    ]
   },
   "case-sensitive": {
@@ -1537,6 +1800,12 @@
     "characters",
     "font",
     "typography"
+   ],
+   "zh": [
+    "区分大小写",
+    "匹配大小写",
+    "大小写",
+    "字母"
    ]
   },
   "case-upper": {
@@ -1547,6 +1816,12 @@
     "characters",
     "font",
     "typography"
+   ],
+   "zh": [
+    "大写",
+    "转为大写",
+    "大小写",
+    "字母"
    ]
   },
   "center-line": {
@@ -1554,6 +1829,12 @@
    "keywords": [
     "axis",
     "centre"
+   ],
+   "zh": [
+    "中心线",
+    "轴线",
+    "对称轴",
+    "中线"
    ]
   },
   "center-mark": {
@@ -1561,6 +1842,12 @@
    "keywords": [
     "centre",
     "cross"
+   ],
+   "zh": [
+    "圆心标记",
+    "中心标记",
+    "圆心",
+    "十字标记"
    ]
   },
   "chamfer": {
@@ -1581,6 +1868,12 @@
     "analytics",
     "diagram",
     "graph"
+   ],
+   "zh": [
+    "面积图",
+    "图表",
+    "统计",
+    "分析"
    ]
   },
   "chart-column": {
@@ -1606,6 +1899,12 @@
     "multivariate",
     "categorical",
     "comparison"
+   ],
+   "zh": [
+    "堆积柱状图",
+    "柱状图",
+    "图表",
+    "统计"
    ]
   },
   "chart-gantt": {
@@ -1615,6 +1914,12 @@
     "graph",
     "timeline",
     "planning"
+   ],
+   "zh": [
+    "甘特图",
+    "项目计划",
+    "排期",
+    "图表"
    ]
   },
   "chart-line": {
@@ -1637,6 +1942,12 @@
     "analytics",
     "diagram",
     "graph"
+   ],
+   "zh": [
+    "柱状图",
+    "条形图",
+    "图表",
+    "统计"
    ]
   },
   "chart-no-axes-combined": {
@@ -1647,6 +1958,12 @@
     "diagram",
     "graph",
     "trending up"
+   ],
+   "zh": [
+    "组合图",
+    "趋势图",
+    "图表",
+    "增长"
    ]
   },
   "chart-pie": {
@@ -1669,6 +1986,12 @@
     "analytics",
     "diagram",
     "graph"
+   ],
+   "zh": [
+    "散点图",
+    "图表",
+    "统计",
+    "数据分析"
    ]
   },
   "chart-spline": {
@@ -1685,6 +2008,12 @@
     "quadratic",
     "function",
     "interpolation"
+   ],
+   "zh": [
+    "曲线图",
+    "平滑折线图",
+    "折线图",
+    "图表"
    ]
   },
   "check": {
@@ -1724,6 +2053,11 @@
    "keywords": [
     "previous",
     "music"
+   ],
+   "zh": [
+    "回到开头",
+    "第一页",
+    "第一个"
    ]
   },
   "chevron-last": {
@@ -1732,6 +2066,11 @@
     "skip",
     "next",
     "music"
+   ],
+   "zh": [
+    "跳到结尾",
+    "最后一页",
+    "最后一个"
    ]
   },
   "chevron-left": {
@@ -1796,6 +2135,11 @@
     "collapse",
     "fold",
     "vertical"
+   ],
+   "zh": [
+    "全部收起",
+    "折叠",
+    "收起"
    ]
   },
   "chevrons-left": {
@@ -1803,6 +2147,11 @@
    "keywords": [
     "turn",
     "corner"
+   ],
+   "zh": [
+    "第一页",
+    "快退",
+    "向左"
    ]
   },
   "chevrons-right": {
@@ -1810,6 +2159,11 @@
    "keywords": [
     "turn",
     "corner"
+   ],
+   "zh": [
+    "最后一页",
+    "快进",
+    "向右"
    ]
   },
   "chevrons-right-left": {
@@ -1818,6 +2172,11 @@
     "collapse",
     "fold",
     "horizontal"
+   ],
+   "zh": [
+    "向内收起",
+    "折叠",
+    "收起"
    ]
   },
   "chevrons-up-down": {
@@ -1826,6 +2185,11 @@
     "expand",
     "unfold",
     "vertical"
+   ],
+   "zh": [
+    "展开",
+    "下拉选择",
+    "选择器"
    ]
   },
   "circle": {
@@ -1869,6 +2233,11 @@
    "category": "cad",
    "keywords": [
     "centre"
+   ],
+   "zh": [
+    "圆心半径",
+    "圆",
+    "半径"
    ]
   },
   "circle-check": {
@@ -1879,6 +2248,12 @@
     "tick",
     "complete",
     "task"
+   ],
+   "zh": [
+    "完成",
+    "勾选",
+    "确认",
+    "成功"
    ]
   },
   "circle-dashed": {
@@ -1892,6 +2267,12 @@
     "code",
     "coding",
     "version control"
+   ],
+   "zh": [
+    "虚线圆",
+    "圆形",
+    "草稿",
+    "待处理"
    ]
   },
   "circle-dot": {
@@ -1924,6 +2305,12 @@
     "rotate",
     "rpm",
     "dj"
+   ],
+   "zh": [
+    "单选按钮",
+    "单选",
+    "圆点",
+    "圆形"
    ]
   },
   "circle-question-mark": {
@@ -1997,6 +2384,12 @@
     "person",
     "account",
     "contact"
+   ],
+   "zh": [
+    "用户",
+    "账号",
+    "头像",
+    "个人资料"
    ]
   },
   "circle-x": {
@@ -2016,6 +2409,12 @@
     "linter",
     "multiply",
     "multiplication"
+   ],
+   "zh": [
+    "关闭",
+    "取消",
+    "错误",
+    "清除"
    ]
   },
   "clapperboard": {
@@ -2032,6 +2431,12 @@
     "tv",
     "show",
     "entertainment"
+   ],
+   "zh": [
+    "场记板",
+    "影片",
+    "视频",
+    "拍摄"
    ]
   },
   "clip-extract": {
@@ -2106,6 +2511,12 @@
     "tick",
     "complete",
     "task"
+   ],
+   "zh": [
+    "已复制",
+    "剪贴板",
+    "完成",
+    "勾选"
    ]
   },
   "clipboard-list": {
@@ -2114,6 +2525,12 @@
     "copy",
     "paste",
     "tasks"
+   ],
+   "zh": [
+    "任务清单",
+    "清单",
+    "剪贴板",
+    "任务"
    ]
   },
   "clipboard-paste": {
@@ -2144,30 +2561,56 @@
     "time",
     "watch",
     "alarm"
+   ],
+   "zh": [
+    "时间",
+    "时钟",
+    "钟表"
    ]
   },
   "cloud": {
    "category": "general",
    "keywords": [
     "weather"
+   ],
+   "zh": [
+    "云",
+    "云端",
+    "天气"
    ]
   },
   "cloud-download": {
    "category": "files",
    "keywords": [
     "import"
+   ],
+   "zh": [
+    "云端下载",
+    "下载",
+    "云"
    ]
   },
   "cloud-off": {
    "category": "devices",
    "keywords": [
     "disconnect"
+   ],
+   "zh": [
+    "离线",
+    "断开连接",
+    "未同步",
+    "云"
    ]
   },
   "cloud-upload": {
    "category": "files",
    "keywords": [
     "file"
+   ],
+   "zh": [
+    "云端上传",
+    "上传",
+    "云"
    ]
   },
   "cloudy": {
@@ -2175,6 +2618,11 @@
    "keywords": [
     "weather",
     "clouds"
+   ],
+   "zh": [
+    "多云",
+    "云",
+    "天气"
    ]
   },
   "code": {
@@ -2195,6 +2643,12 @@
     "source",
     "programming",
     "html"
+   ],
+   "zh": [
+    "代码",
+    "源代码",
+    "标记语言",
+    "编程"
    ]
   },
   "column-minus": {
@@ -2265,6 +2719,11 @@
     "typography",
     "pagination",
     "pages"
+   ],
+   "zh": [
+    "分栏",
+    "三栏",
+    "列"
    ]
   },
   "combine": {
@@ -2278,6 +2737,11 @@
     "cluster",
     "gather",
     "merge"
+   ],
+   "zh": [
+    "合并",
+    "合并文件",
+    "集合"
    ]
   },
   "command": {
@@ -2288,6 +2752,12 @@
     "mac",
     "cmd",
     "button"
+   ],
+   "zh": [
+    "命令键",
+    "快捷键",
+    "命令",
+    "键盘"
    ]
   },
   "command-generic": {
@@ -2310,6 +2780,11 @@
     "south",
     "west",
     "browser"
+   ],
+   "zh": [
+    "指南针",
+    "方向",
+    "导航"
    ]
   },
   "component": {
@@ -2508,6 +2983,12 @@
     "acquaintance",
     "listing",
     "networking"
+   ],
+   "zh": [
+    "联系人",
+    "通讯录",
+    "名片",
+    "联系方式"
    ]
   },
   "contrast": {
@@ -2535,6 +3016,12 @@
     "tracking",
     "browser",
     "website"
+   ],
+   "zh": [
+    "饼干",
+    "曲奇",
+    "隐私",
+    "网站数据"
    ]
   },
   "copy": {
@@ -2570,6 +3057,12 @@
     "duplicate",
     "done",
     "multiple"
+   ],
+   "zh": [
+    "已复制",
+    "复制",
+    "完成",
+    "副本"
    ]
   },
   "copy-plus": {
@@ -2617,6 +3110,11 @@
     "arrow",
     "indent",
     "tab"
+   ],
+   "zh": [
+    "缩进",
+    "子项",
+    "下一级"
    ]
   },
   "corner-top-left": {
@@ -2647,6 +3145,11 @@
    "category": "arrows",
    "keywords": [
     "arrow"
+   ],
+   "zh": [
+    "转发",
+    "右转",
+    "跳转"
    ]
   },
   "cpu": {
@@ -2663,6 +3166,12 @@
     "specs",
     "gigahertz",
     "ghz"
+   ],
+   "zh": [
+    "处理器",
+    "芯片",
+    "性能",
+    "硬件"
    ]
   },
   "credit-card": {
@@ -2672,6 +3181,12 @@
     "purchase",
     "payment",
     "cc"
+   ],
+   "zh": [
+    "信用卡",
+    "银行卡",
+    "支付",
+    "付款"
    ]
   },
   "crop": {
@@ -2689,6 +3204,11 @@
    "keywords": [
     "aim",
     "target"
+   ],
+   "zh": [
+    "准星",
+    "瞄准",
+    "十字光标"
    ]
   },
   "dash-dashed": {
@@ -2740,6 +3260,12 @@
     "pot",
     "bytes",
     "servers"
+   ],
+   "zh": [
+    "数据库",
+    "数据",
+    "存储",
+    "服务器"
    ]
   },
   "decimals-arrow-left": {
@@ -2756,6 +3282,12 @@
     "fraction",
     "float",
     "number"
+   ],
+   "zh": [
+    "减少小数位",
+    "小数位",
+    "精度",
+    "小数"
    ]
   },
   "decimals-arrow-right": {
@@ -2771,6 +3303,12 @@
     "fraction",
     "float",
     "number"
+   ],
+   "zh": [
+    "增加小数位",
+    "小数位",
+    "精度",
+    "小数"
    ]
   },
   "delete": {
@@ -2778,6 +3316,11 @@
    "keywords": [
     "backspace",
     "remove"
+   ],
+   "zh": [
+    "退格",
+    "退格键",
+    "删除"
    ]
   },
   "diameter": {
@@ -2792,6 +3335,12 @@
     "size",
     "calculate",
     "measure"
+   ],
+   "zh": [
+    "直径",
+    "圆",
+    "测量",
+    "尺寸"
    ]
   },
   "diamond": {
@@ -2805,6 +3354,10 @@
     "suit",
     "playing",
     "cards"
+   ],
+   "zh": [
+    "菱形",
+    "形状"
    ]
   },
   "dimension-aligned": {
@@ -2945,6 +3498,12 @@
     "rotate",
     "rpm",
     "dj"
+   ],
+   "zh": [
+    "光盘",
+    "唱片",
+    "专辑",
+    "音乐"
    ]
   },
   "distribute-bottom": {
@@ -3070,6 +3629,12 @@
     "currency",
     "money",
     "payment"
+   ],
+   "zh": [
+    "货币",
+    "美元",
+    "金额",
+    "价格"
    ]
   },
   "donut": {
@@ -3077,6 +3642,11 @@
    "keywords": [
     "ring",
     "annulus"
+   ],
+   "zh": [
+    "圆环",
+    "环形",
+    "实心圆环"
    ]
   },
   "download": {
@@ -3122,6 +3692,12 @@
     "damp",
     "bead",
     "globule"
+   ],
+   "zh": [
+    "水滴",
+    "液体",
+    "湿度",
+    "天气"
    ]
   },
   "earth": {
@@ -3132,6 +3708,12 @@
     "language",
     "translate",
     "globe"
+   ],
+   "zh": [
+    "地球",
+    "全球",
+    "语言",
+    "网页"
    ]
   },
   "effect": {
@@ -3228,6 +3810,11 @@
     "dots",
     "…",
     "..."
+   ],
+   "zh": [
+    "更多",
+    "更多选项",
+    "菜单"
    ]
   },
   "eraser": {
@@ -3254,6 +3841,11 @@
     "maximize",
     "minimize",
     "contract"
+   ],
+   "zh": [
+    "全屏",
+    "进入全屏",
+    "展开"
    ]
   },
   "explode": {
@@ -3345,12 +3937,23 @@
     "ironic",
     "emoji",
     "emotion"
+   ],
+   "zh": [
+    "微笑",
+    "表情",
+    "笑脸",
+    "开心"
    ]
   },
   "fast-forward": {
    "category": "media",
    "keywords": [
     "music"
+   ],
+   "zh": [
+    "快进",
+    "加速",
+    "倍速"
    ]
   },
   "feather": {
@@ -3367,6 +3970,12 @@
     "plumage",
     "lightweight",
     "soft"
+   ],
+   "zh": [
+    "羽毛",
+    "书写",
+    "写作",
+    "轻量"
    ]
   },
   "file": {
@@ -3386,6 +3995,12 @@
    "keywords": [
     "zip",
     "package"
+   ],
+   "zh": [
+    "压缩文件",
+    "压缩包",
+    "归档",
+    "文件"
    ]
   },
   "file-check-corner": {
@@ -3397,6 +4012,12 @@
     "tick",
     "complete",
     "task"
+   ],
+   "zh": [
+    "完成",
+    "勾选",
+    "确认",
+    "文件"
    ]
   },
   "file-clock": {
@@ -3404,6 +4025,12 @@
    "keywords": [
     "history",
     "log"
+   ],
+   "zh": [
+    "文件历史",
+    "历史记录",
+    "最近文件",
+    "文件"
    ]
   },
   "file-code": {
@@ -3416,6 +4043,12 @@
     "xml",
     "property list",
     "plist"
+   ],
+   "zh": [
+    "代码文件",
+    "源代码",
+    "脚本",
+    "代码"
    ]
   },
   "file-code-corner": {
@@ -3427,12 +4060,24 @@
     "xml",
     "property list",
     "plist"
+   ],
+   "zh": [
+    "代码文件",
+    "源代码",
+    "脚本",
+    "代码"
    ]
   },
   "file-diff": {
    "category": "files",
    "keywords": [
     "patch"
+   ],
+   "zh": [
+    "文件对比",
+    "差异",
+    "补丁",
+    "比较"
    ]
   },
   "file-digit": {
@@ -3440,6 +4085,11 @@
    "keywords": [
     "number",
     "document"
+   ],
+   "zh": [
+    "二进制文件",
+    "数字",
+    "文件"
    ]
   },
   "file-exclamation-point": {
@@ -3451,6 +4101,12 @@
     "danger",
     "protected",
     "exclamation mark"
+   ],
+   "zh": [
+    "文件错误",
+    "文件警告",
+    "警告",
+    "文件"
    ]
   },
   "file-image": {
@@ -3459,24 +4115,45 @@
     "graphics",
     "photo",
     "picture"
+   ],
+   "zh": [
+    "图片文件",
+    "图片",
+    "照片"
    ]
   },
   "file-input": {
    "category": "files",
    "keywords": [
     "document"
+   ],
+   "zh": [
+    "导入文件",
+    "导入",
+    "文件"
    ]
   },
   "file-output": {
    "category": "files",
    "keywords": [
     "document"
+   ],
+   "zh": [
+    "导出文件",
+    "导出",
+    "文件"
    ]
   },
   "file-pen-line": {
    "category": "files",
    "keywords": [
     "edit"
+   ],
+   "zh": [
+    "编辑文件",
+    "编辑",
+    "签名",
+    "文件"
    ]
   },
   "file-plus": {
@@ -3498,6 +4175,11 @@
     "create",
     "new",
     "document"
+   ],
+   "zh": [
+    "新建文件",
+    "添加文件",
+    "文件"
    ]
   },
   "file-spreadsheet": {
@@ -3505,6 +4187,11 @@
    "keywords": [
     "sheet",
     "table"
+   ],
+   "zh": [
+    "表格文件",
+    "电子表格",
+    "表格"
    ]
   },
   "file-symlink": {
@@ -3512,6 +4199,11 @@
    "keywords": [
     "symbolic",
     "link"
+   ],
+   "zh": [
+    "文件快捷方式",
+    "符号链接",
+    "链接"
    ]
   },
   "file-text": {
@@ -3533,6 +4225,11 @@
     "font",
     "text",
     "typography"
+   ],
+   "zh": [
+    "字体文件",
+    "字体",
+    "文字"
    ]
   },
   "file-up": {
@@ -3541,6 +4238,11 @@
     "upload",
     "import",
     "export"
+   ],
+   "zh": [
+    "上传文件",
+    "上传",
+    "导入"
    ]
   },
   "file-video-camera": {
@@ -3548,6 +4250,11 @@
    "keywords": [
     "movie",
     "film"
+   ],
+   "zh": [
+    "视频文件",
+    "视频",
+    "影片"
    ]
   },
   "files": {
@@ -3556,6 +4263,12 @@
     "multiple",
     "copy",
     "documents"
+   ],
+   "zh": [
+    "多个文件",
+    "文件",
+    "文档",
+    "复制"
    ]
   },
   "fill-solid": {
@@ -3612,6 +4325,12 @@
     "signal",
     "attention",
     "banner"
+   ],
+   "zh": [
+    "旗帜",
+    "标记",
+    "举报",
+    "里程碑"
    ]
   },
   "flame": {
@@ -3636,6 +4355,12 @@
     "brigade",
     "station",
     "emergency"
+   ],
+   "zh": [
+    "火焰",
+    "热门",
+    "火",
+    "燃烧"
    ]
   },
   "flask-conical": {
@@ -3647,6 +4372,12 @@
     "chemistry",
     "experiment",
     "test"
+   ],
+   "zh": [
+    "实验",
+    "烧瓶",
+    "实验室",
+    "测试"
    ]
   },
   "flip-horizontal": {
@@ -3681,6 +4412,12 @@
     "nature",
     "plant",
     "spring"
+   ],
+   "zh": [
+    "花朵",
+    "花",
+    "植物",
+    "自然"
    ]
   },
   "focus": {
@@ -3690,6 +4427,12 @@
     "lens",
     "photo",
     "dashed"
+   ],
+   "zh": [
+    "对焦",
+    "聚焦",
+    "焦点",
+    "相机"
    ]
   },
   "fold-horizontal": {
@@ -3699,6 +4442,11 @@
     "collapse",
     "vertical",
     "dashed"
+   ],
+   "zh": [
+    "水平折叠",
+    "左右收起",
+    "折叠"
    ]
   },
   "folder": {
@@ -3722,6 +4470,12 @@
     "tick",
     "complete",
     "task"
+   ],
+   "zh": [
+    "完成",
+    "勾选",
+    "确认",
+    "文件夹"
    ]
   },
   "folder-input": {
@@ -3730,6 +4484,12 @@
     "directory",
     "import",
     "export"
+   ],
+   "zh": [
+    "导入文件夹",
+    "移入文件夹",
+    "导入",
+    "文件夹"
    ]
   },
   "folder-lock": {
@@ -3739,6 +4499,12 @@
     "private",
     "security",
     "protected"
+   ],
+   "zh": [
+    "加密文件夹",
+    "锁定",
+    "私密",
+    "文件夹"
    ]
   },
   "folder-open": {
@@ -3770,6 +4536,12 @@
     "upload",
     "import",
     "export"
+   ],
+   "zh": [
+    "上传文件夹",
+    "上级目录",
+    "上传",
+    "文件夹"
    ]
   },
   "frame": {
@@ -3778,6 +4550,11 @@
     "logo",
     "design",
     "tool"
+   ],
+   "zh": [
+    "画框",
+    "框架",
+    "画板"
    ]
   },
   "fullscreen": {
@@ -3790,6 +4567,11 @@
     "camera",
     "lens",
     "image"
+   ],
+   "zh": [
+    "全屏",
+    "进入全屏",
+    "预览"
    ]
   },
   "funnel": {
@@ -3797,6 +4579,11 @@
    "keywords": [
     "filter",
     "hopper"
+   ],
+   "zh": [
+    "筛选",
+    "过滤",
+    "漏斗"
    ]
   },
   "gallery-horizontal-end": {
@@ -3813,6 +4600,11 @@
     "versions",
     "backup",
     "time machine"
+   ],
+   "zh": [
+    "轮播",
+    "图库",
+    "相册"
    ]
   },
   "gap-horizontal": {
@@ -3877,6 +4669,12 @@
     "proposal",
     "marriage",
     "rubygems"
+   ],
+   "zh": [
+    "宝石",
+    "钻石",
+    "高级",
+    "会员"
    ]
   },
   "gift": {
@@ -3886,6 +4684,12 @@
     "box",
     "birthday",
     "party"
+   ],
+   "zh": [
+    "礼物",
+    "礼品",
+    "生日",
+    "奖励"
    ]
   },
   "git-branch": {
@@ -3895,6 +4699,12 @@
     "version control",
     "vcs",
     "repository"
+   ],
+   "zh": [
+    "分支",
+    "版本控制",
+    "代码分支",
+    "仓库"
    ]
   },
   "git-branch-plus": {
@@ -3907,6 +4717,12 @@
     "add",
     "create",
     "+"
+   ],
+   "zh": [
+    "新建分支",
+    "创建分支",
+    "分支",
+    "版本控制"
    ]
   },
   "git-compare": {
@@ -3915,12 +4731,23 @@
     "code",
     "version control",
     "diff"
+   ],
+   "zh": [
+    "比较",
+    "差异",
+    "代码对比",
+    "版本控制"
    ]
   },
   "glasses": {
    "category": "general",
    "keywords": [
     "spectacles"
+   ],
+   "zh": [
+    "眼镜",
+    "阅读",
+    "视力"
    ]
   },
   "globe": {
@@ -4033,6 +4860,13 @@
     "bachelor's",
     "master's",
     "doctorate"
+   ],
+   "zh": [
+    "学位帽",
+    "教育",
+    "学习",
+    "毕业",
+    "课程"
    ]
   },
   "grid-2x2": {
@@ -4055,6 +4889,11 @@
     "acre",
     "window",
     "skylight"
+   ],
+   "zh": [
+    "网格",
+    "四宫格",
+    "宫格"
    ]
   },
   "grid-3x2": {
@@ -4076,6 +4915,11 @@
     "square meter",
     "acre",
     "window"
+   ],
+   "zh": [
+    "网格",
+    "六宫格",
+    "宫格"
    ]
   },
   "grid-3x3": {
@@ -4097,6 +4941,11 @@
     "handle",
     "move",
     "drag"
+   ],
+   "zh": [
+    "拖动手柄",
+    "拖动",
+    "拖拽"
    ]
   },
   "grip-vertical": {
@@ -4107,6 +4956,11 @@
     "handle",
     "move",
     "drag"
+   ],
+   "zh": [
+    "拖动手柄",
+    "拖动",
+    "拖拽"
    ]
   },
   "group": {
@@ -4156,6 +5010,12 @@
     "hardware",
     "backup",
     "media"
+   ],
+   "zh": [
+    "硬盘",
+    "磁盘",
+    "存储",
+    "备份"
    ]
   },
   "hash": {
@@ -4203,6 +5063,12 @@
     "suit",
     "playing",
     "cards"
+   ],
+   "zh": [
+    "喜欢",
+    "爱心",
+    "收藏",
+    "点赞"
    ]
   },
   "helix": {
@@ -4210,6 +5076,12 @@
    "keywords": [
     "spiral",
     "coil"
+   ],
+   "zh": [
+    "螺旋线",
+    "螺旋",
+    "弹簧",
+    "线圈"
    ]
   },
   "hexagon": {
@@ -4218,6 +5090,11 @@
     "shape",
     "node.js",
     "logo"
+   ],
+   "zh": [
+    "六边形",
+    "多边形",
+    "形状"
    ]
   },
   "highlighter": {
@@ -4237,6 +5114,12 @@
     "timer",
     "time",
     "sandglass"
+   ],
+   "zh": [
+    "沙漏",
+    "等待",
+    "倒计时",
+    "时间"
    ]
   },
   "house": {
@@ -4273,6 +5156,11 @@
     "download",
     "save",
     "export"
+   ],
+   "zh": [
+    "下载图片",
+    "导出图片",
+    "图片"
    ]
   },
   "image-plus": {
@@ -4293,6 +5181,11 @@
     "photo",
     "upload",
     "import"
+   ],
+   "zh": [
+    "上传图片",
+    "导入图片",
+    "图片"
    ]
   },
   "images": {
@@ -4307,12 +5200,24 @@
     "collection",
     "slideshow",
     "showcase"
+   ],
+   "zh": [
+    "多张图片",
+    "图库",
+    "相册",
+    "图片"
    ]
   },
   "inbox": {
    "category": "people",
    "keywords": [
     "email"
+   ],
+   "zh": [
+    "收件箱",
+    "邮件",
+    "消息",
+    "收件"
    ]
   },
   "info": {
@@ -4356,6 +5261,13 @@
     "authentication",
     "secure",
     "unlock"
+   ],
+   "zh": [
+    "钥匙",
+    "密码",
+    "登录",
+    "密钥",
+    "权限"
    ]
   },
   "keyboard": {
@@ -4422,6 +5334,12 @@
     "household",
     "home",
     "furniture"
+   ],
+   "zh": [
+    "台灯",
+    "灯",
+    "照明",
+    "家具"
    ]
   },
   "languages": {
@@ -4442,6 +5360,11 @@
     "computer",
     "screen",
     "remote"
+   ],
+   "zh": [
+    "笔记本电脑",
+    "电脑",
+    "设备"
    ]
   },
   "lasso": {
@@ -4459,6 +5382,11 @@
    "category": "design",
    "keywords": [
     "cursor"
+   ],
+   "zh": [
+    "套索选择",
+    "套索",
+    "选区"
    ]
   },
   "layers": {
@@ -4490,6 +5418,11 @@
     "duplicate",
     "double",
     "shortcuts"
+   ],
+   "zh": [
+    "图层",
+    "双层",
+    "堆叠"
    ]
   },
   "layers-plus": {
@@ -4503,6 +5436,11 @@
     "positive",
     "copy",
     "upgrade"
+   ],
+   "zh": [
+    "新建图层",
+    "添加图层",
+    "图层"
    ]
   },
   "layout-arrow-down": {
@@ -4540,6 +5478,11 @@
    "keywords": [
     "masonry",
     "brick"
+   ],
+   "zh": [
+    "仪表盘",
+    "布局",
+    "卡片布局"
    ]
   },
   "layout-freeform": {
@@ -4574,6 +5517,11 @@
     "home",
     "start",
     "grid"
+   ],
+   "zh": [
+    "面板布局",
+    "布局",
+    "左侧面板"
    ]
   },
   "layout-template": {
@@ -4584,6 +5532,12 @@
     "block",
     "section",
     "wireframe"
+   ],
+   "zh": [
+    "布局模板",
+    "模板",
+    "页面布局",
+    "布局"
    ]
   },
   "layout-wrap": {
@@ -4604,6 +5558,12 @@
     "callout",
     "annotation",
     "note"
+   ],
+   "zh": [
+    "引线",
+    "多重引线",
+    "引线标注",
+    "注释"
    ]
   },
   "lengthen": {
@@ -4611,6 +5571,11 @@
    "keywords": [
     "extend",
     "length"
+   ],
+   "zh": [
+    "拉长",
+    "改变长度",
+    "长度"
    ]
   },
   "letter-spacing": {
@@ -4655,6 +5620,12 @@
     "albums",
     "music",
     "package"
+   ],
+   "zh": [
+    "资源库",
+    "库",
+    "图书馆",
+    "书籍"
    ]
   },
   "life-buoy": {
@@ -4671,6 +5642,12 @@
     "inflatable",
     "wheel",
     "donut"
+   ],
+   "zh": [
+    "救生圈",
+    "帮助",
+    "支持",
+    "救援"
    ]
   },
   "ligature": {
@@ -4681,6 +5658,12 @@
     "typography",
     "alternates",
     "alternatives"
+   ],
+   "zh": [
+    "连字",
+    "合字",
+    "字体特性",
+    "排版"
    ]
   },
   "lightbulb": {
@@ -4689,6 +5672,12 @@
     "idea",
     "bright",
     "lights"
+   ],
+   "zh": [
+    "灯泡",
+    "想法",
+    "创意",
+    "提示"
    ]
   },
   "line-height": {
@@ -4724,6 +5713,12 @@
     "line style",
     "dash",
     "pattern"
+   ],
+   "zh": [
+    "线型",
+    "线条样式",
+    "虚线",
+    "点线"
    ]
   },
   "lineweight": {
@@ -4731,6 +5726,12 @@
    "keywords": [
     "stroke width",
     "thickness"
+   ],
+   "zh": [
+    "线宽",
+    "线条粗细",
+    "描边宽度",
+    "粗细"
    ]
   },
   "link": {
@@ -4751,6 +5752,12 @@
    "keywords": [
     "chain",
     "url"
+   ],
+   "zh": [
+    "链接",
+    "超链接",
+    "网址",
+    "链条"
    ]
   },
   "list": {
@@ -4776,6 +5783,12 @@
     "tasks",
     "items",
     "pending"
+   ],
+   "zh": [
+    "任务清单",
+    "清单",
+    "待办",
+    "勾选"
    ]
   },
   "list-filter": {
@@ -4830,6 +5843,12 @@
     "song",
     "track",
     "new"
+   ],
+   "zh": [
+    "添加到列表",
+    "添加到播放列表",
+    "播放列表",
+    "添加"
    ]
   },
   "list-restart": {
@@ -4840,6 +5859,12 @@
     "reload",
     "playlist",
     "replay"
+   ],
+   "zh": [
+    "重新播放",
+    "重置列表",
+    "播放列表",
+    "重置"
    ]
   },
   "list-todo": {
@@ -4852,12 +5877,24 @@
     "tasks",
     "items",
     "pending"
+   ],
+   "zh": [
+    "待办事项",
+    "待办",
+    "任务清单",
+    "复选框"
    ]
   },
   "list-tree": {
    "category": "files",
    "keywords": [
     "browser"
+   ],
+   "zh": [
+    "树状列表",
+    "目录树",
+    "层级",
+    "大纲"
    ]
   },
   "list-video": {
@@ -4865,6 +5902,11 @@
    "keywords": [
     "playlist",
     "playback"
+   ],
+   "zh": [
+    "视频列表",
+    "播放列表",
+    "视频"
    ]
   },
   "loader-circle": {
@@ -4877,6 +5919,12 @@
     "spinner",
     "spinning",
     "throbber"
+   ],
+   "zh": [
+    "加载中",
+    "加载",
+    "等待",
+    "进度"
    ]
   },
   "lock": {
@@ -4899,6 +5947,12 @@
     "password",
     "secure",
     "admin"
+   ],
+   "zh": [
+    "锁定",
+    "加锁",
+    "密码",
+    "安全"
    ]
   },
   "lock-open": {
@@ -4919,6 +5973,11 @@
     "arrow",
     "exit",
     "auth"
+   ],
+   "zh": [
+    "退出登录",
+    "登出",
+    "退出"
    ]
   },
   "lollipop": {
@@ -4931,6 +5990,11 @@
     "sweet",
     "dessert",
     "spiral"
+   ],
+   "zh": [
+    "棒棒糖",
+    "糖果",
+    "甜点"
    ]
   },
   "magnet": {
@@ -4966,6 +6030,12 @@
     "letter",
     "delivery error",
     "exclamation mark"
+   ],
+   "zh": [
+    "邮件警告",
+    "发送失败",
+    "邮件",
+    "警告"
    ]
   },
   "map-pin": {
@@ -4975,6 +6045,12 @@
     "waypoint",
     "marker",
     "drop"
+   ],
+   "zh": [
+    "位置",
+    "定位",
+    "地点",
+    "标记"
    ]
   },
   "mark-in": {
@@ -5037,6 +6113,11 @@
     "fullscreen",
     "arrows",
     "expand"
+   ],
+   "zh": [
+    "全屏",
+    "最大化",
+    "展开"
    ]
   },
   "megaphone": {
@@ -5048,6 +6129,12 @@
     "alert",
     "loudspeaker",
     "notification"
+   ],
+   "zh": [
+    "公告",
+    "宣传",
+    "喇叭",
+    "广告"
    ]
   },
   "menu": {
@@ -5068,6 +6155,11 @@
     "combine",
     "join",
     "unite"
+   ],
+   "zh": [
+    "合并",
+    "汇合",
+    "合并分支"
    ]
   },
   "message-square": {
@@ -5096,6 +6188,12 @@
     "feedback",
     "speech bubble",
     "draft"
+   ],
+   "zh": [
+    "草稿",
+    "评论草稿",
+    "评论",
+    "消息"
    ]
   },
   "message-square-plus": {
@@ -5108,6 +6206,12 @@
     "feedback",
     "speech bubble",
     "add"
+   ],
+   "zh": [
+    "添加评论",
+    "新建评论",
+    "评论",
+    "消息"
    ]
   },
   "message-square-text": {
@@ -5119,6 +6223,12 @@
     "dialog",
     "feedback",
     "speech bubble"
+   ],
+   "zh": [
+    "评论",
+    "消息",
+    "聊天",
+    "对话"
    ]
   },
   "minimize-2": {
@@ -5203,6 +6313,12 @@
     "control panel",
     "network",
     "computing"
+   ],
+   "zh": [
+    "显示设置",
+    "系统设置",
+    "显示器",
+    "设置"
    ]
   },
   "monitor-play": {
@@ -5269,6 +6385,12 @@
     "climb",
     "hike",
     "rock"
+   ],
+   "zh": [
+    "山",
+    "山峰",
+    "风景",
+    "登山"
    ]
   },
   "mountain-snow": {
@@ -5276,6 +6398,12 @@
    "keywords": [
     "alpine",
     "climb"
+   ],
+   "zh": [
+    "雪山",
+    "山峰",
+    "山",
+    "风景"
    ]
   },
   "mouse-pointer": {
@@ -5283,6 +6411,12 @@
    "keywords": [
     "click",
     "select"
+   ],
+   "zh": [
+    "选择",
+    "指针",
+    "光标",
+    "鼠标"
    ]
   },
   "mouse-pointer-2": {
@@ -5301,6 +6435,12 @@
    "category": "arrows",
    "keywords": [
     "select"
+   ],
+   "zh": [
+    "点击",
+    "单击",
+    "选择",
+    "光标"
    ]
   },
   "move": {
@@ -5324,6 +6464,12 @@
     "coordinates",
     "transform",
     "translate"
+   ],
+   "zh": [
+    "三维移动",
+    "坐标轴",
+    "移动",
+    "变换"
    ]
   },
   "move-horizontal": {
@@ -5331,6 +6477,11 @@
    "keywords": [
     "double",
     "arrow"
+   ],
+   "zh": [
+    "水平移动",
+    "左右移动",
+    "调整宽度"
    ]
   },
   "move-right": {
@@ -5340,6 +6491,11 @@
     "direction",
     "trend flat",
     "east"
+   ],
+   "zh": [
+    "向右",
+    "右移",
+    "箭头"
    ]
   },
   "move-up-right": {
@@ -5347,6 +6503,11 @@
    "keywords": [
     "arrow",
     "direction"
+   ],
+   "zh": [
+    "右上",
+    "向右上",
+    "箭头"
    ]
   },
   "move-vertical": {
@@ -5354,6 +6515,11 @@
    "keywords": [
     "double",
     "arrow"
+   ],
+   "zh": [
+    "垂直移动",
+    "上下移动",
+    "调整高度"
    ]
   },
   "multiline": {
@@ -5361,6 +6527,12 @@
    "keywords": [
     "parallel lines",
     "wall"
+   ],
+   "zh": [
+    "多线",
+    "平行线",
+    "墙线",
+    "墙体"
    ]
   },
   "music": {
@@ -5380,12 +6552,23 @@
    "keywords": [
     "location",
     "travel"
+   ],
+   "zh": [
+    "导航",
+    "定位",
+    "方向"
    ]
   },
   "network": {
    "category": "code",
    "keywords": [
     "tree"
+   ],
+   "zh": [
+    "网络",
+    "层级",
+    "组织结构",
+    "拓扑"
    ]
   },
   "notebook-pen": {
@@ -5416,6 +6599,12 @@
     "homework",
     "eraser",
     "rubber"
+   ],
+   "zh": [
+    "笔记",
+    "记笔记",
+    "笔记本",
+    "日记"
    ]
   },
   "notebook-text": {
@@ -5446,6 +6635,12 @@
     "homework",
     "lines",
     "opened"
+   ],
+   "zh": [
+    "笔记本",
+    "笔记",
+    "记事本",
+    "日记"
    ]
   },
   "offset": {
@@ -5475,6 +6670,13 @@
     "astronomy",
     "constellations",
     "philosophy"
+   ],
+   "zh": [
+    "插入符号",
+    "特殊字符",
+    "符号",
+    "希腊字母",
+    "欧米伽"
    ]
   },
   "orbit": {
@@ -5485,6 +6687,12 @@
     "physics",
     "satellites",
     "moons"
+   ],
+   "zh": [
+    "轨道",
+    "行星",
+    "卫星",
+    "太空"
    ]
   },
   "ortho-mode": {
@@ -5493,6 +6701,12 @@
     "orthogonal",
     "right angle",
     "snap"
+   ],
+   "zh": [
+    "正交模式",
+    "正交",
+    "直角",
+    "吸附"
    ]
   },
   "package": {
@@ -5649,6 +6863,11 @@
    "keywords": [
     "drawer",
     "dock"
+   ],
+   "zh": [
+    "底部面板",
+    "底栏",
+    "抽屉"
    ]
   },
   "panel-left": {
@@ -5670,6 +6889,11 @@
     "hide",
     "chevron",
     "<"
+   ],
+   "zh": [
+    "收起侧栏",
+    "隐藏侧栏",
+    "左侧面板"
    ]
   },
   "panel-left-open": {
@@ -5682,6 +6906,11 @@
     "chevron",
     "right",
     ">"
+   ],
+   "zh": [
+    "展开侧栏",
+    "显示侧栏",
+    "左侧面板"
    ]
   },
   "panel-right": {
@@ -5701,6 +6930,11 @@
     "drawer",
     "browser",
     "webpage"
+   ],
+   "zh": [
+    "顶部面板",
+    "顶栏",
+    "标题栏"
    ]
   },
   "panels-top-left": {
@@ -5714,6 +6948,12 @@
     "webpage",
     "projects",
     "overview"
+   ],
+   "zh": [
+    "面板布局",
+    "顶栏",
+    "侧栏",
+    "布局"
    ]
   },
   "paperclip": {
@@ -5749,6 +6989,12 @@
    "keywords": [
     "shape",
     "skew"
+   ],
+   "zh": [
+    "平行四边形",
+    "四边形",
+    "形状",
+    "倾斜"
    ]
   },
   "pathfinder-crop": {
@@ -5833,6 +7079,12 @@
     "felt tip",
     "stationery",
     "artist"
+   ],
+   "zh": [
+    "编辑",
+    "书写",
+    "笔",
+    "修改"
    ]
   },
   "pen-line": {
@@ -5850,6 +7102,12 @@
     "felt tip",
     "stationery",
     "artist"
+   ],
+   "zh": [
+    "编辑",
+    "书写",
+    "签名",
+    "笔"
    ]
   },
   "pen-tool": {
@@ -5902,12 +7160,23 @@
     "felt tip",
     "stationery",
     "artist"
+   ],
+   "zh": [
+    "编辑",
+    "铅笔",
+    "草稿",
+    "书写"
    ]
   },
   "pentagon": {
    "category": "shapes",
    "keywords": [
     "shape"
+   ],
+   "zh": [
+    "五边形",
+    "多边形",
+    "形状"
    ]
   },
   "percent": {
@@ -5922,6 +7191,12 @@
     "discount",
     "offer",
     "marketing"
+   ],
+   "zh": [
+    "百分比",
+    "百分号",
+    "折扣",
+    "取模"
    ]
   },
   "pilcrow": {
@@ -5936,6 +7211,12 @@
     "text",
     "prose",
     "symbol"
+   ],
+   "zh": [
+    "段落标记",
+    "格式标记",
+    "显示格式标记",
+    "段落"
    ]
   },
   "pill": {
@@ -5947,6 +7228,12 @@
     "prescription",
     "tablet",
     "pharmacy"
+   ],
+   "zh": [
+    "药丸",
+    "胶囊",
+    "药品",
+    "医疗"
    ]
   },
   "pin": {
@@ -5971,6 +7258,10 @@
     "unfix",
     "unsave",
     "remove"
+   ],
+   "zh": [
+    "取消固定",
+    "取消置顶"
    ]
   },
   "pipette": {
@@ -6086,6 +7377,12 @@
     "cursor",
     "select",
     "click"
+   ],
+   "zh": [
+    "手形指针",
+    "点击",
+    "指针",
+    "光标"
    ]
   },
   "polar-tracking": {
@@ -6093,6 +7390,12 @@
    "keywords": [
     "angle",
     "snap"
+   ],
+   "zh": [
+    "极轴追踪",
+    "极轴",
+    "角度",
+    "吸附"
    ]
   },
   "polyline": {
@@ -6122,6 +7425,12 @@
     "button",
     "keyboard",
     "troubleshoot"
+   ],
+   "zh": [
+    "电源",
+    "开关",
+    "关机",
+    "重启"
    ]
   },
   "presentation": {
@@ -6166,6 +7475,12 @@
     "module",
     "part",
     "piece"
+   ],
+   "zh": [
+    "插件",
+    "扩展",
+    "拼图",
+    "模块"
    ]
   },
   "qr-code": {
@@ -6177,6 +7492,12 @@
     "url",
     "information",
     "digital"
+   ],
+   "zh": [
+    "二维码",
+    "扫码",
+    "条码",
+    "分享"
    ]
   },
   "quote": {
@@ -6198,6 +7519,12 @@
     "detect",
     "find",
     "locate"
+   ],
+   "zh": [
+    "雷达",
+    "扫描",
+    "检测",
+    "定位"
    ]
   },
   "radius": {
@@ -6211,6 +7538,12 @@
     "calculate",
     "measure",
     "size"
+   ],
+   "zh": [
+    "半径",
+    "圆",
+    "测量",
+    "尺寸"
    ]
   },
   "rainbow": {
@@ -6224,6 +7557,12 @@
     "arc",
     "clear",
     "sunshine"
+   ],
+   "zh": [
+    "彩虹",
+    "光谱",
+    "颜色",
+    "天气"
    ]
   },
   "ratio": {
@@ -6248,6 +7587,12 @@
     "orientation",
     "portrait",
     "landscape"
+   ],
+   "zh": [
+    "宽高比",
+    "比例",
+    "画面比例",
+    "横竖屏"
    ]
   },
   "ray": {
@@ -6255,6 +7600,11 @@
    "keywords": [
     "half line",
     "construction"
+   ],
+   "zh": [
+    "射线",
+    "半直线",
+    "单向构造线"
    ]
   },
   "receipt": {
@@ -6269,6 +7619,12 @@
     "dollar",
     "usd",
     "$"
+   ],
+   "zh": [
+    "收据",
+    "账单",
+    "发票",
+    "小票"
    ]
   },
   "rectangle-horizontal": {
@@ -6277,6 +7633,12 @@
     "aspect ratio",
     "16:9",
     "shape"
+   ],
+   "zh": [
+    "横向矩形",
+    "矩形",
+    "横版",
+    "形状"
    ]
   },
   "rectangle-vertical": {
@@ -6285,6 +7647,12 @@
     "aspect ratio",
     "9:16",
     "shape"
+   ],
+   "zh": [
+    "竖向矩形",
+    "矩形",
+    "竖版",
+    "形状"
    ]
   },
   "redo-2": {
@@ -6312,6 +7680,12 @@
     "synchronize",
     "circular",
     "cycle"
+   ],
+   "zh": [
+    "刷新",
+    "重新加载",
+    "同步",
+    "循环"
    ]
   },
   "refresh-cw": {
@@ -6337,6 +7711,11 @@
     "area",
     "face",
     "boundary"
+   ],
+   "zh": [
+    "面域",
+    "区域",
+    "边界"
    ]
   },
   "remove-formatting": {
@@ -6350,6 +7729,12 @@
     "delete",
     "times",
     "clear"
+   ],
+   "zh": [
+    "清除格式",
+    "清除",
+    "格式",
+    "文字"
    ]
   },
   "repeat": {
@@ -6357,6 +7742,11 @@
    "keywords": [
     "loop",
     "arrows"
+   ],
+   "zh": [
+    "循环播放",
+    "循环",
+    "重复"
    ]
   },
   "replace": {
@@ -6366,6 +7756,12 @@
     "substitute",
     "swap",
     "change"
+   ],
+   "zh": [
+    "替换",
+    "查找替换",
+    "更换",
+    "置换"
    ]
   },
   "revision-cloud": {
@@ -6373,6 +7769,12 @@
    "keywords": [
     "markup",
     "review"
+   ],
+   "zh": [
+    "修订云线",
+    "云线",
+    "批注",
+    "审阅"
    ]
   },
   "revision-cloud-polygonal": {
@@ -6409,6 +7811,12 @@
     "launch",
     "space",
     "version"
+   ],
+   "zh": [
+    "发布",
+    "火箭",
+    "启动",
+    "上线"
    ]
   },
   "rotate-3d": {
@@ -6419,6 +7827,11 @@
     "orientation",
     "orbit",
     "axis"
+   ],
+   "zh": [
+    "三维旋转",
+    "环绕",
+    "变换"
    ]
   },
   "rotate-ccw": {
@@ -6456,6 +7869,12 @@
     "version",
     "time machine",
     "backup"
+   ],
+   "zh": [
+    "历史记录",
+    "版本历史",
+    "恢复",
+    "时间"
    ]
   },
   "rotate-cw": {
@@ -6527,6 +7946,11 @@
     "middle",
     "even",
     "drawers"
+   ],
+   "zh": [
+    "分行",
+    "三行",
+    "行"
    ]
   },
   "ruler": {
@@ -6579,6 +8003,12 @@
     "breadth",
     "extent",
     "stationery"
+   ],
+   "zh": [
+    "尺寸",
+    "测量",
+    "标尺",
+    "长度"
    ]
   },
   "save": {
@@ -6610,6 +8040,12 @@
     "fair",
     "ethics",
     "decision"
+   ],
+   "zh": [
+    "天平",
+    "平衡",
+    "比较",
+    "法律"
    ]
   },
   "scaling": {
@@ -6645,6 +8081,12 @@
     "area",
     "square",
     "dashed"
+   ],
+   "zh": [
+    "扫描",
+    "扫码",
+    "取景框",
+    "对焦"
    ]
   },
   "scan-eye": {
@@ -6667,6 +8109,12 @@
     "authentication",
     "access",
     "login"
+   ],
+   "zh": [
+    "预览",
+    "查看",
+    "扫描",
+    "监视"
    ]
   },
   "scan-face": {
@@ -6679,6 +8127,12 @@
     "access",
     "login",
     "dashed"
+   ],
+   "zh": [
+    "人脸识别",
+    "面部识别",
+    "刷脸",
+    "身份验证"
    ]
   },
   "scan-search": {
@@ -6692,6 +8146,12 @@
     "image",
     "focus",
     "lens"
+   ],
+   "zh": [
+    "扫描搜索",
+    "放大查看",
+    "扫描",
+    "搜索"
    ]
   },
   "scan-text": {
@@ -6702,6 +8162,12 @@
     "translate",
     "copy",
     "lines"
+   ],
+   "zh": [
+    "文字识别",
+    "识别文字",
+    "提取文字",
+    "扫描"
    ]
   },
   "scissors": {
@@ -6733,6 +8199,12 @@
     "story",
     "code",
     "coding"
+   ],
+   "zh": [
+    "日志",
+    "卷轴",
+    "文档",
+    "脚本"
    ]
   },
   "search": {
@@ -6771,6 +8243,12 @@
     "discover",
     "enlarge",
     "zoom"
+   ],
+   "zh": [
+    "已找到",
+    "搜索",
+    "查找",
+    "检查"
    ]
   },
   "section": {
@@ -6868,6 +8346,11 @@
    "keywords": [
     "move",
     "split"
+   ],
+   "zh": [
+    "分隔线",
+    "水平分隔",
+    "拆分"
    ]
   },
   "settings": {
@@ -6891,6 +8374,12 @@
     "gear",
     "preferences",
     "slider"
+   ],
+   "zh": [
+    "设置",
+    "选项",
+    "调整",
+    "偏好设置"
    ]
   },
   "shape-builder": {
@@ -6977,6 +8466,12 @@
     "spinner",
     "hypnotise",
     "hypnosis"
+   ],
+   "zh": [
+    "命令解释器",
+    "外壳",
+    "会话",
+    "贝壳"
    ]
   },
   "shield-alert": {
@@ -7046,6 +8541,12 @@
     "error",
     "exclamation mark",
     "!"
+   ],
+   "zh": [
+    "安全警告",
+    "不安全",
+    "警告",
+    "安全风险"
    ]
   },
   "shield-ban": {
@@ -7109,6 +8610,12 @@
     "disabled",
     "inactive",
     "/"
+   ],
+   "zh": [
+    "关闭保护",
+    "未受保护",
+    "不安全",
+    "禁用保护"
    ]
   },
   "shield-check": {
@@ -7167,6 +8674,12 @@
     "checked",
     "crest",
     "bravery"
+   ],
+   "zh": [
+    "安全",
+    "已保护",
+    "保护",
+    "验证通过"
    ]
   },
   "shrink": {
@@ -7174,6 +8687,11 @@
    "keywords": [
     "scale",
     "fullscreen"
+   ],
+   "zh": [
+    "退出全屏",
+    "收缩",
+    "缩回"
    ]
   },
   "sigma": {
@@ -7214,6 +8732,12 @@
     "approval",
     "verification",
     "unique"
+   ],
+   "zh": [
+    "签名",
+    "签字",
+    "手写",
+    "签署"
    ]
   },
   "size-fixed": {
@@ -7260,6 +8784,12 @@
     "division",
     "or",
     "/"
+   ],
+   "zh": [
+    "斜杠",
+    "除号",
+    "除法",
+    "分隔符"
    ]
   },
   "slice": {
@@ -7268,6 +8798,11 @@
     "cutter",
     "scalpel",
     "knife"
+   ],
+   "zh": [
+    "切片",
+    "切割",
+    "美工刀"
    ]
   },
   "sliders-horizontal": {
@@ -7288,6 +8823,12 @@
    "keywords": [
     "settings",
     "controls"
+   ],
+   "zh": [
+    "调整",
+    "参数",
+    "滑块",
+    "控制"
    ]
   },
   "snowflake": {
@@ -7298,6 +8839,13 @@
     "freeze",
     "snow",
     "winter"
+   ],
+   "zh": [
+    "雪花",
+    "下雪",
+    "冬天",
+    "寒冷",
+    "天气"
    ]
   },
   "sparkle": {
@@ -7312,6 +8860,12 @@
     "glitter",
     "twinkle",
     "celebration"
+   ],
+   "zh": [
+    "四角星",
+    "星形",
+    "闪烁",
+    "特效"
    ]
   },
   "sparkles": {
@@ -7388,6 +8942,12 @@
     "click",
     "target",
     "vector"
+   ],
+   "zh": [
+    "编辑路径",
+    "锚点",
+    "曲线",
+    "路径"
    ]
   },
   "split": {
@@ -7399,6 +8959,12 @@
     "separate",
     "branch",
     "disunite"
+   ],
+   "zh": [
+    "拆分",
+    "分叉",
+    "分支",
+    "分开"
    ]
   },
   "square": {
@@ -7427,6 +8993,12 @@
     "tick",
     "complete",
     "task"
+   ],
+   "zh": [
+    "复选框",
+    "勾选",
+    "完成",
+    "确认"
    ]
   },
   "square-check-big": {
@@ -7437,6 +9009,12 @@
     "tick",
     "complete",
     "task"
+   ],
+   "zh": [
+    "复选框",
+    "勾选",
+    "完成",
+    "待办"
    ]
   },
   "square-dashed": {
@@ -7447,6 +9025,12 @@
     "marquee",
     "tool",
     "box"
+   ],
+   "zh": [
+    "矩形选框",
+    "选区",
+    "框选",
+    "选择"
    ]
   },
   "square-dashed-mouse-pointer": {
@@ -7461,6 +9045,11 @@
     "target",
     "dom",
     "node"
+   ],
+   "zh": [
+    "检查元素",
+    "选择元素",
+    "框选"
    ]
   },
   "square-dashed-plus": {
@@ -7485,6 +9074,12 @@
     "diff",
     "modified",
     "."
+   ],
+   "zh": [
+    "已修改",
+    "改动",
+    "变更",
+    "修改"
    ]
   },
   "square-function": {
@@ -7494,6 +9089,12 @@
     "code",
     "automation",
     "math"
+   ],
+   "zh": [
+    "函数",
+    "公式",
+    "表达式",
+    "编程"
    ]
   },
   "square-kanban": {
@@ -7515,6 +9116,12 @@
     "coding",
     "toolbar",
     "button"
+   ],
+   "zh": [
+    "看板",
+    "任务板",
+    "项目管理",
+    "敏捷"
    ]
   },
   "square-minus": {
@@ -7542,6 +9149,12 @@
     "coding",
     "minimum",
     "downgrade"
+   ],
+   "zh": [
+    "减号",
+    "减",
+    "移除",
+    "收起"
    ]
   },
   "square-mouse-pointer": {
@@ -7556,6 +9169,11 @@
     "target",
     "dom",
     "node"
+   ],
+   "zh": [
+    "选择元素",
+    "检查元素",
+    "点击"
    ]
   },
   "square-plus": {
@@ -7580,6 +9198,12 @@
     "code",
     "coding",
     "+"
+   ],
+   "zh": [
+    "添加",
+    "加号",
+    "新建",
+    "加"
    ]
   },
   "square-round-corner": {
@@ -7599,12 +9223,24 @@
    "category": "layout",
    "keywords": [
     "divide"
+   ],
+   "zh": [
+    "左右分屏",
+    "水平拆分",
+    "分屏",
+    "拆分"
    ]
   },
   "square-split-vertical": {
    "category": "layout",
    "keywords": [
     "divide"
+   ],
+   "zh": [
+    "上下分屏",
+    "垂直拆分",
+    "分屏",
+    "拆分"
    ]
   },
   "square-square": {
@@ -7613,6 +9249,11 @@
     "float",
     "center",
     "rectangle"
+   ],
+   "zh": [
+    "居中放置",
+    "嵌套",
+    "浮动"
    ]
   },
   "square-stack": {
@@ -7627,6 +9268,12 @@
     "version control",
     "backup",
     "history"
+   ],
+   "zh": [
+    "副本",
+    "版本",
+    "复制",
+    "堆叠"
    ]
   },
   "square-terminal": {
@@ -7636,6 +9283,12 @@
     "command line",
     "prompt",
     "shell"
+   ],
+   "zh": [
+    "终端",
+    "命令行",
+    "控制台",
+    "命令提示符"
    ]
   },
   "square-x": {
@@ -7650,6 +9303,12 @@
     "math",
     "multiply",
     "multiplication"
+   ],
+   "zh": [
+    "关闭",
+    "取消",
+    "乘号",
+    "清除"
    ]
   },
   "squares-exclude": {
@@ -7662,6 +9321,12 @@
     "xor",
     "shape",
     "vector"
+   ],
+   "zh": [
+    "差集",
+    "排除重叠",
+    "布尔运算",
+    "路径查找器"
    ]
   },
   "squares-intersect": {
@@ -7673,6 +9338,12 @@
     "shape",
     "include",
     "vector"
+   ],
+   "zh": [
+    "交集",
+    "相交",
+    "布尔运算",
+    "路径查找器"
    ]
   },
   "squares-subtract": {
@@ -7686,6 +9357,12 @@
     "shape",
     "front",
     "vector"
+   ],
+   "zh": [
+    "减去顶层",
+    "减去",
+    "布尔运算",
+    "路径查找器"
    ]
   },
   "squares-unite": {
@@ -7698,12 +9375,23 @@
     "shape",
     "merge",
     "vector"
+   ],
+   "zh": [
+    "合并形状",
+    "联集",
+    "布尔运算",
+    "路径查找器"
    ]
   },
   "squircle": {
    "category": "shapes",
    "keywords": [
     "shape"
+   ],
+   "zh": [
+    "圆角方形",
+    "超椭圆",
+    "形状"
    ]
   },
   "stamp": {
@@ -7714,6 +9402,12 @@
     "clone",
     "loyalty",
     "library"
+   ],
+   "zh": [
+    "图章",
+    "印章",
+    "盖章",
+    "仿制"
    ]
   },
   "star": {
@@ -7738,6 +9432,11 @@
     "music",
     "left",
     "reverse"
+   ],
+   "zh": [
+    "上一帧",
+    "逐帧后退",
+    "单步后退"
    ]
   },
   "step-forward": {
@@ -7748,6 +9447,11 @@
     "music",
     "right",
     "continue"
+   ],
+   "zh": [
+    "下一帧",
+    "逐帧前进",
+    "单步前进"
    ]
   },
   "sticker": {
@@ -7758,6 +9462,12 @@
     "smile",
     "happy",
     "feedback"
+   ],
+   "zh": [
+    "贴纸",
+    "表情",
+    "表情贴纸",
+    "贴图"
    ]
   },
   "sticky-note": {
@@ -7779,6 +9489,12 @@
     "sheet",
     "stationary",
     "office"
+   ],
+   "zh": [
+    "便签",
+    "便利贴",
+    "备忘录",
+    "批注"
    ]
   },
   "stretch": {
@@ -7799,6 +9515,11 @@
     "flex",
     "justify",
     "distribute"
+   ],
+   "zh": [
+    "水平拉伸",
+    "拉伸",
+    "撑满宽度"
    ]
   },
   "strikethrough": {
@@ -7846,6 +9567,11 @@
    "category": "text",
    "keywords": [
     "text"
+   ],
+   "zh": [
+    "下标",
+    "上下标",
+    "下角标"
    ]
   },
   "sun": {
@@ -7868,12 +9594,22 @@
     "brightness",
     "low",
     "brightness low"
+   ],
+   "zh": [
+    "降低亮度",
+    "调暗",
+    "亮度"
    ]
   },
   "sun-medium": {
    "category": "general",
    "keywords": [
     "brightness"
+   ],
+   "zh": [
+    "亮度",
+    "中等亮度",
+    "调节亮度"
    ]
   },
   "sun-moon": {
@@ -7886,6 +9622,13 @@
     "auto theme",
     "system theme",
     "appearance"
+   ],
+   "zh": [
+    "切换主题",
+    "主题",
+    "深色",
+    "浅色",
+    "外观"
    ]
   },
   "sun-snow": {
@@ -7897,6 +9640,13 @@
     "hot",
     "cold",
     "seasons"
+   ],
+   "zh": [
+    "温度",
+    "空调",
+    "冷暖",
+    "季节",
+    "天气"
    ]
   },
   "sunrise": {
@@ -7906,6 +9656,11 @@
     "time",
     "morning",
     "day"
+   ],
+   "zh": [
+    "日出",
+    "早晨",
+    "天亮"
    ]
   },
   "superscript": {
@@ -7913,6 +9668,12 @@
    "keywords": [
     "text",
     "exponent"
+   ],
+   "zh": [
+    "上标",
+    "上下标",
+    "上角标",
+    "指数"
    ]
   },
   "swatch-book": {
@@ -7933,6 +9694,12 @@
     "samples",
     "textile",
     "carpet"
+   ],
+   "zh": [
+    "色板",
+    "色卡",
+    "颜色",
+    "配色"
    ]
   },
   "table": {
@@ -7950,6 +9717,11 @@
    "keywords": [
     "spreadsheet",
     "grid"
+   ],
+   "zh": [
+    "表格",
+    "电子表格",
+    "网格"
    ]
   },
   "table-cells-merge": {
@@ -7958,6 +9730,11 @@
     "spreadsheet",
     "grid",
     "row"
+   ],
+   "zh": [
+    "合并单元格",
+    "单元格",
+    "表格"
    ]
   },
   "table-cells-split": {
@@ -7966,6 +9743,11 @@
     "spreadsheet",
     "grid",
     "row"
+   ],
+   "zh": [
+    "拆分单元格",
+    "单元格",
+    "表格"
    ]
   },
   "table-properties": {
@@ -7978,6 +9760,11 @@
     "dictionary",
     "object",
     "hash"
+   ],
+   "zh": [
+    "表格属性",
+    "属性表",
+    "表格"
    ]
   },
   "tag": {
@@ -8001,6 +9788,12 @@
     "marks",
     "copy",
     "multiple"
+   ],
+   "zh": [
+    "标签",
+    "多个标签",
+    "分类",
+    "标签组"
    ]
   },
   "target": {
@@ -8013,6 +9806,11 @@
     "overview",
     "work",
     "productivity"
+   ],
+   "zh": [
+    "目标",
+    "靶心",
+    "瞄准"
    ]
   },
   "terminal": {
@@ -8247,6 +10045,11 @@
     "celsius",
     "fahrenheit",
     "weather"
+   ],
+   "zh": [
+    "温度",
+    "温度计",
+    "天气"
    ]
   },
   "thumbs-up": {
@@ -8255,6 +10058,12 @@
     "like",
     "good",
     "emotion"
+   ],
+   "zh": [
+    "点赞",
+    "赞",
+    "喜欢",
+    "好评"
    ]
   },
   "ticket": {
@@ -8268,6 +10077,12 @@
     "show",
     "perforated",
     "dashed"
+   ],
+   "zh": [
+    "门票",
+    "票券",
+    "优惠券",
+    "入场券"
    ]
   },
   "timer": {
@@ -8275,6 +10090,12 @@
    "keywords": [
     "time",
     "stopwatch"
+   ],
+   "zh": [
+    "计时器",
+    "秒表",
+    "计时",
+    "时间"
    ]
   },
   "toggle-left": {
@@ -8284,6 +10105,11 @@
     "off",
     "switch",
     "boolean"
+   ],
+   "zh": [
+    "开关",
+    "切换开关",
+    "关闭状态"
    ]
   },
   "tornado": {
@@ -8293,6 +10119,11 @@
     "wind",
     "storm",
     "hurricane"
+   ],
+   "zh": [
+    "龙卷风",
+    "风暴",
+    "天气"
    ]
   },
   "transition-cover": {
@@ -8539,6 +10370,12 @@
    "category": "data",
    "keywords": [
     "statistics"
+   ],
+   "zh": [
+    "上升趋势",
+    "增长",
+    "趋势",
+    "上涨"
    ]
   },
   "triangle": {
@@ -8573,6 +10410,11 @@
     "reflect",
     "mirror",
     "alignment"
+   ],
+   "zh": [
+    "上下翻转",
+    "镜像",
+    "对称"
    ]
   },
   "type": {
@@ -8599,6 +10441,12 @@
     "contour",
     "stroke",
     "line"
+   ],
+   "zh": [
+    "空心字",
+    "文字轮廓",
+    "描边文字",
+    "文字"
    ]
   },
   "underline": {
@@ -8637,6 +10485,11 @@
     "fold",
     "vertical",
     "dashed"
+   ],
+   "zh": [
+    "水平展开",
+    "左右展开",
+    "展开"
    ]
   },
   "unfold-vertical": {
@@ -8645,6 +10498,11 @@
     "arrow",
     "expand",
     "dashed"
+   ],
+   "zh": [
+    "垂直展开",
+    "上下展开",
+    "展开"
    ]
   },
   "ungroup": {
@@ -8670,6 +10528,12 @@
    "keywords": [
     "url",
     "unchain"
+   ],
+   "zh": [
+    "取消链接",
+    "断开链接",
+    "移除链接",
+    "链接"
    ]
   },
   "upload": {
@@ -8701,6 +10565,12 @@
     "remove",
     "unfollow",
     "unsubscribe"
+   ],
+   "zh": [
+    "移除用户",
+    "删除用户",
+    "移除成员",
+    "用户"
    ]
   },
   "user-plus": {
@@ -8711,6 +10581,12 @@
     "create",
     "follow",
     "subscribe"
+   ],
+   "zh": [
+    "添加用户",
+    "添加成员",
+    "邀请",
+    "用户"
    ]
   },
   "user-round": {
@@ -8719,6 +10595,12 @@
     "person",
     "account",
     "contact"
+   ],
+   "zh": [
+    "用户",
+    "成员",
+    "账号",
+    "个人"
    ]
   },
   "users": {
@@ -8748,6 +10630,12 @@
     "parameter",
     "(",
     ")"
+   ],
+   "zh": [
+    "变量",
+    "参数",
+    "编程",
+    "代数"
    ]
   },
   "vector-polygon": {
@@ -8769,6 +10657,12 @@
     "drawing",
     "design",
     "math"
+   ],
+   "zh": [
+    "多边形路径",
+    "多边形",
+    "顶点",
+    "锚点"
    ]
   },
   "vector-square": {
@@ -8785,6 +10679,12 @@
     "select",
     "graphics",
     "box"
+   ],
+   "zh": [
+    "矩形路径",
+    "矩形",
+    "顶点",
+    "锚点"
    ]
   },
   "video": {
@@ -8832,6 +10732,12 @@
     "retail",
     "consumer",
     "cc"
+   ],
+   "zh": [
+    "钱包",
+    "卡包",
+    "支付",
+    "银行卡"
    ]
   },
   "wand-sparkles": {
@@ -8859,6 +10765,12 @@
     "ocean",
     "swimming",
     "frequency"
+   ],
+   "zh": [
+    "波浪",
+    "水波",
+    "海浪",
+    "频率"
    ]
   },
   "waypoints": {
@@ -8879,6 +10791,12 @@
     "shared",
     "spread",
     "viral"
+   ],
+   "zh": [
+    "路径点",
+    "路线",
+    "连接",
+    "节点"
    ]
   },
   "webhook": {
@@ -8887,6 +10805,12 @@
     "push api",
     "interface",
     "callback"
+   ],
+   "zh": [
+    "网络钩子",
+    "钩子",
+    "回调",
+    "接口"
    ]
   },
   "whole-word": {
@@ -8898,6 +10822,12 @@
     "characters",
     "font",
     "typography"
+   ],
+   "zh": [
+    "全字匹配",
+    "整词匹配",
+    "单词",
+    "查找选项"
    ]
   },
   "wind": {
@@ -8906,6 +10836,12 @@
     "weather",
     "air",
     "blow"
+   ],
+   "zh": [
+    "风",
+    "风力",
+    "刮风",
+    "天气"
    ]
   },
   "window-restore": {
@@ -8932,6 +10868,12 @@
     "network",
     "node",
     "connection"
+   ],
+   "zh": [
+    "工作流",
+    "流程",
+    "自动化",
+    "持续集成"
    ]
   },
   "wrench": {
@@ -8944,6 +10886,12 @@
     "toolbox",
     "build",
     "construction"
+   ],
+   "zh": [
+    "扳手",
+    "工具",
+    "维修",
+    "工具设置"
    ]
   },
   "x": {
@@ -8977,6 +10925,12 @@
     "energy",
     "power",
     "quick"
+   ],
+   "zh": [
+    "闪光灯",
+    "闪电",
+    "快速",
+    "能量"
    ]
   },
   "zap-off": {
@@ -8988,6 +10942,12 @@
     "electricity",
     "energy",
     "power"
+   ],
+   "zh": [
+    "关闭闪光灯",
+    "无闪光",
+    "闪光灯",
+    "闪电"
    ]
   },
   "zoom-in": {
