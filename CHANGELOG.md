@@ -6,6 +6,14 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Added
+
+- `NoticeCard`: a non-modal card in a corner of the window (bottom right by default; `placement`
+  and `offset` move it clear of a tab strip or a status bar) with a title, a body, an optional
+  icon, a primary and a secondary action (`busy` shows a spinner and holds clicks) and a close
+  button. Escape closes it unless something else took the key first (`preventDefault`) or an
+  input method is composing. A `complementary` landmark named by its title.
+
 ## 0.2.5
 
 - Changes since 0.2.4.

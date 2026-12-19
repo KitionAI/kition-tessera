@@ -6309,6 +6309,103 @@
   ],
   "domProps": false
  },
+ "NoticeCard": {
+  "description": "A non-modal card in a corner of the window (bottom right by default): a title, a body, a primary\nand a secondary action, and a close button. It is a `complementary` landmark named by its title.",
+  "props": [
+   {
+    "name": "title",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "doc": "The body under the title."
+   },
+   {
+    "name": "icon",
+    "type": "IconComponent",
+    "required": false,
+    "default": null,
+    "doc": "Drawn before the title."
+   },
+   {
+    "name": "primary",
+    "type": "NoticeCardAction",
+    "required": false,
+    "default": null,
+    "doc": "The main action, as a primary button."
+   },
+   {
+    "name": "secondary",
+    "type": "NoticeCardAction",
+    "required": false,
+    "default": null,
+    "doc": "A second action, as a secondary button before the primary one."
+   },
+   {
+    "name": "onClose",
+    "type": "() => void",
+    "required": false,
+    "default": null,
+    "doc": "Shows a close button, and Escape calls it (unless something else took the key, or an IME is composing)."
+   },
+   {
+    "name": "placement",
+    "type": "NoticeCardPlacement",
+    "required": false,
+    "default": "'bottom-end'",
+    "doc": "The corner it sits in.",
+    "options": [
+     "bottom-end",
+     "bottom-start",
+     "top-end",
+     "top-start"
+    ]
+   },
+   {
+    "name": "offset",
+    "type": "number | { x?: number; y?: number }",
+    "required": false,
+    "default": "DEFAULT_OFFSET",
+    "doc": "Its distance in px from the window's edges: one number for both, or `{ x, y }` (y from the top\nor bottom edge, x from the side), so a host keeps it clear of a tab strip or a status bar."
+   },
+   {
+    "name": "size",
+    "type": "ControlSize",
+    "required": false,
+    "default": "'sm'",
+    "doc": "The size of its buttons, on the control scale.",
+    "options": [
+     "3xs",
+     "2xs",
+     "xs",
+     "sm",
+     "md",
+     "lg"
+    ]
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": ""
+   },
+   {
+    "name": "testId",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "doc": ""
+   }
+  ],
+  "domProps": false
+ },
  "NumberField": {
   "description": "A number with a label to drag (scrub), arrows to step, a box to type into, and a unit. A typed\nentry is read by `parse` (units and arithmetic through `parseNumberExpression`), kept to\n`precision` (or `step`'s decimals) and clamped to `min` and `max`; an entry that does not read\nputs the value back and marks the field invalid for a moment.",
   "props": [
@@ -10315,12 +10412,12 @@
     "default": null,
     "doc": "`top` (centred, the default), `bottom` (centred), or a corner: `top-end`, `bottom-end`, `top-start`, `bottom-start`.",
     "options": [
-     "top",
-     "bottom",
-     "top-start",
-     "top-end",
+     "bottom-end",
      "bottom-start",
-     "bottom-end"
+     "top-end",
+     "top-start",
+     "top",
+     "bottom"
     ]
    },
    {

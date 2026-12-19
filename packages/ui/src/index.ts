@@ -102,6 +102,7 @@ export { BarSeparator, Checkbox, Choice, Hint, Segmented, type CheckboxProps, ty
 export { Radio, RadioGroup, type RadioGroupProps, type RadioOption, type RadioProps } from './Radio'
 export { Slider, type SliderProps } from './Slider'
 export { DropPanel, useDropPanelClose } from './DropPanel'
+export { NoticeCard, type NoticeCardAction, type NoticeCardPlacement, type NoticeCardProps } from './NoticeCard'
 export {
   Alert,
   Avatar,

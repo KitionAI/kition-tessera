@@ -2519,6 +2519,107 @@ select.kui-ribbon-field:disabled {
   font-size: var(--kui-font-size-sm);
 }
 
+/*
+ * NoticeCard: a non-modal card in a corner of the window (NoticeCard.tsx). Above sheets, under
+ * modals and menus; its corner and distance from the edges come from its props (inline style).
+ */
+.kui-notice-card {
+  position: fixed;
+  z-index: var(--kui-z-notice, 50);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 14px 14px 16px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  color: var(--kit-text);
+  box-shadow: var(--kui-shadow-floating, var(--kit-shadow-card));
+  font-family: var(--kit-font-sans);
+  font-size: var(--kui-font-size-md);
+  animation: kui-notice-in 0.18s ease-out;
+}
+
+.kui-notice-card[data-placement^='top'] {
+  animation-name: kui-notice-in-top;
+}
+
+.kui-notice-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.kui-notice-card-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--kit-primary);
+}
+
+.kui-notice-card-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.kui-notice-card-close {
+  display: inline-flex;
+  flex: none;
+  margin: -4px -4px 0 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--kit-radius-control);
+  background: transparent;
+  color: var(--kit-text-muted);
+  cursor: pointer;
+}
+
+.kui-notice-card-close:hover {
+  background: var(--kui-hover);
+  color: var(--kit-text);
+}
+
+.kui-notice-card-close:focus-visible {
+  outline: 2px solid var(--kit-primary);
+  outline-offset: 1px;
+}
+
+.kui-notice-card-body {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+  line-height: 1.5;
+}
+
+.kui-notice-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@keyframes kui-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes kui-notice-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kui-notice-card {
+    animation: none;
+  }
+}
+
 /* Color and table pickers */
 
 .kui-color-grid {
