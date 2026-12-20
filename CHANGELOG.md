@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.6
+
 ### Added
 
 - `NoticeCard`: a non-modal card in a corner of the window (bottom right by default; `placement`
