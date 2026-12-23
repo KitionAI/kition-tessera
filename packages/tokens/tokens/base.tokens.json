@@ -299,6 +299,12 @@
       "$description": "Text and icons on a --kit-danger fill (a Delete button)",
       "$extensions": { "ai.kition.tessera": { "dark": "#ffffff" } }
     },
+    "primary-strong": {
+      "$type": "color",
+      "$value": "color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text))",
+      "$description": "The primary color as text or an icon on --kit-primary-soft (a pressed toggle, Ask Agent), at 4.5:1 for every kit's brand; --kit-primary is for fills, borders and text on the surface",
+      "$extensions": { "ai.kition.tessera": { "dark": "color-mix(in srgb, var(--kit-primary) 75%, var(--kit-text))" } }
+    },
     "danger-strong": {
       "$type": "color",
       "$value": "#c92a2a",

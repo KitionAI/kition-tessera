@@ -149,7 +149,7 @@ a.kui-button {
 }
 
 .kui-icon-button[aria-pressed='true'] {
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
 }
 
 /* IconButton sizes (ControlSize): a square box of the control's height; without one, 28px. */
@@ -442,7 +442,7 @@ select.kui-ribbon-field:disabled {
   border: none;
   border-radius: var(--kui-radius-sm);
   background: var(--kit-primary-soft);
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
   font: inherit;
   text-align: left;
   text-overflow: ellipsis;
@@ -902,7 +902,7 @@ select.kui-ribbon-field:disabled {
 .kui-ribbon-button[aria-pressed='true'],
 .kui-ribbon-button[aria-pressed='true']:hover:not(:disabled) {
   background: var(--kit-primary-soft);
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
 }
 
 .kui-ribbon-button svg {
@@ -976,7 +976,7 @@ select.kui-ribbon-field:disabled {
 .kui-ribbon-split-arrow[data-open],
 .kui-ribbon-split-arrow[data-open]:hover:not(:disabled) {
   background: var(--kit-primary-soft);
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
 }
 
 .kui-ribbon-split-arrow:disabled {
@@ -2300,7 +2300,7 @@ select.kui-ribbon-field:disabled {
   padding: 0 2px;
   border-radius: 3px;
   background: var(--kit-primary-soft);
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
   font-weight: 500;
 }
 
@@ -3788,7 +3788,7 @@ select.kui-ribbon-field:disabled {
 }
 
 .kui-transport-button[aria-pressed='true'] {
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
 }
 
 .kui-transport-button:disabled {
@@ -4387,7 +4387,7 @@ select.kui-ribbon-field:disabled {
 .kui-button[aria-pressed='true']:not([data-variant='primary'], [data-variant='danger']):hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--kit-primary) 40%, var(--kit-border));
   background: var(--kit-primary-soft);
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
   filter: none;
 }
 
@@ -5571,7 +5571,7 @@ select.kui-ribbon-field:disabled {
   overflow: hidden;
   border-radius: 50%;
   background: var(--kit-primary-soft);
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
   font-weight: 600;
 }
 
@@ -6257,7 +6257,7 @@ div.kui-divider::after {
 
 .kui-nav-item[aria-current='page'] {
   background: var(--kit-primary-soft);
-  color: var(--kit-primary);
+  color: var(--kui-primary-strong);
   font-weight: 500;
 }
 

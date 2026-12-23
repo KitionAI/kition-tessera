@@ -6,6 +6,17 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Added
+
+- `--kui-primary-strong`: the primary color as text or an icon on `--kit-primary-soft`, readable
+  (4.5:1) for every kit's brand in both color schemes.
+
+### Fixed
+
+- Pressed buttons, the open half of a split button, the current navigation item, a mention, an
+  avatar and a bound number field draw their text in `--kui-primary-strong`. In the brand color
+  itself the text was under 4.5:1 on its tint for most kits (as low as 3.8:1).
+
 ## 0.2.7
 
 ### Fixed

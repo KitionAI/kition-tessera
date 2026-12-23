@@ -53,6 +53,7 @@
   --kui-info-soft: color-mix(in srgb, var(--kui-info) 8%, var(--kit-surface));
   --kui-info-border: color-mix(in srgb, var(--kui-info) 30%, var(--kit-surface));
   --kui-danger-text: #ffffff;
+  --kui-primary-strong: color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text));
   --kui-danger-strong: #c92a2a;
   --kui-danger-soft: color-mix(in srgb, var(--kit-danger) 8%, var(--kit-surface));
   --kui-danger-border: color-mix(in srgb, var(--kit-danger) 30%, var(--kit-surface));
@@ -77,6 +78,7 @@
   --kui-warning: #ffca16;
   --kui-info: #70b8ff;
   --kui-danger-text: #ffffff;
+  --kui-primary-strong: color-mix(in srgb, var(--kit-primary) 75%, var(--kit-text));
   --kui-danger-strong: #ff8787;
   --kui-text-subtle: #7d838c;
   --kui-chart-1: #8b7ff0;

@@ -109,6 +109,8 @@ pub const KUI_INFO_SOFT: &str = "color-mix(in srgb, var(--kui-info) 8%, var(--ki
 pub const KUI_INFO_BORDER: &str = "color-mix(in srgb, var(--kui-info) 30%, var(--kit-surface))";
 /// Text and icons on a --kit-danger fill (a Delete button)
 pub const KUI_DANGER_TEXT: &str = "#ffffff";
+/// The primary color as text or an icon on --kit-primary-soft (a pressed toggle, Ask Agent), at 4.5:1 for every kit's brand; --kit-primary is for fills, borders and text on the surface
+pub const KUI_PRIMARY_STRONG: &str = "color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text))";
 /// Danger as text on the surface or on --kui-danger-soft (an error message), at 4.5:1; --kit-danger is for fills, icons and marks
 pub const KUI_DANGER_STRONG: &str = "#c92a2a";
 /// Danger's soft background (an error notice, an invalid row): the tone toward the surface
@@ -187,6 +189,7 @@ pub const TOKENS: &[Token] = &[
     Token { name: "--kui-info-soft", value: "color-mix(in srgb, var(--kui-info) 8%, var(--kit-surface))", dark: None, khp: false },
     Token { name: "--kui-info-border", value: "color-mix(in srgb, var(--kui-info) 30%, var(--kit-surface))", dark: None, khp: false },
     Token { name: "--kui-danger-text", value: "#ffffff", dark: Some("#ffffff"), khp: false },
+    Token { name: "--kui-primary-strong", value: "color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text))", dark: Some("color-mix(in srgb, var(--kit-primary) 75%, var(--kit-text))"), khp: false },
     Token { name: "--kui-danger-strong", value: "#c92a2a", dark: Some("#ff8787"), khp: false },
     Token { name: "--kui-danger-soft", value: "color-mix(in srgb, var(--kit-danger) 8%, var(--kit-surface))", dark: None, khp: false },
     Token { name: "--kui-danger-border", value: "color-mix(in srgb, var(--kit-danger) 30%, var(--kit-surface))", dark: None, khp: false },
