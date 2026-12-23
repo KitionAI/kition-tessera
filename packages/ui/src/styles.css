@@ -1631,7 +1631,20 @@ select.kui-ribbon-field:disabled {
 
 /* Preview dialogs: the Preview check box at the start of the buttons, and the strip under the fields. */
 .kui-preview-toggle {
-  margin-right: auto;
+  flex: none;
+}
+
+/* The place of the pending line between Preview and the buttons: what is left of the row, whether or not the line is there, so nothing moves. */
+.kui-preview-pending {
+  flex: 1 1 0;
+  align-self: center;
+  width: 0;
+  white-space: nowrap;
+}
+
+.kui-preview-pending > .kui-preview-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kui-preview-strip {

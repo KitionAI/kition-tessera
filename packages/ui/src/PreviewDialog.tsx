@@ -381,16 +381,20 @@ export function PreviewDialog({
   }
 
   const shownStatus = preview?.status && preview.status !== 'idle' ? preview.status : status
-  const statusLine =
-    shownStatus === 'idle' ? null : shownStatus === 'pending' ? (
+  // An update comes and goes while a person works in the dialog. Its line has a place of its own in the button row: drawn
+  // under the fields it made the dialog, which is centred, taller, and moved every field away from under the pointer.
+  const pending =
+    previewOn && shownStatus === 'pending' ? (
       <div className="kui-preview-status" data-status="pending" role="status" data-testid={`${testId}-status`}>
         {labels.pending}
       </div>
-    ) : (
+    ) : null
+  const failure =
+    typeof shownStatus === 'object' ? (
       <div className="kui-preview-status" data-status="error" role="alert" data-testid={`${testId}-status`}>
         {shownStatus.error}
       </div>
-    )
+    ) : null
 
   return (
     <Dialog
@@ -410,6 +414,7 @@ export function PreviewDialog({
               {labels.preview}
             </label>
           ) : null}
+          {preview ? <div className="kui-preview-pending">{pending}</div> : null}
           <Button onClick={onCancelClick} disabled={busy} data-kit-ui-id={ids?.cancel ?? 'control:dialog.cancel'} data-testid={`${testId}-cancel`}>
             {resets ? labels.reset : (cancelLabel ?? labels.cancel)}
           </Button>
@@ -424,10 +429,10 @@ export function PreviewDialog({
       <div ref={body} className="kui-preview-fields" onKeyDownCapture={onKeyDownCapture}>
         {children}
       </div>
-      {preview && previewOn && (preview.strip !== undefined || statusLine) ? (
+      {preview && previewOn && (preview.strip !== undefined || failure) ? (
         <div className="kui-preview-strip" data-testid={`${testId}-strip`}>
           {preview.strip}
-          {statusLine}
+          {failure}
         </div>
       ) : null}
       {notice ? (

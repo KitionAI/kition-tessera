@@ -6,6 +6,13 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Fixed
+
+- `PreviewDialog`: the line that says a preview is being updated has a place of its own in the button
+  row. It was drawn under the fields, so the dialog, which is centred, grew and shrank with every
+  update, and a press could land on the next field or on nothing. A failed update is still told
+  under the fields.
+
 ## 0.2.6
 
 ### Added

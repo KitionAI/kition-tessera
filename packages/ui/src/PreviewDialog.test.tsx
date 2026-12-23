@@ -232,6 +232,25 @@ describe('PreviewDialog', () => {
     expect(byTest('preview-dialog-status')).toBeNull()
   })
 
+  it('a pending update has a place of its own in the button row, there before it and after it, and adds nothing under the fields', async () => {
+    const api = fakePreview()
+    const root = render(<Harness api={api} status="idle" />)
+    await flush()
+    const body = document.querySelector('.kui-dialog-body')!
+    const actions = document.querySelector('.kui-dialog-actions')!
+    const parts = () => [body, actions].map((part) => [...part.children].map((child) => child.className))
+    const before = parts()
+    const under = body.textContent
+    act(() => root.render(<Harness api={api} status="pending" />))
+    const status = byTest('preview-dialog-status')!
+    expect(status.dataset.status).toBe('pending')
+    expect(actions.contains(status)).toBe(true)
+    expect(parts()).toEqual(before)
+    expect(body.textContent).toBe(under)
+    act(() => root.render(<Harness api={api} status="idle" />))
+    expect(parts()).toEqual(before)
+  })
+
   it("shows the kit's own status when it gives one", async () => {
     const api = fakePreview()
     const root = render(<Harness api={api} status="pending" />)
