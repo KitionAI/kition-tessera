@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.7
+
 ### Fixed
 
 - `PreviewDialog`: the line that says a preview is being updated has a place of its own in the button
