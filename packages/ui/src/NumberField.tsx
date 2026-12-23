@@ -191,8 +191,9 @@ export type NumberFieldProps = {
    * After a commit the box shows what it sent until `value` changes (the kit's answer; a kit that
    * clamps shows its own value at once), and at most for a second: then `value` wins, so a kit that
    * refuses or clamps a value by leaving `value` as it was needs no answer. It may also refuse a
-   * typed entry at once: `onChange` answers `false` (or a promise of `false`), or answers a promise
-   * that settles while `value` is still what it was; the box then shows `value` again.
+   * typed entry or a step at once: `onChange` answers `false` (or a promise of `false`), or, for a
+   * typed entry, a promise that settles while `value` is still what it was; the box then shows
+   * `value` again, and the next step goes on from it.
    */
   onChange: (value: number, final: boolean) => void | boolean | PromiseLike<unknown>
   /**
@@ -994,17 +995,24 @@ function BoxedNumberField(props: NumberFieldProps) {
   const { invalid, flag } = useInvalidMark()
   // The values the arrows or the wheel sent in a quick run of steps, and the `value` the run began
   // from: while `value` is that one or any of them (the kit answering an earlier step late), the
-  // next step goes on from the last one sent, not from `value`. A `value` that is none of them
-  // (another edit, a clamp), or a pause of `ANSWER_MS`, starts a new run.
-  const stepped = useRef<{ from: number; sent: number[]; at: number } | null>(null)
-  const pendingRun = (current: number) => {
+  // next step goes on from the last one sent, not from `value`. `answered` is how far the answers
+  // have come (-1: none yet): they come in the order sent, so a `value` from before it is another
+  // edit (an undo), as is one that is none of them (a clamp). That, a refusal, or a pause of
+  // `ANSWER_MS` ends the run.
+  const stepped = useRef<{ from: number; sent: number[]; answered: number; at: number } | null>(null)
+  /** Which step of the run `current` answers: -1 the value it began from, null when it is not of the run. */
+  const answerOf = (current: number) => {
     const run = stepped.current
-    return run && Date.now() - run.at < ANSWER_MS && (run.from === current || run.sent.includes(current)) ? run : null
+    if (!run || Date.now() - run.at >= ANSWER_MS) return null
+    if (run.answered < 0 && run.from === current) return -1
+    const index = run.sent.indexOf(current, Math.max(run.answered, 0))
+    return index < 0 ? null : index
   }
+  const pendingRun = (current: number) => (answerOf(current) === null ? null : stepped.current)
   const stepFrom = (current: number) => pendingRun(current)?.sent.at(-1) ?? current
   const noteStep = (from: number, next: number) => {
     const run = pendingRun(from)
-    stepped.current = run ? { from: run.from, sent: [...run.sent, next], at: Date.now() } : { from, sent: [next], at: Date.now() }
+    stepped.current = run ? { ...run, sent: [...run.sent, next], at: Date.now() } : { from, sent: [next], answered: -1, at: Date.now() }
   }
   // A commit whose `parse` answered a promise, being read (the latest wins); and the latest typed text being checked.
   const reading = useRef(0)
@@ -1020,11 +1028,17 @@ function BoxedNumberField(props: NumberFieldProps) {
   // must not overwrite the text mid-scrub, only once the gesture ends.
   const shownText = textOf(value)
   const answer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // A new `value` moves the run of steps on, or ends it when it answers none of the steps still out.
+  useLayoutEffect(() => {
+    const index = value === null ? null : answerOf(value)
+    if (index === null) stepped.current = null
+    else if (stepped.current) stepped.current.answered = index
+  }, [value])
   // Before the browser paints, so a new `value` never shows the old text for a frame.
   useLayoutEffect(() => {
     // The kit's answer to an earlier step of a run still going: the box keeps the run's last value.
     const run = value === null ? null : pendingRun(value)
-    if (run && value !== run.sent.at(-1) && run.sent.includes(value as number)) return
+    if (run && run.answered >= 0 && run.answered < run.sent.length - 1) return
     if (answer.current !== null) clearTimeout(answer.current)
     answer.current = null
     if (editing.current || drag.current || slide.current) return
@@ -1074,8 +1088,26 @@ function BoxedNumberField(props: NumberFieldProps) {
     if (!always && next === from) return
     noteStep(value, next)
     setText(show(next))
-    onChange(next, true)
+    const answered = onChange(next, true)
     awaitAnswer()
+    if (answered === false) refuseStep(next)
+    else if (isPending(answered))
+      void Promise.resolve(answered as PromiseLike<unknown>).then(
+        (result: unknown) => {
+          if (result === false) refuseStep(next)
+        },
+        () => refuseStep(next),
+      )
+  }
+
+  /** The kit refused a step of the run still going: the run ends, and the box shows `value` again. */
+  function refuseStep(sent: number) {
+    if (!stepped.current?.sent.includes(sent)) return
+    stepped.current = null
+    if (answer.current !== null) clearTimeout(answer.current)
+    answer.current = null
+    if (editing.current || drag.current || slide.current) return
+    setText(latest.current.textOf(latest.current.value))
   }
 
   // The wheel steps the focused box only when asked (`wheel`); it needs a listener that may

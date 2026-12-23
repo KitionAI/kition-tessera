@@ -1807,6 +1807,70 @@ describe('NumberField steps while the kit answers late', () => {
     }
   })
 
+  it('an undo after the last answer shows at once and is stepped from', () => {
+    const { changes, deliver } = setup(92)
+    key('ArrowUp')
+    key('ArrowUp')
+    deliver(93)
+    deliver(94)
+    // The undo goes back to a value the run sent before.
+    deliver(93)
+    expect(input().value).toBe('93')
+    key('ArrowUp')
+    expect(changes).toEqual([93, 94, 94])
+    expect(input().value).toBe('94')
+  })
+
+  it('an undo to where the run began shows at once and is stepped from', () => {
+    const { changes, deliver } = setup(92)
+    key('ArrowUp')
+    deliver(93)
+    deliver(92)
+    expect(input().value).toBe('92')
+    key('ArrowUp', { shiftKey: true })
+    expect(changes).toEqual([93, 102])
+  })
+
+  it('steps up and back whose answers come late lose no step', () => {
+    const { changes, deliver } = setup(92)
+    key('ArrowUp')
+    key('ArrowUp')
+    key('ArrowDown')
+    // The answer to the first step has the value of the last one.
+    deliver(93)
+    deliver(94)
+    expect(input().value).toBe('93')
+    key('ArrowDown')
+    expect(changes).toEqual([93, 94, 93, 92])
+  })
+
+  it('a refused step (false, or a promise of false) ends the run: the box and the next step go on from the value', async () => {
+    for (const answer of [() => false, () => Promise.resolve(false), () => Promise.reject(new Error('refused'))]) {
+      const changes: number[] = []
+      render(
+        <NumberField
+          label="K"
+          value={10}
+          min={0}
+          max={100}
+          onChange={(next) => {
+            changes.push(next)
+            return answer()
+          }}
+          testId="k-field"
+        />,
+      )
+      key('ArrowUp')
+      await act(async () => undefined)
+      expect(input().value).toBe('10')
+      key('ArrowUp')
+      expect(changes).toEqual([11, 11])
+      for (const root of roots) act(() => root.unmount())
+      roots = []
+      host.remove()
+    }
+  })
+
   it('a value that is none of the steps sent (another edit, a clamp) is stepped from', () => {
     const { changes, deliver } = setup()
     key('ArrowUp')

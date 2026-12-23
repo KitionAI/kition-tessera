@@ -12,6 +12,9 @@ is listed under **Changed** with how to move.
   row. It was drawn under the fields, so the dialog, which is centred, grew and shrank with every
   update, and a press could land on the next field or on nothing. A failed update is still told
   under the fields.
+- `NumberField`: an undo right after a run of arrow or wheel steps shows at once, and the next step goes
+  on from it. For a second the box kept the last step's value and stepped from that. A step the kit
+  refuses (`onChange` answers `false`) ends the run the same way.
 
 ## 0.2.6
 
