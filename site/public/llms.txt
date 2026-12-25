@@ -9,7 +9,7 @@ Each link is a Markdown file. The whole reference in one file: https://tessera.k
 - [Overview](https://tessera.kition.ai/markdown/guides/overview.md): Kition Tessera is the design system for professional editors: design tokens, Tessera Icons, and the components kits are built from.
 - [Installation](https://tessera.kition.ai/markdown/guides/installation.md): Add the package, import one stylesheet, and draw a first component; then apply a skin and give the components your strings.
 - [Building with an AI assistant](https://tessera.kition.ai/markdown/guides/ai.md): Give a coding assistant Tessera’s docs as Markdown, and it writes an editor’s interface with the right components, props and tokens.
-- [Theming and skins](https://tessera.kition.ai/markdown/guides/theming.md): A host sends one theme over the Kit Harness Protocol; every kit, and every Tessera component in it, follows.
+- [Theming and skins](https://tessera.kition.ai/markdown/guides/theming.md): A host sends one theme over the Kit UI protocol; every kit, and every Tessera component in it, follows.
 - [Control sizes](https://tessera.kition.ai/markdown/guides/control-sizes.md): One height scale for buttons, icon buttons, fields, selects, check boxes and radios, so the controls of a panel, a ribbon row or a node line up.
 - [Icons](https://tessera.kition.ai/markdown/guides/icons-guide.md): Tessera Icons: one family for interface and tool icons, in React, canvas, SVG, and Rust.
 - [Tokens and skins](https://tessera.kition.ai/markdown/tokens.md): Every theme and component token, with its value in each skin.

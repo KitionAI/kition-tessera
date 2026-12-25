@@ -10,7 +10,7 @@ Getting started. Kition Tessera is the design system for professional editors: d
 
 `@kition/tessera` is the package to install. It has three parts, each at a subpath of its own:
 
-`@kition/tessera/tokens`: the Kit Harness Protocol theme tokens (`--kit-*`), component tokens, and skins (Paper, Graphite) as CSS variables, TypeScript, and Rust.
+`@kition/tessera/tokens`: the Kit UI protocol’s theme tokens (`--kit-*`), component tokens, and skins (Paper, Graphite) as CSS variables, TypeScript, and Rust.
 
 `@kition/tessera/icons`: every icon as SVG path data on a 24 grid, as React components (`LayersIcon`), canvas drawing (`drawIcon`), SVG markup (`toSvg`), and the Rust crate `kition-tessera-icons` for engines.
 
@@ -141,7 +141,7 @@ Skins: open the result in the Paper and the Graphite skin. Anything that stays l
 
 ## Theming and skins
 
-Getting started. A host sends one theme over the Kit Harness Protocol; every kit, and every Tessera component in it, follows.
+Getting started. A host sends one theme over the Kit UI protocol; every kit, and every Tessera component in it, follows.
 
 ### The theme
 
@@ -179,7 +179,7 @@ The heights are tokens (`--kui-control-lg` to `--kui-control-3xs`), so a kit’s
 
 ### Type and radii
 
-The type scale is `--kui-font-size-2xs` 10px, `xs` 11px, `sm` 12px, `md` 13px (the editor’s body text), `lg` 14px, `xl` 16px, `2xl` 18px, `3xl` 20px. The small radii are `--kui-radius-xs` 2px, `sm` 4px and `md` 6px; controls take the theme’s `--kit-radius-control` (8px in Paper), cards `--kit-radius-card`. Tessera’s own stylesheet draws with these tokens; they are Tessera’s, not Kit Harness Protocol theme tokens, so a host does not send them.
+The type scale is `--kui-font-size-2xs` 10px, `xs` 11px, `sm` 12px, `md` 13px (the editor’s body text), `lg` 14px, `xl` 16px, `2xl` 18px, `3xl` 20px. The small radii are `--kui-radius-xs` 2px, `sm` 4px and `md` 6px; controls take the theme’s `--kit-radius-control` (8px in Paper), cards `--kit-radius-card`. Tessera’s own stylesheet draws with these tokens; they are Tessera’s, not theme tokens of the Kit UI protocol, so a host does not send them.
 
 ### Example: The scale, lined up
 
@@ -11165,7 +11165,7 @@ disabled. A `fieldset` disables every control inside it without each control kno
 
 ## Tokens and skins
 
-Every value a Tessera component draws with is a CSS variable. The 15 theme tokens are the Kit Harness Protocol's (Kit UI protocol, section 4): a host sends them in `ui/initialize` and `ui/theme`, and every kit that follows the protocol takes the skin. The component tokens are Tessera's own layout values. A skin (Paper, Graphite) is one value per theme token.
+Every value a Tessera component draws with is a CSS variable. The 15 theme tokens are the Kit UI protocol's (section 4): a host sends them in `ui/initialize` and `ui/theme`, and every kit that follows the protocol takes the skin. The component tokens are Tessera's own layout values. A skin (Paper, Graphite) is one value per theme token.
 
 Package: `@kition/tessera` (`@kition/tessera/tokens`: CSS variables, TypeScript) and the Rust crate `kition-tessera-tokens` · [On the site](https://tessera.kition.ai/tokens/) · [Theming guide](guides/theming.md)
 

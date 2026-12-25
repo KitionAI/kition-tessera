@@ -78,7 +78,7 @@ one suite and any host can reskin them all at once.
   value per theme token; send a theme and everything follows.
 - **One icon family, everywhere.** Every icon is SVG path data on a 24 grid, so React, a canvas
   `Path2D`, and a Rust engine draw the same shape.
-- **An open theme contract.** The theme tokens are the Kit Harness Protocol's (`--kit-*`, sent
+- **An open theme contract.** The theme tokens are the Kit UI protocol's (`--kit-*`, sent
   in `ui/initialize` and `ui/theme`). Any kit that follows the contract can be reskinned by any
   host; Tessera is the quickest way to follow it.
 - **Written for people and for language models.** Every guide and component page is also a

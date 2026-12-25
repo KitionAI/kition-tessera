@@ -115,7 +115,7 @@ function tokensPage() {
   return [
     '# Tokens and skins',
     '',
-    `Every value a Tessera component draws with is a CSS variable. The ${khp.length} theme tokens are the Kit Harness Protocol's (Kit UI protocol, section 4): a host sends them in \`ui/initialize\` and \`ui/theme\`, and every kit that follows the protocol takes the skin. The component tokens are Tessera's own layout values. A skin (${skins.map((skin) => title(skin.id)).join(', ')}) is one value per theme token.`,
+    `Every value a Tessera component draws with is a CSS variable. The ${khp.length} theme tokens are the Kit UI protocol's (section 4): a host sends them in \`ui/initialize\` and \`ui/theme\`, and every kit that follows the protocol takes the skin. The component tokens are Tessera's own layout values. A skin (${skins.map((skin) => title(skin.id)).join(', ')}) is one value per theme token.`,
     '',
     `Package: \`@kition/tessera\` (\`@kition/tessera/tokens\`: CSS variables, TypeScript) and the Rust crate \`kition-tessera-tokens\` · [On the site](${URL}/tokens/) · [Theming guide](guides/theming.md)`,
     '',

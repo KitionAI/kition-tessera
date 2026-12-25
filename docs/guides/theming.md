@@ -1,6 +1,6 @@
 # Theming and skins
 
-A host sends one theme over the Kit Harness Protocol; every kit, and every Tessera component in it, follows.
+A host sends one theme over the Kit UI protocol; every kit, and every Tessera component in it, follows.
 
 [On the site](https://tessera.kition.ai/docs/theming/)
 

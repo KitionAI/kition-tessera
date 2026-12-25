@@ -24,7 +24,7 @@ The heights are tokens (`--kui-control-lg` to `--kui-control-3xs`), so a kit’s
 
 ## Type and radii
 
-The type scale is `--kui-font-size-2xs` 10px, `xs` 11px, `sm` 12px, `md` 13px (the editor’s body text), `lg` 14px, `xl` 16px, `2xl` 18px, `3xl` 20px. The small radii are `--kui-radius-xs` 2px, `sm` 4px and `md` 6px; controls take the theme’s `--kit-radius-control` (8px in Paper), cards `--kit-radius-card`. Tessera’s own stylesheet draws with these tokens; they are Tessera’s, not Kit Harness Protocol theme tokens, so a host does not send them.
+The type scale is `--kui-font-size-2xs` 10px, `xs` 11px, `sm` 12px, `md` 13px (the editor’s body text), `lg` 14px, `xl` 16px, `2xl` 18px, `3xl` 20px. The small radii are `--kui-radius-xs` 2px, `sm` 4px and `md` 6px; controls take the theme’s `--kit-radius-control` (8px in Paper), cards `--kit-radius-card`. Tessera’s own stylesheet draws with these tokens; they are Tessera’s, not theme tokens of the Kit UI protocol, so a host does not send them.
 
 ## Example: The scale, lined up
 
@@ -69,5 +69,5 @@ export default function Demo() {
 - [Overview](overview.md): Kition Tessera is the design system for professional editors: design tokens, Tessera Icons, and the components kits are built from.
 - [Installation](installation.md): Add the package, import one stylesheet, and draw a first component; then apply a skin and give the components your strings.
 - [Building with an AI assistant](ai.md): Give a coding assistant Tessera’s docs as Markdown, and it writes an editor’s interface with the right components, props and tokens.
-- [Theming and skins](theming.md): A host sends one theme over the Kit Harness Protocol; every kit, and every Tessera component in it, follows.
+- [Theming and skins](theming.md): A host sends one theme over the Kit UI protocol; every kit, and every Tessera component in it, follows.
 - [Icons](icons-guide.md): Tessera Icons: one family for interface and tool icons, in React, canvas, SVG, and Rust.

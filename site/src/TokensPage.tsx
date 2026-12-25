@@ -88,7 +88,7 @@ export function TokensPage({ skin }: { skin: SkinId }) {
     <>
       <PageHero tone="tokens" eyebrow="Tokens" title="Tokens and skins" actions={<CopyForAI markdown="tokens.md" subject="the design tokens and skins (@kition/tessera/tokens)" importLine="import '@kition/tessera/tokens/tokens.css'" />}>
         <p>
-          A skin is one value for each of the {khp.length} theme tokens. They are the Kit Harness Protocol&apos;s: a host sends them in <code>ui/initialize</code> and <code>ui/theme</code>, and every kit that
+          A skin is one value for each of the {khp.length} theme tokens. They are the Kit UI protocol&apos;s: a host sends them in <code>ui/initialize</code> and <code>ui/theme</code>, and every kit that
           follows the protocol takes the skin. Make one below.
         </p>
       </PageHero>

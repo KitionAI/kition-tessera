@@ -70,6 +70,6 @@ Give every icon-only control a label; take icons from Tessera Icons so strokes m
 
 - [Overview](overview.md): Kition Tessera is the design system for professional editors: design tokens, Tessera Icons, and the components kits are built from.
 - [Building with an AI assistant](ai.md): Give a coding assistant Tessera’s docs as Markdown, and it writes an editor’s interface with the right components, props and tokens.
-- [Theming and skins](theming.md): A host sends one theme over the Kit Harness Protocol; every kit, and every Tessera component in it, follows.
+- [Theming and skins](theming.md): A host sends one theme over the Kit UI protocol; every kit, and every Tessera component in it, follows.
 - [Control sizes](control-sizes.md): One height scale for buttons, icon buttons, fields, selects, check boxes and radios, so the controls of a panel, a ribbon row or a node line up.
 - [Icons](icons-guide.md): Tessera Icons: one family for interface and tool icons, in React, canvas, SVG, and Rust.

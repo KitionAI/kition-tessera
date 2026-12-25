@@ -421,7 +421,7 @@ function SkinCompare() {
         <h2>
           One editor. <span className="lx-gradient">Any skin.</span>
         </h2>
-        <p>Drag the line. The same kit, Paper on one side and Graphite on the other: the host sends one theme over the Kit Harness Protocol and every control follows.</p>
+        <p>Drag the line. The same kit, Paper on one side and Graphite on the other: the host sends one theme over the Kit UI protocol and every control follows.</p>
       </div>
       <div
         className="lx-compare"
@@ -572,7 +572,7 @@ function Bento() {
               ))}
             </div>
           </div>
-          <p className="lx-cell-note">A host sends one theme over the Kit Harness Protocol; every kit takes it, readable at WCAG AA.</p>
+          <p className="lx-cell-note">A host sends one theme over the Kit UI protocol; every kit takes it, readable at WCAG AA.</p>
         </div>
         <div className="lx-cell lx-cell-wheel">
           <span className="lx-cell-tag">ColorWheel</span>
@@ -640,7 +640,7 @@ const PACKAGES: { name: string; icon: IconComponent; title: string; text: string
     name: '@kition/tessera/tokens',
     icon: SwatchBookIcon,
     title: 'Tokens',
-    text: 'The Kit Harness Protocol theme tokens, component tokens, and the Paper and Graphite skins, from one JSON source.',
+    text: 'The Kit UI protocol’s theme tokens, component tokens, and the Paper and Graphite skins, from one JSON source.',
     code: "import '@kition/tessera/tokens/tokens.css'\nimport { skinTheme }\n  from '@kition/tessera/tokens'\n\nconst theme = skinTheme('graphite')",
     also: 'CSS variables · TypeScript · Rust crate kition-tessera-tokens',
     href: '/tokens/',
@@ -771,7 +771,7 @@ function Kits() {
         <p className="lx-eyebrow">Kition kits</p>
         <h2>{KIT_COUNT_WORDS[kits.length] ?? kits.length} kits. One family.</h2>
         <p>
-          The kits of <a href="https://kition.ai/">Kition</a>, the AI-native suite for professional work. Every one of their editors is built from Tessera.
+          The kits of <a href="https://kition.ai/">Kition</a>, the open pro suite for AI. Every one of their editors is built from Tessera.
         </p>
       </div>
       <div className="lx-kits" data-reveal>

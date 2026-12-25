@@ -62,7 +62,7 @@ export function metaOf(route: Route, icons?: number): { title: string; descripti
     case 'components':
       return { title: title('Components'), description: 'Every Kition Tessera component on one page: base controls, forms, data display, and the ribbons, docks, colour, curve and timeline controls made for professional editors, each with a running preview.' }
     case 'tokens':
-      return { title: title('Tokens and skins'), description: 'Tessera design tokens: the Kit Harness Protocol theme tokens, component tokens, and the Paper and Graphite skins as CSS variables, TypeScript, and Rust.' }
+      return { title: title('Tokens and skins'), description: 'Tessera design tokens: the Kit UI protocol’s theme tokens, component tokens, and the Paper and Graphite skins as CSS variables, TypeScript, and Rust.' }
     default:
       return { title: `${SITE_NAME}: the design system for professional editors`, description: DESCRIPTION }
   }

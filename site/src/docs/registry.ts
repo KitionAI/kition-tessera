@@ -37,7 +37,7 @@ export const DOCS: DocEntry[] = [
         heading: 'One package, three parts',
         body: [
           '`@kition/tessera` is the package to install. It has three parts, each at a subpath of its own:',
-          '`@kition/tessera/tokens`: the Kit Harness Protocol theme tokens (`--kit-*`), component tokens, and skins (Paper, Graphite) as CSS variables, TypeScript, and Rust.',
+          '`@kition/tessera/tokens`: the Kit UI protocol’s theme tokens (`--kit-*`), component tokens, and skins (Paper, Graphite) as CSS variables, TypeScript, and Rust.',
           '`@kition/tessera/icons`: every icon as SVG path data on a 24 grid, as React components (`LayersIcon`), canvas drawing (`drawIcon`), SVG markup (`toSvg`), and the Rust crate `kition-tessera-icons` for engines.',
           '`@kition/tessera/ui`: the components on these pages. They draw only through the theme tokens, so a host restyles all of them by sending one theme.',
         ],
@@ -130,7 +130,7 @@ export const DOCS: DocEntry[] = [
     id: 'theming',
     title: 'Theming and skins',
     category: 'Getting started',
-    summary: 'A host sends one theme over the Kit Harness Protocol; every kit, and every Tessera component in it, follows.',
+    summary: 'A host sends one theme over the Kit UI protocol; every kit, and every Tessera component in it, follows.',
     sections: [
       {
         heading: 'The theme',
@@ -166,7 +166,7 @@ export const DOCS: DocEntry[] = [
       {
         heading: 'Type and radii',
         body: [
-          'The type scale is `--kui-font-size-2xs` 10px, `xs` 11px, `sm` 12px, `md` 13px (the editor’s body text), `lg` 14px, `xl` 16px, `2xl` 18px, `3xl` 20px. The small radii are `--kui-radius-xs` 2px, `sm` 4px and `md` 6px; controls take the theme’s `--kit-radius-control` (8px in Paper), cards `--kit-radius-card`. Tessera’s own stylesheet draws with these tokens; they are Tessera’s, not Kit Harness Protocol theme tokens, so a host does not send them.',
+          'The type scale is `--kui-font-size-2xs` 10px, `xs` 11px, `sm` 12px, `md` 13px (the editor’s body text), `lg` 14px, `xl` 16px, `2xl` 18px, `3xl` 20px. The small radii are `--kui-radius-xs` 2px, `sm` 4px and `md` 6px; controls take the theme’s `--kit-radius-control` (8px in Paper), cards `--kit-radius-card`. Tessera’s own stylesheet draws with these tokens; they are Tessera’s, not theme tokens of the Kit UI protocol, so a host does not send them.',
         ],
       },
     ],
