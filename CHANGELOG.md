@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.2026122601
+
 ### Added
 
 - `--kui-primary-strong`: the primary color as text or an icon on `--kit-primary-soft`, readable
