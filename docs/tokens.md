@@ -35,11 +35,11 @@ const theme = skinTheme('graphite') // { colorScheme, tokens }, ready to send as
 
 | Token | Paper | Graphite | Meaning |
 | --- | --- | --- | --- |
-| `--kit-meter-bg` | `#e9e8e4` | `#e9e8e4` | Level meter track |
-| `--kit-meter-ok` | `#2f9e44` | `#2f9e44` | Level meter green gradient, at the floor |
-| `--kit-meter-ok-high` | `#40c057` | `#40c057` | Level meter green gradient, at -12 dB |
-| `--kit-meter-warn` | `#e8a200` | `#e8a200` | Level meter yellow band |
-| `--kit-meter-clip` | `#e03131` | `#e03131` | Level meter red band |
+| `--kit-meter-bg` | `#e9e8e4` | `#000000` | Level meter track |
+| `--kit-meter-ok` | `#2f9e44` | `#579f51` | Level meter green gradient, at the floor |
+| `--kit-meter-ok-high` | `#40c057` | `#70dc5d` | Level meter green gradient, at -12 dB |
+| `--kit-meter-warn` | `#e8a200` | `#f0f04f` | Level meter yellow band |
+| `--kit-meter-clip` | `#e03131` | `#e34850` | Level meter red band |
 | `--kui-bar-height` | `36px` | `36px` | The top strip of both shells |
 | `--kui-ribbon-row` | `24px` | `24px` | A ribbon row |
 | `--kui-tab-underline` | `2px` | `2px` | The selected tab's underline |
@@ -62,10 +62,10 @@ const theme = skinTheme('graphite') // { colorScheme, tokens }, ready to send as
 | `--kui-radius-sm` | `4px` | `4px` | Radius sm: swatches, and controls of 3xs height |
 | `--kui-radius-md` | `6px` | `6px` | Radius md: chips and small tiles (controls take --kit-radius-control) |
 | `--kui-hover` | `color-mix(in srgb, var(--kit-text) 7%, transparent)` | `color-mix(in srgb, var(--kit-text) 7%, transparent)` | A control under the pointer: neutral, unlike a pressed toggle's --kit-primary-soft |
-| `--kui-select-chevron` | `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d5b54' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")` | `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d5b54' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")` | Chevron-down for drop-downs, in --kit-text-muted (a data URI cannot read a variable) |
-| `--kui-success` | `#18794e` | `#18794e` | Success: done, active, paid (tags, alerts, results); text on its own soft tint |
-| `--kui-warning` | `#ad5700` | `#ad5700` | Warning: pending, needs attention (tags, alerts, results); text on its own soft tint |
-| `--kui-info` | `#0b68b8` | `#0b68b8` | Information: a note, a tip, a neutral status (tags, alerts); text on its own soft tint |
+| `--kui-select-chevron` | `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d5b54' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")` | `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a7a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")` | Chevron-down for drop-downs, in --kit-text-muted (a data URI cannot read a variable) |
+| `--kui-success` | `#18794e` | `#3dd68c` | Success: done, active, paid (tags, alerts, results); text on its own soft tint |
+| `--kui-warning` | `#ad5700` | `#ffca16` | Warning: pending, needs attention (tags, alerts, results); text on its own soft tint |
+| `--kui-info` | `#0b68b8` | `#70b8ff` | Information: a note, a tip, a neutral status (tags, alerts); text on its own soft tint |
 | `--kui-success-soft` | `color-mix(in srgb, var(--kui-success) 8%, var(--kit-surface))` | `color-mix(in srgb, var(--kui-success) 8%, var(--kit-surface))` | Success's soft background (a notice, a tag, a passed check): the tone toward the surface |
 | `--kui-success-border` | `color-mix(in srgb, var(--kui-success) 30%, var(--kit-surface))` | `color-mix(in srgb, var(--kui-success) 30%, var(--kit-surface))` | Success's border on its soft background |
 | `--kui-warning-soft` | `color-mix(in srgb, var(--kui-warning) 8%, var(--kit-surface))` | `color-mix(in srgb, var(--kui-warning) 8%, var(--kit-surface))` | Warning's soft background: the tone toward the surface |
@@ -73,18 +73,18 @@ const theme = skinTheme('graphite') // { colorScheme, tokens }, ready to send as
 | `--kui-info-soft` | `color-mix(in srgb, var(--kui-info) 8%, var(--kit-surface))` | `color-mix(in srgb, var(--kui-info) 8%, var(--kit-surface))` | Information's soft background: the tone toward the surface |
 | `--kui-info-border` | `color-mix(in srgb, var(--kui-info) 30%, var(--kit-surface))` | `color-mix(in srgb, var(--kui-info) 30%, var(--kit-surface))` | Information's border on its soft background |
 | `--kui-danger-text` | `#ffffff` | `#ffffff` | Text and icons on a --kit-danger fill (a Delete button) |
-| `--kui-primary-strong` | `color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text))` | `color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text))` | The primary color as text or an icon on --kit-primary-soft (a pressed toggle, Ask Agent), at 4.5:1 for every kit's brand; --kit-primary is for fills, borders and text on the surface |
-| `--kui-danger-strong` | `#c92a2a` | `#c92a2a` | Danger as text on the surface or on --kui-danger-soft (an error message), at 4.5:1; --kit-danger is for fills, icons and marks |
+| `--kui-primary-strong` | `color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text))` | `color-mix(in srgb, var(--kit-primary) 75%, var(--kit-text))` | The primary color as text or an icon on --kit-primary-soft (a pressed toggle, Ask Agent), at 4.5:1 for every kit's brand; --kit-primary is for fills, borders and text on the surface |
+| `--kui-danger-strong` | `#c92a2a` | `#ff8787` | Danger as text on the surface or on --kui-danger-soft (an error message), at 4.5:1; --kit-danger is for fills, icons and marks |
 | `--kui-danger-soft` | `color-mix(in srgb, var(--kit-danger) 8%, var(--kit-surface))` | `color-mix(in srgb, var(--kit-danger) 8%, var(--kit-surface))` | Danger's soft background (an error notice, an invalid row): the tone toward the surface |
 | `--kui-danger-border` | `color-mix(in srgb, var(--kit-danger) 30%, var(--kit-surface))` | `color-mix(in srgb, var(--kit-danger) 30%, var(--kit-surface))` | Danger's border on its soft background, or around an invalid field |
-| `--kui-text-subtle` | `#85827a` | `#85827a` | A third text level after --kit-text and --kit-text-muted: captions, counts, hints (at least 3:1; not for text a person must read to act) |
+| `--kui-text-subtle` | `#85827a` | `#7d838c` | A third text level after --kit-text and --kit-text-muted: captions, counts, hints (at least 3:1; not for text a person must read to act) |
 | `--kui-pressed` | `color-mix(in srgb, var(--kit-text) 12%, transparent)` | `color-mix(in srgb, var(--kit-text) 12%, transparent)` | A control held down, or a toggle pressed in a neutral tone: one step past --kui-hover |
-| `--kui-chart-1` | `#5645d4` | `#5645d4` | Chart series 1: lines and their legend swatches, in order |
-| `--kui-chart-2` | `#0ea5a0` | `#0ea5a0` | Chart series 2: lines and their legend swatches, in order |
-| `--kui-chart-3` | `#e8692a` | `#e8692a` | Chart series 3: lines and their legend swatches, in order |
-| `--kui-chart-4` | `#2b7fe0` | `#2b7fe0` | Chart series 4: lines and their legend swatches, in order |
-| `--kui-chart-5` | `#d9508a` | `#d9508a` | Chart series 5: lines and their legend swatches, in order |
-| `--kui-chart-6` | `#8a9a1f` | `#8a9a1f` | Chart series 6: lines and their legend swatches, in order |
+| `--kui-chart-1` | `#5645d4` | `#9184f2` | Chart series 1: lines and their legend swatches, in order |
+| `--kui-chart-2` | `#0ea5a0` | `#14a39c` | Chart series 2: lines and their legend swatches, in order |
+| `--kui-chart-3` | `#e8692a` | `#e76624` | Chart series 3: lines and their legend swatches, in order |
+| `--kui-chart-4` | `#2b7fe0` | `#338ced` | Chart series 4: lines and their legend swatches, in order |
+| `--kui-chart-5` | `#d9508a` | `#e24d8b` | Chart series 5: lines and their legend swatches, in order |
+| `--kui-chart-6` | `#8a9a1f` | `#8f9d2c` | Chart series 6: lines and their legend swatches, in order |
 
 ## Rules
 

@@ -83,13 +83,15 @@ function page(doc) {
 
 /* ------------------------------------------------------------- tokens */
 
-/** Every token of a `*.tokens.json` file as `--name` → { value, description, khp }. */
+const own = (node) => node.$extensions?.['ai.kition.tessera']
+
+/** Every token of a `*.tokens.json` file as `--name` → { value, dark (its value in a dark skin, when it has one), description, khp }. */
 function tokensOf(file) {
   const found = new Map()
   const walk = (node, path) => {
     for (const [key, value] of Object.entries(node)) {
       if (key.startsWith('$') || typeof value !== 'object' || value === null) continue
-      if ('$value' in value) found.set(`--${[...path, key].join('-')}`, { value: String(value.$value), description: value.$description ?? '', khp: Boolean(value.$extensions?.['ai.kition.tessera']?.khp) })
+      if ('$value' in value) found.set(`--${[...path, key].join('-')}`, { value: String(value.$value), dark: own(value)?.dark, description: value.$description ?? '', khp: Boolean(own(value)?.khp) })
       else walk(value, [...path, key])
     }
   }
@@ -103,15 +105,17 @@ function tokensPage() {
   const skins = readdirSync(join(dir, 'skins'))
     .filter((name) => name.endsWith('.tokens.json'))
     .sort((a, b) => (a.startsWith('paper') ? -1 : b.startsWith('paper') ? 1 : a.localeCompare(b)))
-    .map((name) => ({ id: name.replace('.tokens.json', ''), tokens: tokensOf(join(dir, 'skins', name)) }))
+    .map((name) => ({ id: name.replace('.tokens.json', ''), dark: own(JSON.parse(readFileSync(join(dir, 'skins', name), 'utf8')))?.colorScheme === 'dark', tokens: tokensOf(join(dir, 'skins', name)) }))
+  /** A token's value in `skin`: the skin's own, else the base's for its colour scheme (`tokens.css`). */
+  const valueIn = (skin, name) => skin.tokens.get(name)?.value ?? (skin.dark ? base.get(name).dark : undefined) ?? base.get(name).value
   const title = (id) => id[0].toUpperCase() + id.slice(1)
   const table = (names) => [
     `| Token | ${skins.map((skin) => title(skin.id)).join(' | ')} | Meaning |`,
     `| --- | ${skins.map(() => '---').join(' | ')} | --- |`,
-    ...names.map((name) => `| \`${name}\` | ${skins.map((skin) => `\`${cell(skin.tokens.get(name)?.value ?? base.get(name).value)}\``).join(' | ')} | ${cell(base.get(name).description)} |`),
+    ...names.map((name) => `| \`${name}\` | ${skins.map((skin) => `\`${cell(valueIn(skin, name))}\``).join(' | ')} | ${cell(base.get(name).description)} |`),
   ]
   const khp = [...base.keys()].filter((name) => base.get(name).khp)
-  const own = [...base.keys()].filter((name) => !base.get(name).khp)
+  const component = [...base.keys()].filter((name) => !base.get(name).khp)
   return [
     '# Tokens and skins',
     '',
@@ -132,7 +136,7 @@ function tokensPage() {
     '',
     "## Component tokens (Tessera's own)",
     '',
-    ...table(own),
+    ...table(component),
     '',
     '## Rules',
     '',

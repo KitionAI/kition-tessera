@@ -40,6 +40,15 @@ describe('tokens', () => {
     expect(declarations(css, ':root')).toMatchObject(declarations(fixture, ':root'))
   })
 
+  it('are listed in docs/tokens.md with the value each skin draws with, the dark one in Graphite', () => {
+    const page = readFileSync(join(here, '..', '..', '..', 'docs', 'tokens.md'), 'utf8')
+    const rows = new Map(page.split('\n').filter((line) => line.startsWith('| `--')).map((line) => line.split(/(?<!\\)\|/).slice(1, 4).map((cell) => cell.trim().slice(1, -1))).map(([name, paper, graphite]) => [name, [paper, graphite]]))
+    expect([...rows.keys()].sort()).toEqual(TOKENS.map(({ name }) => name).sort())
+    const drawn = (skin: 'paper' | 'graphite', { name, value, dark }: (typeof TOKENS)[number]) => (SKINS[skin].tokens as Record<string, string>)[name] ?? (skin === 'graphite' ? dark : null) ?? value
+    for (const token of TOKENS) expect(rows.get(token.name), token.name).toEqual([drawn('paper', token), drawn('graphite', token)])
+    expect(rows.get('--kui-chart-1')).toEqual(['#5645d4', '#9184f2'])
+  })
+
   it('keeps every dark override of the baseline, with its value', () => {
     expect(declarations(css, ":root[data-color-scheme='dark']")).toMatchObject(declarations(fixture, ":root[data-color-scheme='dark']"))
   })

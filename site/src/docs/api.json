@@ -2653,7 +2653,7 @@
     "type": "boolean",
     "required": false,
     "default": "false",
-    "doc": "What the dialog changes shows on the page behind it while it is open (a colour adjustment on the\ncanvas): the page is blocked as ever and not dimmed, so it has the colours OK gives."
+    "doc": "What the dialog changes shows on the page behind it while it is open (a colour adjustment on the\ncanvas): its backdrop blocks the page as ever and does not dim it, so the page has the colours OK\ngives. With `modal={false}` there is no backdrop, and this changes nothing."
    },
    {
     "name": "uiId",

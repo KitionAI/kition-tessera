@@ -2495,7 +2495,8 @@ export type DialogProps = {
   modal?: boolean
   /**
    * What the dialog changes shows on the page behind it while it is open (a colour adjustment on the
-   * canvas): the page is blocked as ever and not dimmed, so it has the colours OK gives.
+   * canvas): its backdrop blocks the page as ever and does not dim it, so the page has the colours OK
+   * gives. With `modal={false}` there is no backdrop, and this changes nothing.
    */
   previewsBehind?: boolean
   uiId?: string
