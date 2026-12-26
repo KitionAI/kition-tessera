@@ -202,11 +202,42 @@ describe('the value labels of a chart', () => {
     }
   })
 
-  it('leave the plot where it was when they are short, and half of a narrow chart when they are very long', () => {
+  it('leave the plot where it was when they are short', () => {
     const out = render(<LineChart label="Few" data={[{ day: '10-01', count: 4 }]} xField="day" yField="count" />)
     expect(axisOf(out)).toBe(48)
-    act(() => root!.render(<LineChart label="Long" data={[{ day: '10-01', count: 4 }]} xField="day" yField="count" formatY={(value) => `${value} `.padEnd(200, '.')} />))
-    expect(axisOf(out)).toBe(320)
+  })
+
+  it('are whole in the narrowest chart too, written short where the long ones need more than half of it', () => {
+    let resize: (width: number) => void = () => undefined
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(report: (entries: { contentRect: { width: number; height: number } }[]) => void) {
+        resize = (width) => act(() => report([{ contentRect: { width, height: 200 } }]))
+      }
+      observe() {}
+      disconnect() {}
+    })
+    try {
+      for (const Chart of [LineChart, BarChart]) {
+        const chart = (tokens: number) => <Chart label="Tokens" data={[{ day: '10-01', tokens }, { day: '10-02', tokens: tokens / 2 }]} xField="day" yField="tokens" formatY={(value) => value.toLocaleString('en-US')} />
+        const out = render(chart(1_900_000))
+        // "2,000,000" is 63px: with its margins more than the half of 120px that is the axis's.
+        resize(120)
+        expect(labelsOf(out).map(({ text }) => text)).toEqual(['0', '500K', '1M', '1.5M', '2M'])
+        for (const { text, start } of labelsOf(out)) expect(start, text).toBeGreaterThanOrEqual(0)
+        expect(axisOf(out)).toBeLessThanOrEqual(60)
+        // Labels that fit there stay as the kit writes them, and so do the long ones in a wider chart.
+        act(() => root!.render(chart(1_900)))
+        expect(labelsOf(out).at(-1)?.text).toBe('2,000')
+        act(() => root!.render(chart(1_900_000)))
+        expect(labelsOf(out).at(-1)?.text).toBe('2M')
+        resize(400)
+        expect(labelsOf(out).at(-1)).toEqual({ text: '2,000,000', start: 4 })
+        act(() => root?.unmount())
+        host?.remove()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

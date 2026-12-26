@@ -25,7 +25,7 @@ is listed under **Changed** with how to move.
 - `PreviewDialog` with a `preview` does not dim the page behind it: the preview on the canvas was a
   fifth darker than what OK gives.
 - `LineChart` and `BarChart` leave room for their longest value label: "2,000,000" lost its first
-  digits.
+  digits. Where the labels would take more than half of a narrow chart, they are written short (`2M`).
 - A `Table`'s loading layer stays over the rows in view. It was among the rows and scrolled away.
 - `PreviewDialog`: Preview off, OK and Cancel no longer wait for the preview being computed. `begin`
   and `update` take an `AbortSignal` that aborts at once; `end` still runs after the call in flight.

@@ -83,6 +83,7 @@ type CartesianProps<T> = {
   /** Counts: the axis steps only by whole numbers. */
   integers?: boolean
   formatX?: (value: string) => string
+  /** A value in the readout and beside the axis. An axis whose labels would take more than half the chart's width has compact numbers instead (`2M`). */
   formatY?: (value: number) => string
   /** The chart's accessible name. */
   label: string
@@ -93,15 +94,25 @@ type CartesianProps<T> = {
 /** `left` is the least: a long value label takes the width it needs. */
 const MARGIN = { top: 12, right: 16, bottom: 28, left: 48 }
 
-/** The width of the widest value label beside the axis, measured as it is drawn. */
-function useTickWidth(box: RefObject<HTMLDivElement | null>, labels: readonly string[], width: number): number {
-  const [widest, setWidest] = useState(0)
-  const drawn = labels.join('\n')
+/** A value written short: `2M`, `1.25K`. */
+const compact = (value: number) => value.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 2 })
+
+/**
+ * The value labels beside the axis and the room they take left of the plot, measured as they are
+ * drawn: 8px between a label and the axis, 4px before it. A narrow chart keeps half its width for
+ * the plot, so there labels that need more are written short; both passes run before the paint.
+ */
+function useTickLabels(box: RefObject<HTMLDivElement | null>, ticks: readonly number[], format: (value: number) => string, width: number): { labels: string[]; left: number } {
+  const full = ticks.map(format)
+  const key = `${width}\n${full.join('\n')}`
+  const [fit, setFit] = useState({ key: '', short: false, widest: 0 })
+  const short = fit.key === key && fit.short
   useLayoutEffect(() => {
     const texts = box.current?.querySelectorAll<SVGTextElement>('.kui-chart-grid text') ?? []
-    setWidest(Math.max(0, ...Array.from(texts, (text) => text.getComputedTextLength?.() ?? 0)))
-  }, [box, drawn, width])
-  return widest
+    const widest = Math.ceil(Math.max(0, ...Array.from(texts, (text) => text.getComputedTextLength?.() ?? 0)))
+    setFit({ key, short: short || widest + 12 > Math.max(MARGIN.left, width / 2), widest })
+  }, [box, key, short, width])
+  return { labels: short ? ticks.map(compact) : full, left: Math.max(MARGIN.left, Math.min(fit.widest + 12, width / 2)) }
 }
 
 type CartesianLayout = {
@@ -125,9 +136,7 @@ function Cartesian<T>({ props, kind, children }: { props: CartesianProps<T>; kin
   const ticks = props.integers ? all.filter(Number.isInteger) : all
   const width = size.width
   const total = height === 'fill' ? size.height : height
-  const tickLabels = categories.length ? ticks.map(formatY) : []
-  // 8px between a label and the axis, 4px before it; a narrow chart keeps half its width for the plot.
-  const left = Math.max(MARGIN.left, Math.min(Math.ceil(useTickWidth(box, tickLabels, width)) + 12, width / 2))
+  const { labels: tickLabels, left } = useTickLabels(box, categories.length ? ticks : [], formatY, width)
   const plotWidth = width - left - MARGIN.right
   const plotHeight = total - MARGIN.top - MARGIN.bottom
   const low = ticks[0]

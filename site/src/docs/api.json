@@ -403,7 +403,7 @@
     "type": "(value: number) => string",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "A value in the readout and beside the axis. An axis whose labels would take more than half the chart's width has compact numbers instead (`2M`)."
    },
    {
     "name": "label",
@@ -4909,7 +4909,7 @@
     "type": "(value: number) => string",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "A value in the readout and beside the axis. An axis whose labels would take more than half the chart's width has compact numbers instead (`2M`)."
    },
    {
     "name": "label",
