@@ -34,6 +34,8 @@ is listed under **Changed** with how to move.
 - `PreviewDialog` ends the preview it began when the kit takes `preview` away. It called the `end` of
   a preview that was no longer there, and the effect stayed in the document. A preview that was turned off ends
   through its own calls too when the kit gives another before that end runs.
+- `PreviewDialog`: Preview cannot be turned on while OK runs, and no preview the kit gives meanwhile begins. It was
+  drawn over what the command wrote. A failed OK shows the preview again, as before.
 
 ## 0.2.2026122601
 

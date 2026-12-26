@@ -525,6 +525,42 @@ describe('PreviewDialog', () => {
     expect(byTest('preview-dialog-notice')?.textContent).toContain('No clips selected')
   })
 
+  it.each(['resolves', 'fails'])('begins no preview while OK runs, whatever Preview is clicked or the kit gives, and again only when it %s', async (outcome) => {
+    const api = fakePreview()
+    const running = deferred()
+    const onOk = vi.fn(() => running.promise)
+    render(<Harness api={api} onOk={onOk} />)
+    await flush()
+    api.hold(true)
+    type(field(), 'ab')
+    await flush()
+    act(() => ok().click())
+    expect(toggle()!.disabled).toBe(true)
+    const again = async () => {
+      act(() => toggle()!.click())
+      act(() => toggle()!.click())
+      act(() => roots[0].render(<Harness withPreview={false} onOk={onOk} />))
+      act(() => roots[0].render(<Harness api={api} onOk={onOk} />))
+      await flush()
+    }
+    // OK waits for the update in flight, then for the end, then for the kit's command.
+    await again()
+    expect(api.calls).toEqual(['begin:a', 'update:ab'])
+    api.hold(false)
+    api.waits[0].resolve()
+    await flush()
+    expect(onOk).toHaveBeenCalledTimes(1)
+    await again()
+    expect(api.calls).toEqual(['begin:a', 'update:ab', 'end:ab'])
+    if (outcome === 'resolves') running.resolve()
+    else running.reject(new Error('No clips selected'))
+    await flush()
+    if (outcome === 'resolves') await again()
+    expect(api.calls).toEqual(['begin:a', 'update:ab', 'end:ab', ...(outcome === 'fails' ? ['begin:ab'] : [])])
+    expect(toggle()!.checked).toBe(true)
+    if (outcome === 'fails') expect(toggle()!.disabled).toBe(false)
+  })
+
   it('cannot be cancelled while OK runs, and a failed OK after unmount begins nothing', async () => {
     const api = fakePreview()
     const running = deferred()

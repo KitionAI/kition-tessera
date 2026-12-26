@@ -156,7 +156,6 @@ function previewRunner(report: Report) {
     }
   }
   return {
-    isOpen: () => open !== null,
     /** The preview as the kit gives it now; `undefined` once it gives none, and what began ends as it was last given. */
     give(kit: PreviewDialogPreview | undefined) {
       if (kit) side.kit = kit
@@ -272,12 +271,15 @@ export function PreviewDialog({
     }
   }, [])
 
+  /** Whether OK that closes the dialog runs, or ran: no preview begins then, or it would be drawn over the command's result. */
+  const committing = useCallback(() => !latest.current.keepOpen && (running.current || done.current), [])
+
   // The preview's life: begun on open (Preview is on at first), ended on unmount and when the kit takes `preview` away.
   useEffect(() => {
     if (!hasPreview) return
-    if (latest.current.previews) runner.begin()
+    if (latest.current.previews && !committing()) runner.begin()
     return () => void runner.end()
-  }, [hasPreview, runner])
+  }, [committing, hasPreview, runner])
 
   // A new draft updates the preview (the same draft drawn again does not).
   const key = draftKey(preview?.draft)
@@ -354,7 +356,6 @@ export function PreviewDialog({
     if (props.hideOk || props.okDisabled || running.current || done.current || closed.current) return
     running.current = true
     setBusy(true)
-    const wasOpen = runner.isOpen()
     try {
       if (!props.keepOpen) await runner.end()
       await props.onOk()
@@ -363,7 +364,7 @@ export function PreviewDialog({
     } catch (error) {
       if (mounted.current) setNotice(errorText(error))
       // The dialog stays open, so its preview shows again.
-      if (!props.keepOpen && wasOpen && mounted.current && !closed.current && latest.current.previews) runner.begin()
+      if (!props.keepOpen && mounted.current && !closed.current && latest.current.previews) runner.begin()
     } finally {
       running.current = false
       if (mounted.current) setBusy(false)
@@ -381,6 +382,7 @@ export function PreviewDialog({
   }
 
   const togglePreview = (on: boolean) => {
+    if (committing()) return
     setPreviewOn(on)
     if (on) {
       setNotice(null)
@@ -427,7 +429,7 @@ export function PreviewDialog({
         <>
           {preview ? (
             <label className="kui-checkbox kui-preview-toggle">
-              <input type="checkbox" checked={previewOn} onChange={(event) => togglePreview(event.target.checked)} data-kit-ui-id={ids?.preview ?? 'control:dialog.preview'} data-testid={`${testId}-preview`} />
+              <input type="checkbox" checked={previewOn} disabled={busy && !keepOpen} onChange={(event) => togglePreview(event.target.checked)} data-kit-ui-id={ids?.preview ?? 'control:dialog.preview'} data-testid={`${testId}-preview`} />
               {labels.preview}
             </label>
           ) : null}
