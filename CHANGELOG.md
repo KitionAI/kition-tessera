@@ -26,6 +26,8 @@ is listed under **Changed** with how to move.
   fifth darker than what OK gives.
 - `LineChart` and `BarChart` leave room for their longest value label: "2,000,000" lost its first
   digits. Where the labels would take more than half of a narrow chart, they are written short (`2M`).
+  Values that would read the same written short (0.001 and 0.002), and short labels that do not fit either, stay as
+  the caller writes them, from the chart's edge on.
 - A `Table`'s loading layer stays over the rows in view. It was among the rows and scrolled away.
 - `PreviewDialog`: Preview off, OK and Cancel no longer wait for the preview being computed. `begin`
   and `update` take an `AbortSignal` that aborts at once; `end` still runs after the call in flight.

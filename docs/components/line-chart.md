@@ -62,7 +62,7 @@ Lines of one or more series over ordered categories, with a legend and a hover r
 | `color` | `string` |  | The colour of a single series (the palette's first by default). |
 | `integers` | `boolean` |  | Counts: the axis steps only by whole numbers. |
 | `formatX` | `(value: string) => string` |  |  |
-| `formatY` | `(value: number) => string` |  | A value in the readout and beside the axis. An axis whose labels would take more than half the chart's width has compact numbers instead (`2M`). |
+| `formatY` | `(value: number) => string` |  | A value in the readout and beside the axis. An axis whose labels would take more than half the chart's width has compact numbers instead (`2M`), where they fit and no two values read the same. |
 | `label` (required) | `string` |  | The chart's accessible name. |
 | `className` | `string` |  |  |
 | `testId` | `string` |  |  |
@@ -82,7 +82,7 @@ Bars of one or more series per category, side by side, with rounded tops.
 | `color` | `string` |  | The colour of a single series (the palette's first by default). |
 | `integers` | `boolean` |  | Counts: the axis steps only by whole numbers. |
 | `formatX` | `(value: string) => string` |  |  |
-| `formatY` | `(value: number) => string` |  | A value in the readout and beside the axis. An axis whose labels would take more than half the chart's width has compact numbers instead (`2M`). |
+| `formatY` | `(value: number) => string` |  | A value in the readout and beside the axis. An axis whose labels would take more than half the chart's width has compact numbers instead (`2M`), where they fit and no two values read the same. |
 | `label` (required) | `string` |  | The chart's accessible name. |
 | `className` | `string` |  |  |
 | `testId` | `string` |  |  |

@@ -207,6 +207,40 @@ describe('the value labels of a chart', () => {
     expect(axisOf(out)).toBe(48)
   })
 
+  it.each([
+    ['one short label would stand for several ticks', 7, 0.004, (value: number) => `${(value * 100).toFixed(2)}% complete`, '0.40% complete'],
+    ['the short ones do not fit either', 14, 1_250_000, (value: number) => value.toLocaleString('en-US'), '1,250,000'],
+  ])('stay the caller\'s in a narrow chart where %s, and begin inside it', (_, character, value, formatY, last) => {
+    measured.getComputedTextLength = function (this: SVGElement) {
+      return (this.textContent ?? '').length * character
+    }
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(report: (entries: { contentRect: { width: number; height: number } }[]) => void) {
+        this.observe = () => report([{ contentRect: { width: 120, height: 200 } }])
+      }
+      observe: () => void
+      disconnect() {}
+    })
+    try {
+      for (const Chart of [LineChart, BarChart]) {
+        const out = render(<Chart label="Rate" data={[{ day: '10-01', rate: value }]} xField="day" yField="rate" formatY={formatY} />)
+        const labels = [...out.querySelectorAll<SVGTextElement>('.kui-chart-grid text')]
+        expect(new Set(labels.map((label) => label.textContent)).size).toBe(labels.length)
+        expect(labels.at(-1)?.textContent).toBe(last)
+        for (const label of labels) {
+          const x = Number(label.getAttribute('x'))
+          const width = label.textContent!.length * character
+          expect(label.getAttribute('text-anchor') === 'end' ? x - width : x, label.textContent!).toBeGreaterThanOrEqual(0)
+        }
+        expect(axisOf(out)).toBeLessThanOrEqual(60)
+        act(() => root?.unmount())
+        host?.remove()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('are whole in the narrowest chart too, written short where the long ones need more than half of it', () => {
     let resize: (width: number) => void = () => undefined
     vi.stubGlobal('ResizeObserver', class {
