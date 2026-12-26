@@ -125,6 +125,56 @@ describe('Table with a maximum height', () => {
       style.remove()
     }
   })
+
+  it('takes the focus in its box, which has a name, so the arrow keys reach every row', () => {
+    const out = render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} maxHeight={320} />)
+    const box = out.querySelector<HTMLElement>('.kui-table-scroll')!
+    expect(box.tabIndex).toBe(0)
+    expect([box.getAttribute('role'), box.getAttribute('aria-label')]).toEqual(['region', 'Table rows'])
+    act(() => root!.render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} maxHeight={320} caption="Orders" />))
+    expect(document.getElementById(box.getAttribute('aria-labelledby')!)?.textContent).toBe('Orders')
+    expect(box.getAttribute('aria-label')).toBeNull()
+    // A table that does not scroll in its box is no stop of Tab.
+    act(() => root!.render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} caption="Orders" />))
+    expect([box.getAttribute('tabindex'), box.getAttribute('role'), box.getAttribute('aria-labelledby')]).toEqual([null, null, null])
+  })
+
+  it('leaves room for its header over a control that Tab scrolls to', () => {
+    const style = document.createElement('style')
+    style.textContent = css
+    document.head.append(style)
+    try {
+      for (const size of ['middle', 'small'] as const) {
+        const out = render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} maxHeight={320} size={size} />)
+        const cell = parseFloat(getComputedStyle(out.querySelector('thead th')!).height)
+        expect(parseFloat(getComputedStyle(out.querySelector('.kui-table-scroll')!).getPropertyValue('scroll-padding-top')), size).toBeGreaterThanOrEqual(cell)
+        act(() => root!.unmount())
+        host!.remove()
+      }
+    } finally {
+      style.remove()
+    }
+  })
+
+  it('keeps the loading layer over the rows in view, wherever they are scrolled to', () => {
+    const style = document.createElement('style')
+    style.textContent = css
+    document.head.append(style)
+    try {
+      const out = render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} maxHeight={320} loading />)
+      const layer = out.querySelector<HTMLElement>('.kui-table-loading')!
+      const box = out.querySelector<HTMLElement>('.kui-table-scroll')!
+      // Beside the box that scrolls, in a parent of the box's size that does not: it covers the box and never moves with the rows.
+      expect(box.contains(layer)).toBe(false)
+      expect(layer.parentElement).toBe(box.parentElement)
+      expect([getComputedStyle(layer).position, getComputedStyle(layer.parentElement!).position]).toEqual(['absolute', 'relative'])
+      expect([...layer.parentElement!.children]).toEqual([box, layer])
+      // Above the header and the pinned columns, whose layers stay inside the box.
+      expect(getComputedStyle(box).getPropertyValue('isolation')).toBe('isolate')
+    } finally {
+      style.remove()
+    }
+  })
 })
 
 describe('Table selection and row actions', () => {

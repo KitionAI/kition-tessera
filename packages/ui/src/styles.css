@@ -5730,11 +5730,26 @@ div.kui-divider::after {
   min-width: 0;
 }
 
+.kui-table-box {
+  position: relative;
+}
+
 /* The table scrolls sideways here, so this is also the box its header sticks to: the header stays in
-   view only over rows that scroll in it (`maxHeight`), never while the page scrolls. */
+   view only over rows that scroll in it (`maxHeight`), never while the page scrolls. What it layers
+   (the header, pinned columns) stays below the loading layer over it. */
 .kui-table-scroll {
   position: relative;
+  isolation: isolate;
   overflow: auto;
+}
+
+/* A control that takes the focus is scrolled to below the header, not under it. */
+.kui-table[data-sticky] .kui-table-scroll {
+  scroll-padding-top: 45px;
+}
+
+.kui-table[data-sticky][data-size='small'] .kui-table-scroll {
+  scroll-padding-top: 37px;
 }
 
 .kui-table table {
@@ -5821,6 +5836,7 @@ div.kui-divider::after {
   height: 120px;
 }
 
+/* Over the box the rows scroll in, not among them: it stays in view wherever they are scrolled to. */
 .kui-table-loading {
   position: absolute;
   inset: 0;

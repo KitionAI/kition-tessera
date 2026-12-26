@@ -57,6 +57,7 @@
   "selectAllRows": "Select all rows on this page",
   "selectRow": "Select row",
   "rowActions": "Actions",
+  "tableRows": "Table rows",
   "selectionActions": "Selection actions",
   "selectedCount": "{count} selected",
   "clearSelection": "Clear selection",

@@ -57,6 +57,7 @@
   "selectAllRows": "选择本页所有行",
   "selectRow": "选择行",
   "rowActions": "操作",
+  "tableRows": "表格内容",
   "selectionActions": "所选项的操作",
   "selectedCount": "已选 {count} 项",
   "clearSelection": "取消选择",

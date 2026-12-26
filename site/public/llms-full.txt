@@ -3225,7 +3225,7 @@ empty, and can pin columns, and the header over rows that scroll in a box of `ma
 | `pagination` | `TablePagination \| false` |  | Pages of `defaultPageSize` rows (10 by default); `false` shows every row. |
 | `size` | `'small' \| 'middle'` | `'middle'` | `small`: 36px rows for dense screens; `middle` (default): 44px. |
 | `emptyText` | `ReactNode` |  | Shown when there are no rows (an `Empty`). |
-| `maxHeight` | `number \| string` |  | The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view. |
+| `maxHeight` | `number \| string` |  | The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view. The box takes the focus, so the arrow keys scroll it; its name is the `caption`. |
 | `scrollX` | `number \| string` |  | The table's least width; it scrolls sideways in a narrower container. |
 | `onRow` | `(record: T, index: number) => HTMLAttributes<HTMLTableRowElement>` |  |  |
 | `rowSelection` | `TableSelection<T>` |  | Selects records with check boxes; selected rows are marked. Pair it with SelectionBar for their actions. |

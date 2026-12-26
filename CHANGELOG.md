@@ -10,7 +10,8 @@ is listed under **Changed** with how to move.
 
 - `Dialog` `previewsBehind`: the page behind is blocked and not dimmed, for a dialog whose effect
   shows on the canvas while it is open.
-- `Table` `maxHeight`: past it the rows scroll in the table's own box and the header stays in view.
+- `Table` `maxHeight`: past it the rows scroll in the table's own box and the header stays in view. The
+  box takes the focus, so the arrow keys scroll it, and has the caption for its name.
 
 ### Changed
 
@@ -25,6 +26,7 @@ is listed under **Changed** with how to move.
   fifth darker than what OK gives.
 - `LineChart` and `BarChart` leave room for their longest value label: "2,000,000" lost its first
   digits.
+- A `Table`'s loading layer stays over the rows in view. It was among the rows and scrolled away.
 - `PreviewDialog`: Preview off, OK and Cancel no longer wait for the preview being computed. `begin`
   and `update` take an `AbortSignal` that aborts at once; `end` still runs after the call in flight.
   A preview that began again after one that was told to stop stays on, and one turned off before it

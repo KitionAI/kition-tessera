@@ -6,7 +6,7 @@
  * `dataSource`, `items`), so screens move over without being rewritten; they draw only through the
  * theme tokens (styles.css, "Data display").
  */
-import { useEffect, useMemo, useState, type CSSProperties, type HTMLAttributes, type Key, type ReactNode, type TdHTMLAttributes } from 'react'
+import { useEffect, useId, useMemo, useState, type CSSProperties, type HTMLAttributes, type Key, type ReactNode, type TdHTMLAttributes } from 'react'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -309,7 +309,7 @@ export type TableProps<T> = {
   size?: 'small' | 'middle'
   /** Shown when there are no rows (an `Empty`). */
   emptyText?: ReactNode
-  /** The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view. */
+  /** The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view. The box takes the focus, so the arrow keys scroll it; its name is the `caption`. */
   maxHeight?: number | string
   /** The table's least width; it scrolls sideways in a narrower container. */
   scrollX?: number | string
@@ -364,6 +364,7 @@ function pinOffsets<T>(columns: readonly TableColumn<T>[]): (CSSProperties | und
  */
 export function Table<T>({ columns, dataSource, rowKey, loading, pagination, size = 'middle', emptyText, maxHeight, scrollX, onRow, rowSelection, rowActions, caption, className, testId }: TableProps<T>) {
   const t = useStrings()
+  const captionId = useId()
   const rows = dataSource ?? []
   const paged = pagination !== false
   const [pageSize, setPageSize] = useState(pagination ? (pagination.defaultPageSize ?? 10) : 10)
@@ -393,91 +394,93 @@ export function Table<T>({ columns, dataSource, rowKey, loading, pagination, siz
   const cellClass = (column: TableColumn<T>) => join(column.className, column.ellipsis && 'kui-table-ellipsis', column.fixed && 'kui-table-pinned')
   return (
     <div className={join('kui-table', className)} data-size={size} data-sticky={maxHeight !== undefined || undefined} data-testid={testId}>
-      <div className="kui-table-scroll" style={maxHeight !== undefined ? { maxHeight } : undefined} aria-busy={loading || undefined}>
-        <table style={scrollX !== undefined ? { minWidth: scrollX } : undefined}>
-          {caption ? <caption>{caption}</caption> : null}
-          <colgroup>
-            {rowSelection ? <col className="kui-table-select-col" /> : null}
-            {columns.map((column, index) => (
-              <col key={column.key ?? index} style={column.width !== undefined ? { width: column.width } : undefined} />
-            ))}
-            {rowActions ? <col /> : null}
-          </colgroup>
-          <thead>
-            <tr>
-              {rowSelection ? (
-                <th scope="col" className="kui-table-select">
-                  <input
-                    type="checkbox"
-                    aria-label={t('selectAllRows')}
-                    checked={pageKeys.length > 0 && pageSelected === pageKeys.length}
-                    disabled={pageKeys.length === 0}
-                    ref={(input) => {
-                      if (input) input.indeterminate = pageSelected > 0 && pageSelected < pageKeys.length
-                    }}
-                    onChange={(event) => selectPage(event.target.checked)}
-                  />
-                </th>
-              ) : null}
+      <div className="kui-table-box">
+        <div className="kui-table-scroll" style={maxHeight !== undefined ? { maxHeight } : undefined} aria-busy={loading || undefined} {...(maxHeight !== undefined ? { tabIndex: 0, role: 'region', ...(caption ? { 'aria-labelledby': captionId } : { 'aria-label': t('tableRows') }) } : undefined)}>
+          <table style={scrollX !== undefined ? { minWidth: scrollX } : undefined}>
+            {caption ? <caption id={captionId}>{caption}</caption> : null}
+            <colgroup>
+              {rowSelection ? <col className="kui-table-select-col" /> : null}
               {columns.map((column, index) => (
-                <th key={column.key ?? index} scope="col" className={cellClass(column)} style={{ textAlign: column.align, ...offsets[index] }} data-fixed={column.fixed}>
-                  {column.title}
-                </th>
+                <col key={column.key ?? index} style={column.width !== undefined ? { width: column.width } : undefined} />
               ))}
-              {rowActions ? (
-                <th scope="col" className="kui-table-actions">
-                  <span className="kui-visually-hidden">{t('rowActions')}</span>
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.length === 0 ? (
-              <tr className="kui-table-empty">
-                <td colSpan={span}>{loading ? <div className="kui-table-placeholder" /> : (emptyText ?? <Empty />)}</td>
+              {rowActions ? <col /> : null}
+            </colgroup>
+            <thead>
+              <tr>
+                {rowSelection ? (
+                  <th scope="col" className="kui-table-select">
+                    <input
+                      type="checkbox"
+                      aria-label={t('selectAllRows')}
+                      checked={pageKeys.length > 0 && pageSelected === pageKeys.length}
+                      disabled={pageKeys.length === 0}
+                      ref={(input) => {
+                        if (input) input.indeterminate = pageSelected > 0 && pageSelected < pageKeys.length
+                      }}
+                      onChange={(event) => selectPage(event.target.checked)}
+                    />
+                  </th>
+                ) : null}
+                {columns.map((column, index) => (
+                  <th key={column.key ?? index} scope="col" className={cellClass(column)} style={{ textAlign: column.align, ...offsets[index] }} data-fixed={column.fixed}>
+                    {column.title}
+                  </th>
+                ))}
+                {rowActions ? (
+                  <th scope="col" className="kui-table-actions">
+                    <span className="kui-visually-hidden">{t('rowActions')}</span>
+                  </th>
+                ) : null}
               </tr>
-            ) : (
-              visible.map((record, rowIndex) => {
-                const index = paged ? (Math.min(page, pages) - 1) * pageSize + rowIndex : rowIndex
-                const key = pageKeys[rowIndex]
-                const row = onRow?.(record, index)
-                const isSelected = rowSelection ? selected.has(key) : undefined
-                return (
-                  <tr key={key} {...row} aria-selected={isSelected} data-selected={isSelected || undefined}>
-                    {rowSelection ? (
-                      <td className="kui-table-select">
-                        <input type="checkbox" aria-label={rowSelection.rowLabel?.(record) ?? t('selectRow')} checked={isSelected} onChange={(event) => selectRow(key, event.target.checked)} />
-                      </td>
-                    ) : null}
-                    {columns.map((column, columnIndex) => {
-                      const cell = column.onCell?.(record, index)
-                      if (cell && (cell.rowSpan === 0 || cell.colSpan === 0)) return null
-                      const value = valueAt(record, column.dataIndex)
-                      const content = column.render ? column.render(value, record, index) : (value as ReactNode)
-                      return (
-                        <td
-                          {...cell}
-                          key={column.key ?? columnIndex}
-                          className={join(cellClass(column), cell?.className)}
-                          style={{ textAlign: column.align, ...offsets[columnIndex], ...cell?.style }}
-                          data-fixed={column.fixed}
-                          title={column.ellipsis && (typeof content === 'string' || typeof content === 'number') ? String(content) : undefined}
-                        >
-                          {content}
+            </thead>
+            <tbody>
+              {visible.length === 0 ? (
+                <tr className="kui-table-empty">
+                  <td colSpan={span}>{loading ? <div className="kui-table-placeholder" /> : (emptyText ?? <Empty />)}</td>
+                </tr>
+              ) : (
+                visible.map((record, rowIndex) => {
+                  const index = paged ? (Math.min(page, pages) - 1) * pageSize + rowIndex : rowIndex
+                  const key = pageKeys[rowIndex]
+                  const row = onRow?.(record, index)
+                  const isSelected = rowSelection ? selected.has(key) : undefined
+                  return (
+                    <tr key={key} {...row} aria-selected={isSelected} data-selected={isSelected || undefined}>
+                      {rowSelection ? (
+                        <td className="kui-table-select">
+                          <input type="checkbox" aria-label={rowSelection.rowLabel?.(record) ?? t('selectRow')} checked={isSelected} onChange={(event) => selectRow(key, event.target.checked)} />
                         </td>
-                      )
-                    })}
-                    {rowActions ? (
-                      <td className="kui-table-actions">
-                        <div className="kui-table-row-actions">{rowActions(record, index)}</div>
-                      </td>
-                    ) : null}
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
+                      ) : null}
+                      {columns.map((column, columnIndex) => {
+                        const cell = column.onCell?.(record, index)
+                        if (cell && (cell.rowSpan === 0 || cell.colSpan === 0)) return null
+                        const value = valueAt(record, column.dataIndex)
+                        const content = column.render ? column.render(value, record, index) : (value as ReactNode)
+                        return (
+                          <td
+                            {...cell}
+                            key={column.key ?? columnIndex}
+                            className={join(cellClass(column), cell?.className)}
+                            style={{ textAlign: column.align, ...offsets[columnIndex], ...cell?.style }}
+                            data-fixed={column.fixed}
+                            title={column.ellipsis && (typeof content === 'string' || typeof content === 'number') ? String(content) : undefined}
+                          >
+                            {content}
+                          </td>
+                        )
+                      })}
+                      {rowActions ? (
+                        <td className="kui-table-actions">
+                          <div className="kui-table-row-actions">{rowActions(record, index)}</div>
+                        </td>
+                      ) : null}
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
         {loading ? (
           <div className="kui-table-loading">
             <Spinner size={20} label={t('loading')} />
