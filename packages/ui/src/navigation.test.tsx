@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Segmented } from './BarControls'
 import { BarChart, LineChart, PieChart, niceTicks, slicePath } from './charts'
 import { AppRail, NavMenu, Tabs, tabIdOf } from './navigation'
@@ -171,6 +171,42 @@ describe('LineChart', () => {
     expect(out.querySelector('svg')?.getAttribute('aria-label')).toBe('Growth')
     expect(out.querySelectorAll('polyline')).toHaveLength(2)
     expect([...out.querySelectorAll('.kui-chart-legend-item')].map((item) => item.textContent)).toEqual(['Visitors', 'Signups'])
+  })
+})
+
+describe('the value labels of a chart', () => {
+  // jsdom lays nothing out: a label is 7px a character here.
+  const measured = SVGElement.prototype as unknown as { getComputedTextLength?: () => number }
+  beforeEach(() => {
+    measured.getComputedTextLength = function (this: SVGElement) {
+      return (this.textContent ?? '').length * 7
+    }
+  })
+  afterEach(() => {
+    delete measured.getComputedTextLength
+  })
+
+  const labelsOf = (out: HTMLElement) =>
+    [...out.querySelectorAll<SVGTextElement>('.kui-chart-grid text')].map((text) => ({ text: text.textContent ?? '', start: Number(text.getAttribute('x')) - (text.textContent ?? '').length * 7 }))
+  const axisOf = (out: HTMLElement) => Number(out.querySelector('.kui-chart-grid line')?.getAttribute('x1'))
+
+  it('are whole, however long: the plot starts after the longest one', () => {
+    for (const Chart of [LineChart, BarChart]) {
+      const out = render(<Chart label="Tokens" data={[{ day: '10-01', tokens: 1_900_000 }]} xField="day" yField="tokens" formatY={(value) => value.toLocaleString('en-US')} />)
+      const labels = labelsOf(out)
+      expect(labels.at(-1)?.text).toBe('2,000,000')
+      for (const { text, start } of labels) expect(start, text).toBeGreaterThanOrEqual(0)
+      expect(axisOf(out)).toBe(75)
+      act(() => root?.unmount())
+      host?.remove()
+    }
+  })
+
+  it('leave the plot where it was when they are short, and half of a narrow chart when they are very long', () => {
+    const out = render(<LineChart label="Few" data={[{ day: '10-01', count: 4 }]} xField="day" yField="count" />)
+    expect(axisOf(out)).toBe(48)
+    act(() => root!.render(<LineChart label="Long" data={[{ day: '10-01', count: 4 }]} xField="day" yField="count" formatY={(value) => `${value} `.padEnd(200, '.')} />))
+    expect(axisOf(out)).toBe(320)
   })
 })
 

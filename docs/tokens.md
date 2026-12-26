@@ -80,11 +80,11 @@ const theme = skinTheme('graphite') // { colorScheme, tokens }, ready to send as
 | `--kui-text-subtle` | `#85827a` | `#85827a` | A third text level after --kit-text and --kit-text-muted: captions, counts, hints (at least 3:1; not for text a person must read to act) |
 | `--kui-pressed` | `color-mix(in srgb, var(--kit-text) 12%, transparent)` | `color-mix(in srgb, var(--kit-text) 12%, transparent)` | A control held down, or a toggle pressed in a neutral tone: one step past --kui-hover |
 | `--kui-chart-1` | `#5645d4` | `#5645d4` | Chart series 1: lines and their legend swatches, in order |
-| `--kui-chart-2` | `#0d74ce` | `#0d74ce` | Chart series 2: lines and their legend swatches, in order |
-| `--kui-chart-3` | `#18794e` | `#18794e` | Chart series 3: lines and their legend swatches, in order |
-| `--kui-chart-4` | `#ad5700` | `#ad5700` | Chart series 4: lines and their legend swatches, in order |
-| `--kui-chart-5` | `#ce2c31` | `#ce2c31` | Chart series 5: lines and their legend swatches, in order |
-| `--kui-chart-6` | `#8145b5` | `#8145b5` | Chart series 6: lines and their legend swatches, in order |
+| `--kui-chart-2` | `#0ea5a0` | `#0ea5a0` | Chart series 2: lines and their legend swatches, in order |
+| `--kui-chart-3` | `#e8692a` | `#e8692a` | Chart series 3: lines and their legend swatches, in order |
+| `--kui-chart-4` | `#2b7fe0` | `#2b7fe0` | Chart series 4: lines and their legend swatches, in order |
+| `--kui-chart-5` | `#d9508a` | `#d9508a` | Chart series 5: lines and their legend swatches, in order |
+| `--kui-chart-6` | `#8a9a1f` | `#8a9a1f` | Chart series 6: lines and their legend swatches, in order |
 
 ## Rules
 

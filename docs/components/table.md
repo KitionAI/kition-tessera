@@ -130,7 +130,7 @@ export default function Demo() {
 
 Records in rows and columns: `columns` say what each shows (`dataIndex`, `render`), `dataSource`
 holds the records. Pages through long lists, shows a spinner while loading and `emptyText` when
-empty, and can pin columns and the header.
+empty, and can pin columns, and the header over rows that scroll in a box of `maxHeight`.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -141,7 +141,7 @@ empty, and can pin columns and the header.
 | `pagination` | `TablePagination \| false` |  | Pages of `defaultPageSize` rows (10 by default); `false` shows every row. |
 | `size` | `'small' \| 'middle'` | `'middle'` | `small`: 36px rows for dense screens; `middle` (default): 44px. |
 | `emptyText` | `ReactNode` |  | Shown when there are no rows (an `Empty`). |
-| `sticky` | `boolean` |  | Keeps the header in view while the page scrolls. |
+| `maxHeight` | `number \| string` |  | The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view. |
 | `scrollX` | `number \| string` |  | The table's least width; it scrolls sideways in a narrower container. |
 | `onRow` | `(record: T, index: number) => HTMLAttributes<HTMLTableRowElement>` |  |  |
 | `rowSelection` | `TableSelection<T>` |  | Selects records with check boxes; selected rows are marked. Pair it with SelectionBar for their actions. |

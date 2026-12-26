@@ -10,11 +10,21 @@ is listed under **Changed** with how to move.
 
 - `Dialog` `previewsBehind`: the page behind is blocked and not dimmed, for a dialog whose effect
   shows on the canvas while it is open.
+- `Table` `maxHeight`: past it the rows scroll in the table's own box and the header stays in view.
+
+### Changed
+
+- `Table` has no `sticky`: it never kept the header in view, since the table's own box took the
+  header along when the page scrolled. Give the table a `maxHeight`.
+- The six chart colours (`--kui-chart-1` to `--kui-chart-6`, light and dark) are told apart by their
+  neighbours, also with red-green colour blindness: orange and red were nearly one colour.
 
 ### Fixed
 
 - `PreviewDialog` with a `preview` does not dim the page behind it: the preview on the canvas was a
   fifth darker than what OK gives.
+- `LineChart` and `BarChart` leave room for their longest value label: "2,000,000" lost its first
+  digits.
 - `PreviewDialog`: Preview off, OK and Cancel no longer wait for the preview being computed. `begin`
   and `update` take an `AbortSignal` that aborts at once; `end` still runs after the call in flight.
   A preview that began again after one that was told to stop stays on.

@@ -9533,7 +9533,7 @@
   "domProps": true
  },
  "Table": {
-  "description": "Records in rows and columns: `columns` say what each shows (`dataIndex`, `render`), `dataSource`\nholds the records. Pages through long lists, shows a spinner while loading and `emptyText` when\nempty, and can pin columns and the header.",
+  "description": "Records in rows and columns: `columns` say what each shows (`dataIndex`, `render`), `dataSource`\nholds the records. Pages through long lists, shows a spinner while loading and `emptyText` when\nempty, and can pin columns, and the header over rows that scroll in a box of `maxHeight`.",
   "props": [
    {
     "name": "columns",
@@ -9589,11 +9589,11 @@
     "doc": "Shown when there are no rows (an `Empty`)."
    },
    {
-    "name": "sticky",
-    "type": "boolean",
+    "name": "maxHeight",
+    "type": "number | string",
     "required": false,
     "default": null,
-    "doc": "Keeps the header in view while the page scrolls."
+    "doc": "The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view."
    },
    {
     "name": "scrollX",

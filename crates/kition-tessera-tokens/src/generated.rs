@@ -124,15 +124,15 @@ pub const KUI_PRESSED: &str = "color-mix(in srgb, var(--kit-text) 12%, transpare
 /// Chart series 1: lines and their legend swatches, in order
 pub const KUI_CHART_1: &str = "#5645d4";
 /// Chart series 2: lines and their legend swatches, in order
-pub const KUI_CHART_2: &str = "#0d74ce";
+pub const KUI_CHART_2: &str = "#0ea5a0";
 /// Chart series 3: lines and their legend swatches, in order
-pub const KUI_CHART_3: &str = "#18794e";
+pub const KUI_CHART_3: &str = "#e8692a";
 /// Chart series 4: lines and their legend swatches, in order
-pub const KUI_CHART_4: &str = "#ad5700";
+pub const KUI_CHART_4: &str = "#2b7fe0";
 /// Chart series 5: lines and their legend swatches, in order
-pub const KUI_CHART_5: &str = "#ce2c31";
+pub const KUI_CHART_5: &str = "#d9508a";
 /// Chart series 6: lines and their legend swatches, in order
-pub const KUI_CHART_6: &str = "#8145b5";
+pub const KUI_CHART_6: &str = "#8a9a1f";
 
 /// Every token: CSS variable, Paper value, dark value when it differs, and whether hosts send it.
 pub const TOKENS: &[Token] = &[
@@ -195,12 +195,12 @@ pub const TOKENS: &[Token] = &[
     Token { name: "--kui-danger-border", value: "color-mix(in srgb, var(--kit-danger) 30%, var(--kit-surface))", dark: None, khp: false },
     Token { name: "--kui-text-subtle", value: "#85827a", dark: Some("#7d838c"), khp: false },
     Token { name: "--kui-pressed", value: "color-mix(in srgb, var(--kit-text) 12%, transparent)", dark: None, khp: false },
-    Token { name: "--kui-chart-1", value: "#5645d4", dark: Some("#8b7ff0"), khp: false },
-    Token { name: "--kui-chart-2", value: "#0d74ce", dark: Some("#70b8ff"), khp: false },
-    Token { name: "--kui-chart-3", value: "#18794e", dark: Some("#3dd68c"), khp: false },
-    Token { name: "--kui-chart-4", value: "#ad5700", dark: Some("#ffca16"), khp: false },
-    Token { name: "--kui-chart-5", value: "#ce2c31", dark: Some("#ff9592"), khp: false },
-    Token { name: "--kui-chart-6", value: "#8145b5", dark: Some("#d19dff"), khp: false },
+    Token { name: "--kui-chart-1", value: "#5645d4", dark: Some("#9184f2"), khp: false },
+    Token { name: "--kui-chart-2", value: "#0ea5a0", dark: Some("#14a39c"), khp: false },
+    Token { name: "--kui-chart-3", value: "#e8692a", dark: Some("#e76624"), khp: false },
+    Token { name: "--kui-chart-4", value: "#2b7fe0", dark: Some("#338ced"), khp: false },
+    Token { name: "--kui-chart-5", value: "#d9508a", dark: Some("#e24d8b"), khp: false },
+    Token { name: "--kui-chart-6", value: "#8a9a1f", dark: Some("#8f9d2c"), khp: false },
 ];
 
 /// Every skin's Kit UI protocol theme tokens.

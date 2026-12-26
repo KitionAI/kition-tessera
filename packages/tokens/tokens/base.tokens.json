@@ -336,37 +336,37 @@
       "$type": "color",
       "$value": "#5645d4",
       "$description": "Chart series 1: lines and their legend swatches, in order",
-      "$extensions": { "ai.kition.tessera": { "dark": "#8b7ff0" } }
+      "$extensions": { "ai.kition.tessera": { "dark": "#9184f2" } }
     },
     "chart-2": {
       "$type": "color",
-      "$value": "#0d74ce",
+      "$value": "#0ea5a0",
       "$description": "Chart series 2: lines and their legend swatches, in order",
-      "$extensions": { "ai.kition.tessera": { "dark": "#70b8ff" } }
+      "$extensions": { "ai.kition.tessera": { "dark": "#14a39c" } }
     },
     "chart-3": {
       "$type": "color",
-      "$value": "#18794e",
+      "$value": "#e8692a",
       "$description": "Chart series 3: lines and their legend swatches, in order",
-      "$extensions": { "ai.kition.tessera": { "dark": "#3dd68c" } }
+      "$extensions": { "ai.kition.tessera": { "dark": "#e76624" } }
     },
     "chart-4": {
       "$type": "color",
-      "$value": "#ad5700",
+      "$value": "#2b7fe0",
       "$description": "Chart series 4: lines and their legend swatches, in order",
-      "$extensions": { "ai.kition.tessera": { "dark": "#ffca16" } }
+      "$extensions": { "ai.kition.tessera": { "dark": "#338ced" } }
     },
     "chart-5": {
       "$type": "color",
-      "$value": "#ce2c31",
+      "$value": "#d9508a",
       "$description": "Chart series 5: lines and their legend swatches, in order",
-      "$extensions": { "ai.kition.tessera": { "dark": "#ff9592" } }
+      "$extensions": { "ai.kition.tessera": { "dark": "#e24d8b" } }
     },
     "chart-6": {
       "$type": "color",
-      "$value": "#8145b5",
+      "$value": "#8a9a1f",
       "$description": "Chart series 6: lines and their legend swatches, in order",
-      "$extensions": { "ai.kition.tessera": { "dark": "#d19dff" } }
+      "$extensions": { "ai.kition.tessera": { "dark": "#8f9d2c" } }
     }
   }
 }

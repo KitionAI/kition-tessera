@@ -309,8 +309,8 @@ export type TableProps<T> = {
   size?: 'small' | 'middle'
   /** Shown when there are no rows (an `Empty`). */
   emptyText?: ReactNode
-  /** Keeps the header in view while the page scrolls. */
-  sticky?: boolean
+  /** The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view. */
+  maxHeight?: number | string
   /** The table's least width; it scrolls sideways in a narrower container. */
   scrollX?: number | string
   onRow?: (record: T, index: number) => HTMLAttributes<HTMLTableRowElement>
@@ -360,9 +360,9 @@ function pinOffsets<T>(columns: readonly TableColumn<T>[]): (CSSProperties | und
 /**
  * Records in rows and columns: `columns` say what each shows (`dataIndex`, `render`), `dataSource`
  * holds the records. Pages through long lists, shows a spinner while loading and `emptyText` when
- * empty, and can pin columns and the header.
+ * empty, and can pin columns, and the header over rows that scroll in a box of `maxHeight`.
  */
-export function Table<T>({ columns, dataSource, rowKey, loading, pagination, size = 'middle', emptyText, sticky, scrollX, onRow, rowSelection, rowActions, caption, className, testId }: TableProps<T>) {
+export function Table<T>({ columns, dataSource, rowKey, loading, pagination, size = 'middle', emptyText, maxHeight, scrollX, onRow, rowSelection, rowActions, caption, className, testId }: TableProps<T>) {
   const t = useStrings()
   const rows = dataSource ?? []
   const paged = pagination !== false
@@ -392,8 +392,8 @@ export function Table<T>({ columns, dataSource, rowKey, loading, pagination, siz
   const span = columns.length + (rowSelection ? 1 : 0) + (rowActions ? 1 : 0)
   const cellClass = (column: TableColumn<T>) => join(column.className, column.ellipsis && 'kui-table-ellipsis', column.fixed && 'kui-table-pinned')
   return (
-    <div className={join('kui-table', className)} data-size={size} data-sticky={sticky || undefined} data-testid={testId}>
-      <div className="kui-table-scroll" aria-busy={loading || undefined}>
+    <div className={join('kui-table', className)} data-size={size} data-sticky={maxHeight !== undefined || undefined} data-testid={testId}>
+      <div className="kui-table-scroll" style={maxHeight !== undefined ? { maxHeight } : undefined} aria-busy={loading || undefined}>
         <table style={scrollX !== undefined ? { minWidth: scrollX } : undefined}>
           {caption ? <caption>{caption}</caption> : null}
           <colgroup>

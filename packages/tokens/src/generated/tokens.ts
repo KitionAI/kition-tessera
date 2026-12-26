@@ -72,12 +72,12 @@ export const TOKENS: readonly Token[] = [
   { name: "--kui-danger-border", type: "color", value: "color-mix(in srgb, var(--kit-danger) 30%, var(--kit-surface))", dark: null, khp: false, description: "Danger's border on its soft background, or around an invalid field" },
   { name: "--kui-text-subtle", type: "color", value: "#85827a", dark: "#7d838c", khp: false, description: "A third text level after --kit-text and --kit-text-muted: captions, counts, hints (at least 3:1; not for text a person must read to act)" },
   { name: "--kui-pressed", type: "color", value: "color-mix(in srgb, var(--kit-text) 12%, transparent)", dark: null, khp: false, description: "A control held down, or a toggle pressed in a neutral tone: one step past --kui-hover" },
-  { name: "--kui-chart-1", type: "color", value: "#5645d4", dark: "#8b7ff0", khp: false, description: "Chart series 1: lines and their legend swatches, in order" },
-  { name: "--kui-chart-2", type: "color", value: "#0d74ce", dark: "#70b8ff", khp: false, description: "Chart series 2: lines and their legend swatches, in order" },
-  { name: "--kui-chart-3", type: "color", value: "#18794e", dark: "#3dd68c", khp: false, description: "Chart series 3: lines and their legend swatches, in order" },
-  { name: "--kui-chart-4", type: "color", value: "#ad5700", dark: "#ffca16", khp: false, description: "Chart series 4: lines and their legend swatches, in order" },
-  { name: "--kui-chart-5", type: "color", value: "#ce2c31", dark: "#ff9592", khp: false, description: "Chart series 5: lines and their legend swatches, in order" },
-  { name: "--kui-chart-6", type: "color", value: "#8145b5", dark: "#d19dff", khp: false, description: "Chart series 6: lines and their legend swatches, in order" },
+  { name: "--kui-chart-1", type: "color", value: "#5645d4", dark: "#9184f2", khp: false, description: "Chart series 1: lines and their legend swatches, in order" },
+  { name: "--kui-chart-2", type: "color", value: "#0ea5a0", dark: "#14a39c", khp: false, description: "Chart series 2: lines and their legend swatches, in order" },
+  { name: "--kui-chart-3", type: "color", value: "#e8692a", dark: "#e76624", khp: false, description: "Chart series 3: lines and their legend swatches, in order" },
+  { name: "--kui-chart-4", type: "color", value: "#2b7fe0", dark: "#338ced", khp: false, description: "Chart series 4: lines and their legend swatches, in order" },
+  { name: "--kui-chart-5", type: "color", value: "#d9508a", dark: "#e24d8b", khp: false, description: "Chart series 5: lines and their legend swatches, in order" },
+  { name: "--kui-chart-6", type: "color", value: "#8a9a1f", dark: "#8f9d2c", khp: false, description: "Chart series 6: lines and their legend swatches, in order" },
 ]
 
 export const KHP_TOKENS: readonly KhpTokenName[] = ["--kit-font-sans", "--kit-font-mono", "--kit-surface", "--kit-surface-muted", "--kit-canvas", "--kit-text", "--kit-text-muted", "--kit-border", "--kit-primary", "--kit-primary-text", "--kit-primary-soft", "--kit-danger", "--kit-radius-control", "--kit-radius-card", "--kit-shadow-card"]

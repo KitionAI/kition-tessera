@@ -5,7 +5,7 @@
  * (`--kui-chart-1` … `--kui-chart-6`) or a colour of the caller's, with a legend and a readout of
  * the values under the pointer.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useStrings } from './context'
 
 function join(...names: (string | undefined | false)[]) {
@@ -90,7 +90,19 @@ type CartesianProps<T> = {
   testId?: string
 }
 
+/** `left` is the least: a long value label takes the width it needs. */
 const MARGIN = { top: 12, right: 16, bottom: 28, left: 48 }
+
+/** The width of the widest value label beside the axis, measured as it is drawn. */
+function useTickWidth(box: RefObject<HTMLDivElement | null>, labels: readonly string[], width: number): number {
+  const [widest, setWidest] = useState(0)
+  const drawn = labels.join('\n')
+  useLayoutEffect(() => {
+    const texts = box.current?.querySelectorAll<SVGTextElement>('.kui-chart-grid text') ?? []
+    setWidest(Math.max(0, ...Array.from(texts, (text) => text.getComputedTextLength?.() ?? 0)))
+  }, [box, drawn, width])
+  return widest
+}
 
 type CartesianLayout = {
   xAt: (index: number) => number
@@ -113,13 +125,16 @@ function Cartesian<T>({ props, kind, children }: { props: CartesianProps<T>; kin
   const ticks = props.integers ? all.filter(Number.isInteger) : all
   const width = size.width
   const total = height === 'fill' ? size.height : height
-  const plotWidth = width - MARGIN.left - MARGIN.right
+  const tickLabels = categories.length ? ticks.map(formatY) : []
+  // 8px between a label and the axis, 4px before it; a narrow chart keeps half its width for the plot.
+  const left = Math.max(MARGIN.left, Math.min(Math.ceil(useTickWidth(box, tickLabels, width)) + 12, width / 2))
+  const plotWidth = width - left - MARGIN.right
   const plotHeight = total - MARGIN.top - MARGIN.bottom
   const low = ticks[0]
   const high = ticks[ticks.length - 1]
   // Bars sit in bands, their points at band centres; a line spreads its points edge to edge.
   const band = categories.length ? plotWidth / categories.length : plotWidth
-  const xAt = (index: number) => (kind === 'bar' ? MARGIN.left + band * (index + 0.5) : MARGIN.left + (categories.length <= 1 ? plotWidth / 2 : (index / (categories.length - 1)) * plotWidth))
+  const xAt = (index: number) => (kind === 'bar' ? left + band * (index + 0.5) : left + (categories.length <= 1 ? plotWidth / 2 : (index / (categories.length - 1)) * plotWidth))
   const yAt = (value: number) => MARGIN.top + plotHeight - ((value - low) / (high - low || 1)) * plotHeight
   // At most one label per 72px.
   const labelEvery = Math.max(1, Math.ceil(categories.length / Math.max(1, Math.floor(plotWidth / 72))))
@@ -147,17 +162,17 @@ function Cartesian<T>({ props, kind, children }: { props: CartesianProps<T>; kin
             aria-label={label}
             onPointerMove={(event) => {
               const rect = event.currentTarget.getBoundingClientRect()
-              const x = event.clientX - rect.left - MARGIN.left
+              const x = event.clientX - rect.left - left
               const index = kind === 'bar' ? Math.floor(x / band) : categories.length <= 1 ? 0 : Math.round((x / plotWidth) * (categories.length - 1))
               setHover(Math.max(0, Math.min(categories.length - 1, index)))
             }}
             onPointerLeave={() => setHover(null)}
           >
-            {ticks.map((tick) => (
+            {ticks.map((tick, index) => (
               <g key={tick} className="kui-chart-grid">
-                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={yAt(tick)} y2={yAt(tick)} />
-                <text x={MARGIN.left - 8} y={yAt(tick)} textAnchor="end" dominantBaseline="middle">
-                  {formatY(tick)}
+                <line x1={left} x2={width - MARGIN.right} y1={yAt(tick)} y2={yAt(tick)} />
+                <text x={left - 8} y={yAt(tick)} textAnchor="end" dominantBaseline="middle">
+                  {tickLabels[index]}
                 </text>
               </g>
             ))}

@@ -3214,7 +3214,7 @@ export default function Demo() {
 
 Records in rows and columns: `columns` say what each shows (`dataIndex`, `render`), `dataSource`
 holds the records. Pages through long lists, shows a spinner while loading and `emptyText` when
-empty, and can pin columns and the header.
+empty, and can pin columns, and the header over rows that scroll in a box of `maxHeight`.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -3225,7 +3225,7 @@ empty, and can pin columns and the header.
 | `pagination` | `TablePagination \| false` |  | Pages of `defaultPageSize` rows (10 by default); `false` shows every row. |
 | `size` | `'small' \| 'middle'` | `'middle'` | `small`: 36px rows for dense screens; `middle` (default): 44px. |
 | `emptyText` | `ReactNode` |  | Shown when there are no rows (an `Empty`). |
-| `sticky` | `boolean` |  | Keeps the header in view while the page scrolls. |
+| `maxHeight` | `number \| string` |  | The greatest height of the rows with their header (px, or a CSS length): past it they scroll in the table's own box and the header stays in view. |
 | `scrollX` | `number \| string` |  | The table's least width; it scrolls sideways in a narrower container. |
 | `onRow` | `(record: T, index: number) => HTMLAttributes<HTMLTableRowElement>` |  |  |
 | `rowSelection` | `TableSelection<T>` |  | Selects records with check boxes; selected rows are marked. Pair it with SelectionBar for their actions. |
@@ -11246,11 +11246,11 @@ const theme = skinTheme('graphite') // { colorScheme, tokens }, ready to send as
 | `--kui-text-subtle` | `#85827a` | `#85827a` | A third text level after --kit-text and --kit-text-muted: captions, counts, hints (at least 3:1; not for text a person must read to act) |
 | `--kui-pressed` | `color-mix(in srgb, var(--kit-text) 12%, transparent)` | `color-mix(in srgb, var(--kit-text) 12%, transparent)` | A control held down, or a toggle pressed in a neutral tone: one step past --kui-hover |
 | `--kui-chart-1` | `#5645d4` | `#5645d4` | Chart series 1: lines and their legend swatches, in order |
-| `--kui-chart-2` | `#0d74ce` | `#0d74ce` | Chart series 2: lines and their legend swatches, in order |
-| `--kui-chart-3` | `#18794e` | `#18794e` | Chart series 3: lines and their legend swatches, in order |
-| `--kui-chart-4` | `#ad5700` | `#ad5700` | Chart series 4: lines and their legend swatches, in order |
-| `--kui-chart-5` | `#ce2c31` | `#ce2c31` | Chart series 5: lines and their legend swatches, in order |
-| `--kui-chart-6` | `#8145b5` | `#8145b5` | Chart series 6: lines and their legend swatches, in order |
+| `--kui-chart-2` | `#0ea5a0` | `#0ea5a0` | Chart series 2: lines and their legend swatches, in order |
+| `--kui-chart-3` | `#e8692a` | `#e8692a` | Chart series 3: lines and their legend swatches, in order |
+| `--kui-chart-4` | `#2b7fe0` | `#2b7fe0` | Chart series 4: lines and their legend swatches, in order |
+| `--kui-chart-5` | `#d9508a` | `#d9508a` | Chart series 5: lines and their legend swatches, in order |
+| `--kui-chart-6` | `#8a9a1f` | `#8a9a1f` | Chart series 6: lines and their legend swatches, in order |
 
 ### Rules
 

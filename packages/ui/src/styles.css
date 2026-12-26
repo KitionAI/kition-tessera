@@ -5730,9 +5730,11 @@ div.kui-divider::after {
   min-width: 0;
 }
 
+/* The table scrolls sideways here, so this is also the box its header sticks to: the header stays in
+   view only over rows that scroll in it (`maxHeight`), never while the page scrolls. */
 .kui-table-scroll {
   position: relative;
-  overflow-x: auto;
+  overflow: auto;
 }
 
 .kui-table table {

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -94,6 +97,33 @@ describe('Table', () => {
     expect(valueAt({ a: { b: [1, 2] } }, ['a', 'b', 1])).toBe(2)
     expect(valueAt({ a: 1 }, 'a')).toBe(1)
     expect(valueAt(null, 'a')).toBeUndefined()
+  })
+})
+
+describe('Table with a maximum height', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'styles.css'), 'utf8')
+
+  it('scrolls its rows in its own box, under a header that sticks to that box', () => {
+    const style = document.createElement('style')
+    style.textContent = css
+    document.head.append(style)
+    const header = (out: HTMLElement) => getComputedStyle(out.querySelectorAll('thead th')[1])
+    try {
+      const out = render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} maxHeight={320} />)
+      const box = out.querySelector<HTMLElement>('.kui-table-scroll')!
+      expect(box.contains(out.querySelector('thead'))).toBe(true)
+      expect(getComputedStyle(box).maxHeight).toBe('320px')
+      expect(getComputedStyle(box).overflow).toBe('auto')
+      expect(header(out).position).toBe('sticky')
+      expect(header(out).top).toBe('0px')
+      act(() => root!.render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} maxHeight="60vh" />))
+      expect(box.style.maxHeight).toBe('60vh')
+      act(() => root!.render(<Table columns={columns} dataSource={rows} rowKey="id" pagination={false} />))
+      expect(box.style.maxHeight).toBe('')
+      expect(header(out).position).not.toBe('sticky')
+    } finally {
+      style.remove()
+    }
   })
 })
 

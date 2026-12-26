@@ -123,6 +123,42 @@ describe('tokens', () => {
     }
   })
 
+  it('keeps neighbouring chart colours apart, for full colour vision and for red-green colour blindness', () => {
+    // What a person sees of a linear sRGB colour (Machado, Oliveira and Fernandes 2009, full severity).
+    const vision = {
+      'full colour vision': [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+      protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+      deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+    }
+    const linear = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    // Oklab, where equal distances look equally far apart.
+    const oklab = ([r, g, b]: number[]) => {
+      const [l, m, s] = [
+        0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+        0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+        0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+      ].map(Math.cbrt)
+      return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+    }
+    const distance = (a: string, b: string, matrix: number[][]) => {
+      const seen = (hex: string) => oklab(matrix.map((row) => Math.min(1, Math.max(0, row.reduce((sum, share, i) => sum + share * linear(hex)[i], 0)))))
+      const [p, q] = [seen(a), seen(b)]
+      return 100 * Math.hypot(...p.map((c, i) => c - q[i]))
+    }
+    const palette = TOKENS.filter((token) => token.name.startsWith('--kui-chart-'))
+    expect(palette).toHaveLength(6)
+    for (const scheme of ['light', 'dark'] as const) {
+      const colors = palette.map((token) => (scheme === 'dark' ? token.dark! : token.value))
+      for (const [who, matrix] of Object.entries(vision)) {
+        // The sixth series is followed by the first again.
+        colors.forEach((color, i) => {
+          const next = colors[(i + 1) % colors.length]
+          expect(distance(color, next, matrix), `${scheme}, ${who}: ${color} beside ${next}`).toBeGreaterThanOrEqual(who === 'full colour vision' ? 15 : 8)
+        })
+      }
+    }
+  })
+
   it('hands out copies of a skin theme', () => {
     const theme = skinTheme('paper')!
     theme.tokens['--kit-primary'] = '#000000'
