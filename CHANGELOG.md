@@ -32,7 +32,8 @@ is listed under **Changed** with how to move.
   A preview that began again after one that was told to stop stays on, and one turned off before it
   could begin does not begin.
 - `PreviewDialog` ends the preview it began when the kit takes `preview` away. It called the `end` of
-  a preview that was no longer there, and the effect stayed in the document.
+  a preview that was no longer there, and the effect stayed in the document. A preview that was turned off ends
+  through its own calls too when the kit gives another before that end runs.
 
 ## 0.2.2026122601
 

@@ -101,7 +101,7 @@ function draftKey(draft: unknown): unknown {
 
 type Report = { status: (status: PreviewStatus) => void; beginFailed: (error: string) => void }
 
-/** One turn of the preview, from `begin` to its `end`: aborted when it ends, and the kit's side of it, which each drawing of the dialog renews. */
+/** One turn of the preview, from `begin` to its `end`: aborted when it ends, and the kit's side of it, which each drawing of the dialog renews until then. */
 type Turn = { abort: AbortController; side: { kit?: PreviewDialogPreview } }
 
 /**
@@ -177,6 +177,8 @@ function previewRunner(report: Report) {
       const turn = open
       turn.abort.abort()
       open = null
+      // What the kit gives from now on is for the next turn: this one ends through its own calls.
+      side = { ...side }
       stale = false
       return enqueue(async () => {
         if (started === turn) {

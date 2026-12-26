@@ -671,6 +671,27 @@ describe('PreviewDialog', () => {
     expect(api.calls.at(-1)).toBe('sharpen end:')
   })
 
+  it('ends a preview that was turned off with its own calls, when the kit gives another before that end runs', async () => {
+    const api = fakePreview()
+    const kit = (name: string, draft: number) => ({ begin: () => api.step(`${name} begin`, ''), update: () => api.step(`${name} update`, ''), end: () => api.step(`${name} end`, ''), draft })
+    render(<Harness preview={kit('blur', 1)} />)
+    await flush()
+    api.hold(true)
+    act(() => roots[0].render(<Harness preview={kit('blur', 2)} />))
+    await flush()
+    act(() => toggle()!.click())
+    act(() => roots[0].render(<Harness preview={kit('sharpen', 1)} />))
+    api.hold(false)
+    api.waits[0].resolve()
+    await flush()
+    expect(api.calls).toEqual(['blur begin:', 'blur update:', 'blur end:'])
+    act(() => toggle()!.click())
+    await flush()
+    act(() => cancel().click())
+    await flush()
+    expect(api.calls.slice(3)).toEqual(['sharpen begin:', 'sharpen end:'])
+  })
+
   it('updates and ends through the preview the kit gives now, when it gave another during an update', async () => {
     const api = fakePreview()
     const kit = (name: string, draft: number) => ({ begin: () => api.step(`${name} begin`, ''), update: () => api.step(`${name} update`, ''), end: () => api.step(`${name} end`, ''), draft })
