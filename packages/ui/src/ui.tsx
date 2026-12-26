@@ -2493,6 +2493,11 @@ export type DialogProps = {
    * `false` the page stays usable: no backdrop, and the editor keeps its keys.
    */
   modal?: boolean
+  /**
+   * What the dialog changes shows on the page behind it while it is open (a colour adjustment on the
+   * canvas): the page is blocked as ever and not dimmed, so it has the colours OK gives.
+   */
+  previewsBehind?: boolean
   uiId?: string
   /** Its test id; its parts take `${testId}-close` and `${testId}-fold`. */
   testId?: string
@@ -2570,6 +2575,7 @@ export function Dialog({
   onClose,
   onEscape,
   modal = true,
+  previewsBehind = false,
   uiId,
   testId,
   position,
@@ -2661,6 +2667,7 @@ export function Dialog({
   const dialog = (
     <div
       className={modal ? 'kui-dialog-backdrop' : 'kui-dialog-layer'}
+      data-previews-behind={(modal && previewsBehind) || undefined}
       data-placement={placement && placement !== 'center' ? placement : undefined}
       style={layerStyle}
       onPointerDown={modal && dismissible ? (event) => event.target === event.currentTarget && onClose() : undefined}

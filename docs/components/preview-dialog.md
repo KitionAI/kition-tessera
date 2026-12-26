@@ -46,7 +46,7 @@ export default function Demo() {
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `title` (required) | `string` |  |  |
-| `preview` | `PreviewDialogPreview` |  | Shows the Preview check box (on at first) when given; without it the dialog behaves as `Dialog`. |
+| `preview` | `PreviewDialogPreview` |  | Shows the Preview check box (on at first) when given, and leaves the page behind undimmed; without it the dialog behaves as `Dialog`. |
 | `okLabel` | `string` |  |  |
 | `okDisabled` | `boolean` | `false` |  |
 | `hideOk` | `boolean` | `false` | Draws no OK: one button (Cancel, named by `cancelLabel`) for a dialog that only shows information. |

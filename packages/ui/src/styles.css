@@ -1496,6 +1496,11 @@ select.kui-ribbon-field:disabled {
   background: rgba(15, 15, 15, 0.2);
 }
 
+/* The canvas behind shows what the dialog does (`previewsBehind`): it keeps its own colours. */
+.kui-dialog-backdrop[data-previews-behind] {
+  background: transparent;
+}
+
 /* `takeFocus` with nothing to focus in it: the dialog itself holds the keyboard, unmarked. */
 .kui-dialog[tabindex='-1']:focus {
   outline: none;

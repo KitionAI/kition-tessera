@@ -39,7 +39,7 @@ export type PreviewDialogPreview = {
 
 export type PreviewDialogProps = {
   title: string
-  /** Shows the Preview check box (on at first) when given; without it the dialog behaves as `Dialog`. */
+  /** Shows the Preview check box (on at first) when given, and leaves the page behind undimmed; without it the dialog behaves as `Dialog`. */
   preview?: PreviewDialogPreview
   okLabel?: string
   okDisabled?: boolean
@@ -413,6 +413,7 @@ export function PreviewDialog({
       onClose={cancel}
       onEscape={onEscape}
       modal={modal}
+      previewsBehind={hasPreview}
       uiId={uiId}
       testId={testId}
       position={position}

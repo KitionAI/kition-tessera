@@ -182,6 +182,7 @@ Escape closes the newest one only, after any menu or popover open above it.
 | `onClose` (required) | `() => void` |  |  |
 | `onEscape` | `(event: KeyboardEvent) => void` |  | Called for Escape in place of `onClose` (a dialog that lets a field keep its own Escape). |
 | `modal` | `boolean` | `true` | Blocks the page behind a backdrop (the default), where a press outside closes it. With `false` the page stays usable: no backdrop, and the editor keeps its keys. |
+| `previewsBehind` | `boolean` | `false` | What the dialog changes shows on the page behind it while it is open (a colour adjustment on the canvas): the page is blocked as ever and not dimmed, so it has the colours OK gives. |
 | `uiId` | `string` |  |  |
 | `testId` | `string` |  | Its test id; its parts take `${testId}-close` and `${testId}-fold`. |
 | `position` | `{ x: number; y: number } \| null` |  | Where the dialog's top left sits in the window (with `onMove`); null or absent: where the layout puts it. |

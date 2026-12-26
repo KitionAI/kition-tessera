@@ -6,8 +6,15 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Added
+
+- `Dialog` `previewsBehind`: the page behind is blocked and not dimmed, for a dialog whose effect
+  shows on the canvas while it is open.
+
 ### Fixed
 
+- `PreviewDialog` with a `preview` does not dim the page behind it: the preview on the canvas was a
+  fifth darker than what OK gives.
 - `PreviewDialog`: Preview off, OK and Cancel no longer wait for the preview being computed. `begin`
   and `update` take an `AbortSignal` that aborts at once; `end` still runs after the call in flight.
   A preview that began again after one that was told to stop stays on.

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, useRef, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +9,7 @@ import { Modal, ModalContent, ModalTitle, Popover, PopoverAnchor, PopoverContent
 import { ContextMenu, Dialog, MenuButton, MenuItem } from './ui'
 import { ComboInput } from './ComboInput'
 import { DropPanel } from './DropPanel'
+import { PreviewDialog } from './PreviewDialog'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 globalThis.ResizeObserver ??= class {
@@ -653,6 +656,37 @@ describe('Dialog', () => {
     expect(dialog.getAttribute('style')).toBeNull()
     expect(dialog.parentElement?.className).toBe('kui-dialog-backdrop')
     expect(dialog.querySelector('.kui-dialog-actions')).not.toBeNull()
+  })
+})
+
+describe('the page behind a modal dialog', () => {
+  /** The colour drawn over the page, by the stylesheet itself. */
+  const cover = (node: ReactNode) => {
+    render(node)
+    const css = document.createElement('style')
+    css.textContent = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    document.head.append(css)
+    try {
+      const backdrop = document.querySelector('.kui-dialog-backdrop')!
+      const { position, backgroundColor } = getComputedStyle(backdrop)
+      return { position, backgroundColor }
+    } finally {
+      css.remove()
+    }
+  }
+  const nothing = () => undefined
+
+  it('is dimmed, and covered but not dimmed when it shows what the dialog does', () => {
+    expect(cover(<Dialog title="Image size" onClose={nothing}>{null}</Dialog>)).toEqual({ position: 'fixed', backgroundColor: 'rgba(15, 15, 15, 0.2)' })
+    act(() => roots.pop()!.unmount())
+    expect(cover(<Dialog title="Levels" previewsBehind onClose={nothing}>{null}</Dialog>)).toEqual({ position: 'fixed', backgroundColor: 'rgba(0, 0, 0, 0)' })
+  })
+
+  it('is not dimmed under a PreviewDialog with a preview', () => {
+    const preview = { begin: nothing, update: nothing, end: nothing, draft: 0 }
+    expect(cover(<PreviewDialog title="Blur" preview={preview} onOk={nothing} onCancel={nothing}>{null}</PreviewDialog>).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    act(() => roots.pop()!.unmount())
+    expect(cover(<PreviewDialog title="Speed" onOk={nothing} onCancel={nothing}>{null}</PreviewDialog>).backgroundColor).toBe('rgba(15, 15, 15, 0.2)')
   })
 })
 

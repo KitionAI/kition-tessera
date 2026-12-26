@@ -2649,6 +2649,13 @@
     "doc": "Blocks the page behind a backdrop (the default), where a press outside closes it. With\n`false` the page stays usable: no backdrop, and the editor keeps its keys."
    },
    {
+    "name": "previewsBehind",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "doc": "What the dialog changes shows on the page behind it while it is open (a colour adjustment on the\ncanvas): the page is blocked as ever and not dimmed, so it has the colours OK gives."
+   },
+   {
     "name": "uiId",
     "type": "string",
     "required": false,
@@ -7705,7 +7712,7 @@
     "type": "PreviewDialogPreview",
     "required": false,
     "default": null,
-    "doc": "Shows the Preview check box (on at first) when given; without it the dialog behaves as `Dialog`."
+    "doc": "Shows the Preview check box (on at first) when given, and leaves the page behind undimmed; without it the dialog behaves as `Dialog`."
    },
    {
     "name": "okLabel",
