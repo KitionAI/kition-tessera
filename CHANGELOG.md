@@ -6,6 +6,12 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Fixed
+
+- `PreviewDialog`: Preview off, OK and Cancel no longer wait for the preview being computed. `begin`
+  and `update` take an `AbortSignal` that aborts at once; `end` still runs after the call in flight.
+  A preview that began again after one that was told to stop stays on.
+
 ## 0.2.2026122601
 
 ### Added

@@ -5,7 +5,7 @@
  * is held, when the dialog can reset). It knows nothing of what a preview draws or how: the kit
  * gives it `begin`, `update`, and `end`, which reach the engine's worker through the kit's session.
  * Calls run one at a time and the latest draft wins; Cancel, Escape, OK, turning Preview off, and
- * unmounting each end an open preview exactly once.
+ * unmounting each end an open preview exactly once, and tell a call still running to stop.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { useStrings } from './context'
@@ -15,10 +15,14 @@ import { Button, Dialog } from './ui'
 export type PreviewStatus = 'idle' | 'pending' | { error: string }
 
 export type PreviewDialogPreview = {
-  /** Starts the preview from the document, with the current draft. */
-  begin: () => Promise<void> | void
-  /** Shows the current draft in the open preview. */
-  update: () => Promise<void> | void
+  /**
+   * Starts the preview from the document, with the current draft. `signal` aborts as soon as the
+   * preview is over (Preview off, OK, Cancel, unmount): stop then, and return or throw; what it
+   * throws is no error to show. `end` follows, unless `begin` threw: it left nothing to drop.
+   */
+  begin: (signal: AbortSignal) => Promise<void> | void
+  /** Shows the current draft in the open preview; `signal` as for `begin`. A newer draft does not abort it: the next `update` shows that one. */
+  update: (signal: AbortSignal) => Promise<void> | void
   /** Drops the preview. */
   end: () => Promise<void> | void
   /**
@@ -99,10 +103,13 @@ type Report = { status: (status: PreviewStatus) => void; beginFailed: (error: st
 
 /**
  * The preview's calls, one at a time: a change while a call runs marks the preview stale, and one
- * update with the latest draft runs once the queue is empty. `end` waits for the call in flight.
+ * update with the latest draft runs once the queue is empty. `end` aborts the call in flight, then
+ * waits for it.
  */
 function previewRunner(api: () => PreviewDialogPreview | undefined, report: Report) {
   let open = false
+  // Aborted when the open preview ends: the call in flight need not go on.
+  let life = new AbortController()
   // Whether the kit's preview exists: a begin went through and no end has run since.
   let started = false
   let stale = false
@@ -121,12 +128,13 @@ function previewRunner(api: () => PreviewDialogPreview | undefined, report: Repo
   }
   const update = async () => {
     if (!open || !started) return
+    const { signal } = life
     report.status('pending')
     try {
-      await api()?.update()
+      await api()?.update(signal)
       report.status('idle')
     } catch (error) {
-      report.status({ error: errorText(error) })
+      report.status(signal.aborted ? 'idle' : { error: errorText(error) })
     }
   }
   const begin = async () => {
@@ -134,13 +142,14 @@ function previewRunner(api: () => PreviewDialogPreview | undefined, report: Repo
     // Begin reads the latest draft, so changes made before it are in it.
     stale = false
     report.status('pending')
+    const { signal } = life
     try {
-      await api()?.begin()
+      await api()?.begin(signal)
       started = true
       report.status('idle')
     } catch (error) {
       report.status('idle')
-      if (open) {
+      if (!signal.aborted) {
         open = false
         report.beginFailed(errorText(error))
       }
@@ -151,6 +160,7 @@ function previewRunner(api: () => PreviewDialogPreview | undefined, report: Repo
     begin() {
       if (open) return
       open = true
+      life = new AbortController()
       void enqueue(begin)
     },
     change() {
@@ -162,6 +172,7 @@ function previewRunner(api: () => PreviewDialogPreview | undefined, report: Repo
       if (!open) return tail
       open = false
       stale = false
+      life.abort()
       return enqueue(async () => {
         if (!started) return
         started = false

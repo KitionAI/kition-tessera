@@ -569,6 +569,57 @@ describe('PreviewDialog', () => {
     expect(errors).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['Preview is turned off', () => toggle()!.click()],
+    ['OK is pressed', () => ok().click()],
+    ['Cancel is pressed', () => cancel().click()],
+    ['it unmounts', () => {
+      roots[0].unmount()
+      roots = []
+    }],
+  ])('tells the update in flight to stop at once when %s, and ends the preview once it has', async (_, leave) => {
+    const calls: string[] = []
+    const signals: AbortSignal[] = []
+    const preview = (draft: number): PreviewDialogProps['preview'] => ({
+      begin: (signal) => void signals.push(signal),
+      // A slow filter, which stops where it is when it is told to.
+      update: (signal) => {
+        signals.push(signal)
+        calls.push('update')
+        return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('stopped'))))
+      },
+      end: () => void calls.push('end'),
+      draft,
+    })
+    render(<Harness preview={preview(1)} />)
+    await flush()
+    act(() => roots[0].render(<Harness preview={preview(2)} />))
+    await flush()
+    expect(calls).toEqual(['update'])
+    expect(signals.map((signal) => signal.aborted)).toEqual([false, false])
+    act(leave)
+    expect(signals.every((signal) => signal.aborted)).toBe(true)
+    await flush()
+    expect(calls).toEqual(['update', 'end'])
+    // It stopped because it was told to: no error to show.
+    expect(byTest('preview-dialog-status')).toBeNull()
+    expect(byTest('preview-dialog-notice')).toBeNull()
+  })
+
+  it('begins again after a begin that was told to stop and threw', async () => {
+    const api = fakePreview()
+    api.hold(true)
+    render(<Harness api={api} />)
+    await flush()
+    act(() => toggle()!.click())
+    act(() => toggle()!.click())
+    api.waits[0].reject(new Error('stopped'))
+    await flush()
+    expect(api.calls).toEqual(['begin:a', 'begin:a'])
+    expect(toggle()!.checked).toBe(true)
+    expect(byTest('preview-dialog-notice')).toBeNull()
+  })
+
   it('keeps the dialog and its preview open after OK with keepOpen (Find)', async () => {
     const api = fakePreview()
     const onOk = vi.fn()
