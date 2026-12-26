@@ -101,17 +101,20 @@ function draftKey(draft: unknown): unknown {
 
 type Report = { status: (status: PreviewStatus) => void; beginFailed: (error: string) => void }
 
+/** One turn of the preview, from `begin` to its `end`: aborted when it ends, and the kit's side of it, which each drawing of the dialog renews. */
+type Turn = { abort: AbortController; side: { kit?: PreviewDialogPreview } }
+
 /**
  * The preview's calls, one at a time: a change while a call runs marks the preview stale, and one
  * update with the latest draft runs once the queue is empty. `end` aborts the call in flight, then
- * waits for it.
+ * waits for it. A call belongs to the turn it was made for: one still waiting when its turn ends is
+ * not made, and what it answers says nothing of the turn begun since.
  */
-function previewRunner(api: () => PreviewDialogPreview | undefined, report: Report) {
-  let open = false
-  // Aborted when the open preview ends: the call in flight need not go on.
-  let life = new AbortController()
-  // Whether the kit's preview exists: a begin went through and no end has run since.
-  let started = false
+function previewRunner(report: Report) {
+  let side: Turn['side'] = {}
+  let open: Turn | null = null
+  // The turn whose begin went through and whose end has not run.
+  let started: Turn | null = null
   let stale = false
   let pending = 0
   let tail: Promise<void> = Promise.resolve()
@@ -121,73 +124,74 @@ function previewRunner(api: () => PreviewDialogPreview | undefined, report: Repo
       pending -= 1
       if (pending === 0 && stale && open) {
         stale = false
-        void enqueue(update)
+        void enqueue(update(open))
       }
     })
     return tail
   }
-  const update = async () => {
-    if (!open || !started) return
-    const { signal } = life
+  const update = (turn: Turn) => async () => {
+    if (turn !== open || turn !== started) return
     report.status('pending')
     try {
-      await api()?.update(signal)
-      report.status('idle')
+      await turn.side.kit?.update(turn.abort.signal)
+      if (turn === open) report.status('idle')
     } catch (error) {
-      report.status(signal.aborted ? 'idle' : { error: errorText(error) })
+      if (turn === open) report.status({ error: errorText(error) })
     }
   }
-  const begin = async () => {
-    if (!open) return
+  const begin = (turn: Turn) => async () => {
+    if (turn !== open) return
     // Begin reads the latest draft, so changes made before it are in it.
     stale = false
     report.status('pending')
-    const { signal } = life
     try {
-      await api()?.begin(signal)
-      started = true
-      report.status('idle')
+      await turn.side.kit?.begin(turn.abort.signal)
+      started = turn
+      if (turn === open) report.status('idle')
     } catch (error) {
+      if (turn !== open) return
+      open = null
       report.status('idle')
-      if (!signal.aborted) {
-        open = false
-        report.beginFailed(errorText(error))
-      }
+      report.beginFailed(errorText(error))
     }
   }
   return {
-    isOpen: () => open,
+    isOpen: () => open !== null,
+    /** The preview as the kit gives it now; `undefined` once it gives none, and what began ends as it was last given. */
+    give(kit: PreviewDialogPreview | undefined) {
+      if (kit) side.kit = kit
+      else side = {}
+    },
     begin() {
       if (open) return
-      open = true
-      life = new AbortController()
-      void enqueue(begin)
+      open = { abort: new AbortController(), side }
+      void enqueue(begin(open))
     },
     change() {
       if (!open) return
       if (pending > 0) stale = true
-      else void enqueue(update)
+      else void enqueue(update(open))
     },
     end(): Promise<void> {
       if (!open) return tail
-      open = false
+      const turn = open
+      turn.abort.abort()
+      open = null
       stale = false
-      life.abort()
       return enqueue(async () => {
-        if (!started) return
-        started = false
-        try {
-          await api()?.end()
-        } catch {
-          // Nothing is left to show; the preview's own error does not stop the dialog closing.
+        if (started === turn) {
+          started = null
+          try {
+            await turn.side.kit?.end()
+          } catch {
+            // Nothing is left to show; the preview's own error does not stop the dialog closing.
+          }
         }
-        report.status('idle')
+        if (!open) report.status('idle')
       })
     },
   }
 }
-
-type Runner = ReturnType<typeof previewRunner>
 
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]'
 
@@ -230,31 +234,22 @@ export function PreviewDialog({
   onMove,
 }: PreviewDialogProps) {
   const labels = useLabels()
-  const latest = useRef({ preview, onOk, onCancel, onReset, okDisabled, hideOk, keepOpen, labels })
-  useLayoutEffect(() => {
-    latest.current = { preview, onOk, onCancel, onReset, okDisabled, hideOk, keepOpen, labels }
-  })
   const [previewOn, setPreviewOn] = useState(true)
+  const hasPreview = preview !== undefined
+  const latest = useRef({ previews: hasPreview, onOk, onCancel, onReset, okDisabled, hideOk, keepOpen, labels })
   const [status, setStatus] = useState<PreviewStatus>('idle')
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [alt, setAlt] = useState(false)
   const [okRequest, setOkRequest] = useState(0)
-  const runner = useRef<Runner | null>(null)
   const mounted = useRef(false)
   const running = useRef(false)
   const done = useRef(false)
   const closed = useRef(false)
   const body = useRef<HTMLDivElement>(null)
-  const hasPreview = preview !== undefined
-
-  // The preview's life: begun on open (Preview is on at first), ended on unmount.
-  useEffect(() => {
-    mounted.current = true
-    if (!hasPreview) return () => {
-      mounted.current = false
-    }
-    const report: Report = {
+  // One for the dialog's whole life, so a preview that begins waits for the last one's end.
+  const [runner] = useState(() =>
+    previewRunner({
       status: (next) => mounted.current && setStatus(next),
       beginFailed: (error) => {
         if (!mounted.current) return
@@ -262,16 +257,25 @@ export function PreviewDialog({
         // A failed OK's error stays in view when the preview cannot begin again after it.
         setNotice((shown) => shown ?? latest.current.labels.off(error))
       },
-    }
-    const current = previewRunner(() => latest.current.preview, report)
-    runner.current = current
-    current.begin()
+    }),
+  )
+  useLayoutEffect(() => {
+    latest.current = { previews: hasPreview && previewOn, onOk, onCancel, onReset, okDisabled, hideOk, keepOpen, labels }
+    runner.give(preview)
+  })
+  useEffect(() => {
+    mounted.current = true
     return () => {
       mounted.current = false
-      runner.current = null
-      void current.end()
     }
-  }, [hasPreview])
+  }, [])
+
+  // The preview's life: begun on open (Preview is on at first), ended on unmount and when the kit takes `preview` away.
+  useEffect(() => {
+    if (!hasPreview) return
+    if (latest.current.previews) runner.begin()
+    return () => void runner.end()
+  }, [hasPreview, runner])
 
   // A new draft updates the preview (the same draft drawn again does not).
   const key = draftKey(preview?.draft)
@@ -279,8 +283,8 @@ export function PreviewDialog({
   useEffect(() => {
     if (Object.is(shownKey.current, key)) return
     shownKey.current = key
-    runner.current?.change()
-  }, [key])
+    runner.change()
+  }, [key, runner])
 
   // Focus: the first field on open, Tab kept inside (when modal), and back to where it was on close.
   const trapsTab = useRef(modal)
@@ -330,9 +334,9 @@ export function PreviewDialog({
     // While OK runs, its outcome decides: the dialog closes, or stays open with the error.
     if (closed.current || running.current) return
     closed.current = true
-    void runner.current?.end()
+    void runner.end()
     latest.current.onCancel()
-  }, [])
+  }, [runner])
 
   const onEscape = useCallback(
     (event: KeyboardEvent) => {
@@ -348,22 +352,21 @@ export function PreviewDialog({
     if (props.hideOk || props.okDisabled || running.current || done.current || closed.current) return
     running.current = true
     setBusy(true)
-    const current = runner.current
-    const wasOpen = current?.isOpen() ?? false
+    const wasOpen = runner.isOpen()
     try {
-      if (!props.keepOpen) await current?.end()
+      if (!props.keepOpen) await runner.end()
       await props.onOk()
       if (!props.keepOpen) done.current = true
       if (mounted.current) setNotice(null)
     } catch (error) {
       if (mounted.current) setNotice(errorText(error))
       // The dialog stays open, so its preview shows again.
-      if (!props.keepOpen && wasOpen && mounted.current && !closed.current && runner.current === current) current?.begin()
+      if (!props.keepOpen && wasOpen && mounted.current && !closed.current && latest.current.previews) runner.begin()
     } finally {
       running.current = false
       if (mounted.current) setBusy(false)
     }
-  }, [])
+  }, [runner])
 
   // Enter in a field asks for OK; it runs once the field's own Enter (a commit) has been drawn.
   useEffect(() => {
@@ -379,9 +382,9 @@ export function PreviewDialog({
     setPreviewOn(on)
     if (on) {
       setNotice(null)
-      runner.current?.begin()
+      runner.begin()
     } else {
-      void runner.current?.end()
+      void runner.end()
     }
   }
 

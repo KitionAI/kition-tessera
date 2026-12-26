@@ -27,7 +27,10 @@ is listed under **Changed** with how to move.
   digits.
 - `PreviewDialog`: Preview off, OK and Cancel no longer wait for the preview being computed. `begin`
   and `update` take an `AbortSignal` that aborts at once; `end` still runs after the call in flight.
-  A preview that began again after one that was told to stop stays on.
+  A preview that began again after one that was told to stop stays on, and one turned off before it
+  could begin does not begin.
+- `PreviewDialog` ends the preview it began when the kit takes `preview` away. It called the `end` of
+  a preview that was no longer there, and the effect stayed in the document.
 
 ## 0.2.2026122601
 
