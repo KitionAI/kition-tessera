@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.2026122817
+
 ### Fixed
 
 - `FindBar` takes the words as they are typed: the system no longer corrects, capitalizes or underlines

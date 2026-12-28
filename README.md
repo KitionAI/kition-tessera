@@ -101,7 +101,7 @@ For engines in Rust, two crates carry the same tokens and icons:
 [`kition-tessera-tokens`](crates/kition-tessera-tokens) and
 [`kition-tessera-icons`](crates/kition-tessera-icons).
 
-The npm package and the two crates share one version, now 0.2.2026122801.
+The npm package and the two crates share one version, now 0.2.2026122817.
 
 ## Quick start
 
