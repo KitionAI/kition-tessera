@@ -181,6 +181,14 @@ describe('FindBar (CM-S7)', () => {
     expect((byTest('find-bar-next') as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('takes the words as they are typed, in both fields', () => {
+    render(<FindHarness onReplace={() => undefined} replaceOpen />)
+    for (const id of ['find-bar-input', 'find-bar-replace-input']) {
+      const field = byTest(id)!
+      expect(['autocorrect', 'autocapitalize', 'autocomplete', 'spellcheck'].map((name) => field.getAttribute(name)), id).toEqual(['off', 'off', 'off', 'false'])
+    }
+  })
+
   it('says when nothing matches', () => {
     render(<FindHarness matches={0} />)
     type(byTest('find-bar-input') as HTMLInputElement, 'zebra')

@@ -116,6 +116,9 @@ const fill = (text: string, values: Record<string, string | number>) => text.rep
 
 const typingKey = (event: ReactKeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229
 
+/** The words looked for and put in are taken as they are typed: nothing corrects or capitalizes them. */
+const AS_TYPED = { autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'off', spellCheck: false } as const
+
 /** The find bar of KitCommon 1.0 (CM-S7): Enter goes to the next match, Shift+Enter to the previous, Escape closes. */
 export function FindBar({ query, onQueryChange, count = null, current = null, onNext, onPrevious, options = { matchCase: false, wholeWord: false }, onOptionsChange, replacement = '', onReplacementChange, onReplace, onReplaceAll, replaceOpen: heldOpen, onReplaceOpenChange, onClose, autoFocus = true, selectOnFocus = false, history, onKeyDown, inputRef, handleRef, labels: given, testId = 'find-bar' }: FindBarProps) {
   const labels = useLabels(given)
@@ -221,7 +224,7 @@ export function FindBar({ query, onQueryChange, count = null, current = null, on
         ) : null}
         <span className="kui-find-field">
           <SearchIcon size={14} strokeWidth={ICON_STROKE} aria-hidden="true" className="kui-find-field-icon" />
-          <input ref={field} type="text" className="kui-find-input" placeholder={labels.find} aria-label={labels.find} value={query}
+          <input ref={field} type="text" {...AS_TYPED} className="kui-find-input" placeholder={labels.find} aria-label={labels.find} value={query}
             onChange={(event) => {
               recall.current.at = null
               onQueryChange(event.target.value)
@@ -246,7 +249,7 @@ export function FindBar({ query, onQueryChange, count = null, current = null, on
         <div className="kui-find-row kui-find-replace-row">
           <span className="kui-find-field">
             <ReplaceIcon size={14} strokeWidth={ICON_STROKE} aria-hidden="true" className="kui-find-field-icon" />
-            <input ref={replaceField} type="text" className="kui-find-input" placeholder={labels.replaceWith} aria-label={labels.replaceWith} value={replacement} onChange={(event) => onReplacementChange?.(event.target.value)} onKeyDown={onReplaceKey} data-testid={part('replace-input')} />
+            <input ref={replaceField} type="text" {...AS_TYPED} className="kui-find-input" placeholder={labels.replaceWith} aria-label={labels.replaceWith} value={replacement} onChange={(event) => onReplacementChange?.(event.target.value)} onKeyDown={onReplaceKey} data-testid={part('replace-input')} />
           </span>
           {onReplace ? (
             <Button size="2xs" disabled={nothing} onClick={onReplace} data-testid={part('replace')}>
