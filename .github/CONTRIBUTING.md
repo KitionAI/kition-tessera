@@ -13,7 +13,7 @@ checks green.
 | `packages/icons` | `@kition/tessera/icons`: the icon list (`icons.json`), Tessera's drawings (`svg/`), kit app icons (`kit/`), and the generator |
 | `packages/ui` | `@kition/tessera/ui`: the React components, their stylesheet, and their strings (`locales/`) |
 | `crates/` | The Rust crates generated from the tokens and the icons |
-| `docs/` | The Markdown docs (generated; `docs/icon-style.md`, the icon style rules, is written by hand, and `docs/quality.md`, the testing rules, comes from kition-sdk's quality template) |
+| `docs/` | The Markdown docs (generated; `docs/icon-style.md`, the icon style rules, is written by hand, and `docs/quality.md`, the testing rules, comes from kition-base's quality template) |
 | `site/` | The site at tessera.kition.ai, and the source of the docs: `site/src/docs/registry.ts` and `site/src/docs/demos/` |
 
 A new or changed component comes with its page in the same pull request: an entry in
@@ -56,8 +56,8 @@ It is configured for hosting at
 `pnpm --filter @kition/tessera-site run deploy` builds and deploys, `run deploy:check` does a
 dry run without a login.
 
-Maintainers can run `pnpm check:consumers` to check that the SDK's kit-editor takes Tessera's
-stylesheet without tokens of its own, and that the brand sources have Tessera's kit icons and colors. Select the SDK with `KITION_SDK_DIR` (or a sibling kition-sdk checkout) and the
+Maintainers can run `pnpm check:consumers` to check that kition-base's kit-editor takes Tessera's
+stylesheet without tokens of its own, and that the brand sources have Tessera's kit icons and colors. Select kition-base with `KITION_BASE_DIR` (or a sibling checkout) and the
 brand sources with `KITION_DIR`. Public builds and checks need only this repository.
 
 ## How it is made
@@ -88,7 +88,7 @@ These rules apply to people and to coding agents alike. The ones that most often
   `docs/guides/`, `docs/components/`, `docs/README.md`, `docs/tokens.md`, `docs/icons.md`,
   `site/public/llms*.txt`, `site/src/docs/api.json`). Change the source and run `pnpm build` or
   `pnpm build:docs`. `docs/icon-style.md` is written by hand; `docs/quality.md` comes from
-  kition-sdk's quality template (`node <kition-sdk>/tools/sync-quality.mjs .`).
+  kition-base's quality template (`node <kition-base>/tools/sync-quality.mjs .`).
 - **Tests are the spec**: [docs/quality.md](../docs/quality.md) has the testing rules, the
   pre-finish check (`pnpm check`) and what counts as an expected result.
 - **Components style only through tokens.** No color, radius, font, or shadow literals; check
@@ -100,7 +100,7 @@ These rules apply to people and to coding agents alike. The ones that most often
   marked `khp` starts as a proposal to the protocol, not as a pull request here.
 - **The brand purple belongs to Kition.** Paper, the default skin, has the primary purple
   `#5645d4`, white and light-neutral surfaces, an 8px control radius and a 12px card radius; no
-  kit brand color uses that purple. kition-sdk's kit-editor takes the tokens from Tessera's
+  kit brand color uses that purple. kition-base's kit-editor takes the tokens from Tessera's
   stylesheet and declares none of its own (`pnpm check:consumers` checks it).
 - **Keep what kits rely on**: `kui-` class names, exported names, and props. A change that
   breaks one is listed in `CHANGELOG.md` under **Changed**, with how to move.

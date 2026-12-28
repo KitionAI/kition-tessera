@@ -2,12 +2,12 @@
 /**
  * Checks Tessera's consumers in other repositories:
  *
- * - kition-sdk `packages/kit-editor/src/styles.css` imports `@kition/tessera/ui/styles.css` and
+ * - kition-base `packages/kit-editor/src/styles.css` imports `@kition/tessera/ui/styles.css` and
  *   declares no `:root` tokens of its own;
  * - a maintainer-supplied brand source checkout has the same kit icons and kit brand colors as
  *   Tessera.
  *
- * The public SDK is a sibling checkout or selected through `KITION_SDK_DIR`.
+ * kition-base is a sibling checkout or selected through `KITION_BASE_DIR`.
  * Select brand sources explicitly through `KITION_DIR`. Missing sources fail the check.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -38,14 +38,14 @@ function compare(label, actual, expected) {
   for (const name of Object.keys(actual)) if (!(name in expected)) fail(`${label}: ${name} is not a Tessera token`)
 }
 
-const sdk = repo('KITION_SDK_DIR', 'kition-sdk')
-const styles = join(sdk, 'packages', 'kit-editor', 'src', 'styles.css')
+const base = repo('KITION_BASE_DIR', 'kition-base')
+const styles = join(base, 'packages', 'kit-editor', 'src', 'styles.css')
 if (existsSync(styles)) {
   const text = readFileSync(styles, 'utf8')
   // kit-editor takes the tokens through Tessera's stylesheet; it must not declare its own.
   if (!/@import\s+['"]@kition\/tessera\/ui\/styles\.css['"]/.test(text)) fail('kit-editor styles.css does not import @kition/tessera/ui/styles.css')
   else if (/(^|\n)\s*:root\s*(\[[^\]]*\])?\s*\{/.test(text.replace(/\/\*[\s\S]*?\*\//g, ''))) fail('kit-editor styles.css imports Tessera but still declares :root tokens')
-} else if (existsSync(sdk)) fail(`${styles} not found`)
+} else if (existsSync(base)) fail(`${styles} not found`)
 
 const brandSource = repo('KITION_DIR')
 
