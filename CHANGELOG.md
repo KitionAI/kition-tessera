@@ -31,7 +31,8 @@ is listed under **Changed** with how to move.
   `draft` hears of the `newThread` of now alone.
 - `CommentsPanel` `onDropNew`: the new comment whose field went because nothing was typed in it, for a host
   that keeps something by its `draft`. A new comment ends once: one that was written or cancelled is not
-  dropped as well.
+  dropped as well. A panel that closes ends none: the next one inside the same `CommentDrafts` has the empty
+  field again, or tells that it went.
 - `CommentsPanel` `newPlaces`: the places found for new comments that are not `newThread` any more, by their
   `draft`. The field kept for a comment's text shows its place, and a change suggested in it is one of the
   text there.

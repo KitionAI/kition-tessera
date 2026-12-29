@@ -1849,10 +1849,20 @@ describe('Comments: what was typed stays until it is written (comment-text-lost)
     type(field('comments-panel-composer')!, 'About B4')
     expect(show({ draft: 'c' })).toEqual([])
     expect(show(null)).toEqual(['c'])
+    // A panel that closes ends none: the next one has the field again, or tells that it went.
     show({ draft: 'd' })
-    expect(show({ draft: 'd' }, false)).toEqual(['d'])
-    show({ draft: 'd' })
+    expect(show({ draft: 'd' }, false)).toEqual([])
+    expect(show({ draft: 'd' })).toEqual([])
     expect(allByTest('comments-panel-composer-input').map((each) => (each as HTMLTextAreaElement).value)).toEqual(['', 'About B4'])
+    expect(show({ draft: 'd' }, false)).toEqual([])
+    expect(show({ draft: 'e' }, false)).toEqual([])
+    expect(show({ draft: 'e' })).toEqual(['d'])
+    expect(show({ draft: 'e' }, false)).toEqual([])
+    expect(show(null)).toEqual(['e'])
+    // Given again, as once a press gave its place, it goes on, and can go again.
+    expect(show({ draft: 'e', label: 'C9' })).toEqual([])
+    expect(show(null)).toEqual(['e'])
+    expect(show(null, false)).toEqual([])
   })
 
   it('ends each new comment once: one that is written or cancelled is not dropped after it', async () => {
@@ -1903,8 +1913,72 @@ describe('Comments: what was typed stays until it is written (comment-text-lost)
     expect(told()).toEqual(['cancel own'])
     show({ draft: 'empty' })
     show(null, null, false)
+    expect(told()).toEqual([])
+    show(null)
     expect(told()).toEqual(['drop empty'])
   })
+
+  const EVENTS = ['close', 'reopen', 'clear A', 'send B', 'place A'] as const
+  it.each(EVENTS.flatMap((first) => [{ first, left: true }, { first, left: false }]))('tells the end of each new comment once and gives it the place found last, in every order that begins with $first (another one started before: $left)', ({ first, left }) => {
+    type Event = (typeof EVENTS)[number]
+    const orders = (events: Event[]): Event[][] => (events.length ? events.flatMap((event) => orders(events.filter((each) => each !== event)).map((rest) => [event, ...rest])) : [[]])
+    for (const rest of orders(EVENTS.filter((each) => each !== first))) {
+      const order = [first, ...rest]
+      const when = order.join(', ')
+      const dropped: string[] = []
+      const sent: string[] = []
+      const now = { newThread: { draft: 'A', quote: 'first' } as NewThread | null, newPlaces: undefined as NewThread[] | undefined, panel: true }
+      // A host as Base is one: the open comment's place is its `newThread`, the place of one left is in `newPlaces`.
+      const draw = () => (
+        <CommentDrafts key={when}>
+          {now.panel ? <CommentsPanel threads={[]} me="user:ann" newThread={now.newThread} newPlaces={now.newPlaces} onAdd={({ draft }, body) => void sent.push(`${draft} ${body}`)} onDropNew={({ draft }) => dropped.push(draft!)} suggestions /> : null}
+        </CommentDrafts>
+      )
+      const show = (change: Partial<typeof now>) => {
+        Object.assign(now, change)
+        act(() => root!.render(draw()))
+      }
+      const input = (text: string) => (allByTest('comments-panel-composer-input') as HTMLTextAreaElement[]).findIndex(({ value }) => value === text)
+      let place: NewThread = { draft: 'A', quote: 'first' }
+      const startB = () => {
+        if (now.newThread?.draft !== 'A') return
+        show({ newThread: { draft: 'B' }, newPlaces: [place], panel: true })
+        type(allByTest('comments-panel-composer-input')[0] as HTMLTextAreaElement, 'About B')
+      }
+      if (root) show({})
+      else render(draw())
+      type(field('comments-panel-composer')!, 'About A')
+      if (left) startB()
+      let cleared = false
+      for (const event of order) {
+        if (event === 'close') show({ panel: false })
+        else if (event === 'reopen') show({ panel: true })
+        else if (event === 'place A') {
+          place = { draft: 'A', quote: 'old' }
+          show(now.newThread?.draft === 'A' ? { newThread: place } : { newPlaces: [place] })
+        } else if (event === 'send B') {
+          // Another comment is started, which opens the panel, and sent.
+          startB()
+          if (!now.panel) show({ panel: true })
+          press(allByTest('comments-panel-composer-send')[input('About B')])
+          show({ newThread: null })
+        } else {
+          // What nobody can see, nobody clears.
+          if (!now.panel) continue
+          type(allByTest('comments-panel-composer-input')[input('About A')] as HTMLTextAreaElement, '')
+          cleared = true
+        }
+      }
+      show({ panel: true, newThread: { draft: 'C' } })
+      expect(sent, when).toEqual(['B About B'])
+      expect(dropped, when).toEqual(cleared ? ['A'] : [])
+      if (!cleared) expect((allByTest('comments-panel-composer-suggestion') as HTMLTextAreaElement[]).map(({ value }) => value), when).toEqual(['', 'old'])
+      show({ newThread: null })
+      show({ panel: false })
+      show({ panel: true })
+      expect(dropped, when).toEqual(cleared ? ['A', 'C'] : ['C'])
+    }
+  }, 30_000)
 
   it('shows the place found for a new comment that is kept for its text, and suggests a change of the text there', () => {
     const sent: unknown[][] = []

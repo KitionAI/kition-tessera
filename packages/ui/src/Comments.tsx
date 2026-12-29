@@ -1116,8 +1116,9 @@ export type CommentsPanelProps = {
    */
   onCancelNew?: (cancelled: NewThread) => void
   /**
-   * The field of a new comment went because nothing was typed in it: another one is `newThread` now, none
-   * is, or the panel closed. A host that keeps something by `draft` lets it go, unless it still gives it.
+   * The field of a new comment went because nothing was typed in it: another one is `newThread` now, or none
+   * is. A host that keeps something by `draft` lets it go; given as `newThread` again, the comment goes on. A panel that closes ends no comment: the next one, inside
+   * the same `CommentDrafts`, has the field again, or tells that it went when `newThread` is another by then.
    * A new comment ends once: this does not follow for one that was written or cancelled.
    */
   onDropNew?: (dropped: NewThread) => void
@@ -1716,7 +1717,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
           cancelButton
           labels={given}
           onSubmit={(text, mentions, suggestion) => (suggestion !== undefined ? onAdd?.(anchor, text, mentions, suggestion) : mentions ? onAdd?.(anchor, text, mentions) : onAdd?.(anchor, text))}
-          onWritten={() => drafts.added()}
+          onWritten={() => drafts.added(anchor)}
           onCancel={
             now && !onCancelNew
               ? undefined

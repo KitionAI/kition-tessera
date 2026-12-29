@@ -1893,7 +1893,7 @@
     "type": "(dropped: NewThread) => void",
     "required": false,
     "default": null,
-    "doc": "The field of a new comment went because nothing was typed in it: another one is `newThread` now, none\nis, or the panel closed. A host that keeps something by `draft` lets it go, unless it still gives it.\nA new comment ends once: this does not follow for one that was written or cancelled."
+    "doc": "The field of a new comment went because nothing was typed in it: another one is `newThread` now, or none\nis. A host that keeps something by `draft` lets it go; given as `newThread` again, the comment goes on. A panel that closes ends no comment: the next one, inside\nthe same `CommentDrafts`, has the field again, or tells that it went when `newThread` is another by then.\nA new comment ends once: this does not follow for one that was written or cancelled."
    },
    {
     "name": "onReply",
