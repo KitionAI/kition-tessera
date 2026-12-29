@@ -6,6 +6,35 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Added
+
+- The handlers that write a comment (`CommentComposer` `onSubmit`, `CommentThread` and `CommentsPanel`
+  `onReply` and `onEdit`, `CommentsPanel` `onAdd`) may give back a promise (`CommentWrite`): the field
+  keeps its text and shows itself busy until the comment is written, and sends it once. When the write
+  is refused, the text stays in the field with the reason under it, to be sent again. A handler that
+  gives back nothing works as before.
+- What is typed in a comment field belongs to its discussion: another thread, edit or new comment opened
+  meanwhile has a field of its own, and the first has its text, the write that goes on and its answer
+  when the person comes back. `CommentsPanel` and `CommentMarker` keep it for the threads they show;
+  `CommentDrafts` around an editor keeps it for both, also while neither is on the page. It is kept for
+  the person (`me`) who typed it: another person has fields of their own. A suggested change typed in the
+  panel shows with the reply wherever it is shown, and is sent with it. People are offered in the field the
+  person writes in.
+- `CommentsPanel` `newThread` takes a `draft` (`NewThread`): the key of one start of a comment, the same
+  while its place is looked for. The text and the write of each start are kept by it, and `onAdd` gets it
+  back with the anchor of the comment that was sent. Without `draft` the object is the start: give the
+  same one for as long as the comment is written. Its field is the first of the new comments' fields.
+- `CommentsPanel` `cancelledNew`: the new comment the person cancelled outside its field (Escape while the
+  document waits for its place). Its field goes with its text.
+- An open edit nothing is typed in shows the comment's text as it is now, when it changes meanwhile.
+- Text typed before stays in its field, to read and copy, while a person may not comment, edit or reply,
+  and when the comment or the thread it is about was deleted.
+
+### Fixed
+
+- The Escape that closes an input method's candidates leaves the thread, the popover and the dialog
+  around the field open.
+
 ## 0.2.2026122817
 
 ### Fixed

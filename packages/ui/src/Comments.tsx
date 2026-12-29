@@ -11,9 +11,10 @@
  * and its place in the text (`CommentMention`), and passed with the text to `onAdd`, `onReply` and
  * `onEdit`; a comment's `mentions` are drawn marked.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement, type RefObject, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type FocusEvent as ReactFocusEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement, type RefObject, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type FocusEvent as ReactFocusEvent, type ReactNode } from 'react'
 import { CheckIcon, EllipsisIcon, ChevronDownIcon, ChevronUpIcon, MessageSquareIcon, MessageSquarePlusIcon, PencilIcon, RotateCcwIcon, TrashIcon } from '@kition/tessera/icons/react'
 import { Segmented } from './BarControls'
+import { Draft, DraftsProvider, sameMentions, useDraft, useDrafts, useNewComments, usePeopleDrafts, useReply, type NewComment } from './commentDrafts'
 import { useStrings } from './context'
 import { Avatar, Empty } from './data'
 import { Select, Textarea, TextInput } from './forms'
@@ -38,6 +39,13 @@ export type CommentAnchor = {
   /** A short name of the place ("B4", "Slide 3"). */
   label?: string
 }
+
+/**
+ * Where a new comment goes, in the panel. `draft` is the key of this one start of a comment: a new
+ * one for every New Comment, the same while its place is looked for or changes. The panel keeps the
+ * text, the write and its answer by it, and gives it back to `onAdd`; it is no part of the anchor to store.
+ */
+export type NewThread = CommentAnchor & { draft?: string }
 
 /** One comment of a thread. */
 export type CommentData = {
@@ -128,6 +136,8 @@ export type CommentLabels = {
   peopleNone: string
   /** The field of a suggested change: the text the commented text should become. */
   suggestion: string
+  /** Under a field whose text could not be written, before the reason given. */
+  notSaved: string
 }
 
 function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLabels {
@@ -172,6 +182,7 @@ function useCommentLabels(given: Partial<CommentLabels> | undefined): CommentLab
     peopleSearching: t('loading'),
     peopleNone: t('noMatches'),
     suggestion: t('findBarReplaceWith'),
+    notSaved: t('commentsNotSaved'),
     ...given,
   }
 }
@@ -253,13 +264,6 @@ function commentText(body: string, mentions: readonly CommentMention[] | undefin
   }
   if (at < body.length) parts.push(body.slice(at))
   return parts
-}
-
-/** Whether an edit left a comment's mentions as they were (absent and none alike). */
-function sameMentions(a: readonly CommentMention[] | undefined, b: readonly CommentMention[] | undefined): boolean {
-  const left = a ?? []
-  const right = b ?? []
-  return left.length === right.length && left.every((each, index) => each.person === right[index].person && each.name === right[index].name && each.start === right[index].start && each.length === right[index].length)
 }
 
 /* CommentMarker */
@@ -367,6 +371,7 @@ const outsideTarget = (event: Event) => (event as CustomEvent<{ originalEvent?: 
 /** The mark of a comment's anchor on the content (CM-C8): a pin, a range's tint and flag, or a cell's corner; with `renderThread`, the thread beside it. */
 export function CommentMarker({ variant, name, initial, count, resolved = false, selected = false, hovered = false, pending = false, label: givenLabel, onPress, children, rects, renderThread, threadOpen, onThreadOpenChange, clear, passThrough = false, flag: flagged = true, keepFocus = false, unread = false, style, className, testId }: CommentMarkerProps) {
   const t = useStrings()
+  const drafts = usePeopleDrafts()
   const [ownOpen, setOwnOpen] = useState(false)
   const open = threadOpen ?? ownOpen
   const setOpen = (next: boolean) => {
@@ -503,7 +508,7 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
         data-shown={(open && shown) || undefined}
         data-testid={part('popover')}
       >
-        {open ? renderThread(() => setOpen(false)) : null}
+        {open ? <DraftsProvider value={drafts}>{renderThread(() => setOpen(false))}</DraftsProvider> : null}
       </PopoverContent>
     </Popover>
   )
@@ -511,15 +516,24 @@ export function CommentMarker({ variant, name, initial, count, resolved = false,
 
 /* CommentComposer */
 
+/**
+ * What a handler that writes a comment gives back: nothing, or a promise that resolves once the
+ * comment is written and rejects when it is refused. Until then the field keeps its text, shows
+ * itself busy and sends nothing more; refused, the text stays, with the error's message under it.
+ * A thread or a panel keeps both by discussion, also while the field is not shown (`CommentDrafts`).
+ */
+export type CommentWrite = void | Promise<unknown>
+
 export type CommentComposerProps = {
   /**
-   * Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after
-   * `@` that are still whole in the text, at their places in the text sent; it is passed when there
-   * are any, or when `initialMentions` was given (an edit: `[]` when none are left). `suggestion`
-   * is the suggested change's text, passed when the person changed it (see `suggestion`).
+   * Sends the text (trimmed, not empty); the field empties, with a promise once it resolves
+   * (`CommentWrite`). `mentions` are the names picked after `@` that are still whole in the text,
+   * at their places in the text sent; it is passed when there are any, or when `initialMentions`
+   * was given (an edit: `[]` when none are left). `suggestion` is the suggested change's text,
+   * passed when the person changed it (see `suggestion`).
    */
-  onSubmit: (body: string, mentions?: CommentMention[], suggestion?: string) => void
-  /** Escape. */
+  onSubmit: (body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite
+  /** Escape; not while a comment sent is being written. */
   onCancel?: () => void
   placeholder?: string
   /** The send button's label ("Send", "Save"). */
@@ -554,30 +568,53 @@ export type CommentComposerProps = {
   labels?: Partial<CommentLabels>
   /**
    * Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the
-   * suggested change's field `${testId}-suggestion`.
+   * suggested change's field `${testId}-suggestion`, why a comment was not saved `${testId}-error`.
    */
   testId?: string
 }
 
 /** A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as the Send button does; Escape cancels (CM-C9). */
-export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialValue = '', initialMentions, autoFocus = false, disabled = false, mentions, people, searchPeople, suggestion, labels: given, testId = 'comment-composer' }: CommentComposerProps) {
+export function CommentComposer({ initialValue = '', initialMentions, cancelButton = false, autoFocus = false, disabled = false, testId = 'comment-composer', ...props }: CommentComposerProps) {
+  const [draft] = useState(() => new Draft(initialValue, initialMentions))
+  return <CommentField {...props} draft={draft} initialMentions={initialMentions} cancelButton={cancelButton} autoFocus={autoFocus} disabled={disabled} testId={testId} />
+}
+
+type CommentFieldProps = Omit<CommentComposerProps, 'initialValue' | 'testId'> & {
+  testId: string
+  draft: Draft
+  /** The person may not send it now: the text stays, to read and copy. */
+  locked?: boolean
+  /** The text sent is written. */
+  onWritten?: () => void
+}
+
+/** `CommentComposer`'s field on a draft that outlives it. */
+function CommentField({ draft, locked = false, onWritten, onSubmit, onCancel, placeholder, submitLabel, cancelButton = false, initialMentions, autoFocus = false, disabled = false, mentions, people, searchPeople, suggestion: offeredChange, labels: given, testId }: CommentFieldProps) {
   const labels = useCommentLabels(given)
-  const [body, setBody] = useState(initialValue)
-  // The suggested change's text, while the person has changed it (`null`: as `suggestion` gives it).
-  const [suggested, setSuggested] = useState<string | null>(null)
-  // The names picked (and an edit's own), at their places in `body`.
-  const [marked, setMarked] = useState<readonly CommentMention[]>(initialMentions ?? [])
+  const { body, suggested, original, marked, busy, refused, caret: put } = useDraft(draft)
+  // The commented text is known to every field of the draft once one of them gives it.
+  useLayoutEffect(() => {
+    if (offeredChange) draft.knows(offeredChange)
+  }, [draft, offeredChange, suggested])
+  // A change typed where one can be suggested is shown, and sent, wherever the draft is.
+  const suggestion = offeredChange !== undefined || suggested !== null ? original || (offeredChange ?? '') : undefined
+  const root = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
-  const [caret, setCaret] = useState(initialValue.length)
+  // Names are offered in the field the person writes in: another one that shows the draft has no caret.
+  const caret = put?.field === field ? put.at : null
+  const moveCaret = (at: number) => {
+    if (caret !== at) draft.set({ caret: { field, at } })
+  }
   // Escape closes the list until the caret moves; a chosen name puts the caret after it.
   const [dismissed, setDismissed] = useState<number | null>(null)
+  if (dismissed !== null && !body) setDismissed(null)
   const placeCaret = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (placeCaret.current === null) return
     field.current?.setSelectionRange(placeCaret.current, placeCaret.current)
     placeCaret.current = null
   })
-  const query = (searchPeople || people?.length) && !disabled ? MENTION_QUERY.exec(body.slice(0, caret))?.[1] : undefined
+  const query = (searchPeople || people?.length) && !disabled && !busy && !locked && caret !== null ? MENTION_QUERY.exec(body.slice(0, caret))?.[1] : undefined
   const asking = query !== undefined && dismissed !== caret
   // A search: asked once the typing pauses; its answer counts only while its query is the one typed.
   const [answer, setAnswer] = useState<{ query: string; people: readonly CommentPerson[] } | null>(null)
@@ -607,12 +644,15 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
   const offered = !asking ? [] : searchPeople ? (answered ? answer.people : []) : people!.filter((person) => person.name.toLowerCase().includes(query.toLowerCase()))
   const mention = (id: string) => {
     const person = offered.find((each) => each.id === id)
-    if (!person || query === undefined) return
+    if (!person || query === undefined || caret === null || draft.now().body !== body || field.current?.selectionStart !== caret) return
     const start = caret - query.length - 1
     const text = `@${person.name} `
-    setBody(`${body.slice(0, start)}${text}${body.slice(caret)}`)
-    setMarked((now) => [...shiftMentions(now, start, caret, text.length), { person: person.id, name: person.name, start, length: person.name.length + 1 }].sort((a, b) => a.start - b.start))
-    setCaret(start + text.length)
+    const next = `${body.slice(0, start)}${text}${body.slice(caret)}`
+    draft.set({
+      body: next,
+      marked: [...shiftMentions(marked, start, caret, text.length), { person: person.id, name: person.name, start, length: person.name.length + 1 }].sort((a, b) => a.start - b.start),
+      caret: { field, at: start + text.length },
+    })
     placeCaret.current = start + text.length
   }
   useEffect(() => {
@@ -624,58 +664,60 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
   }, [autoFocus])
   const send = () => {
     const text = body.trim()
-    if (!text || disabled) return
+    if (!text || disabled || busy || locked) return
     // The spaces trimmed from the start move the mentions with the text.
     const lead = body.length - body.trimStart().length
     const sent = marked.map((each) => ({ ...each, start: each.start - lead })).filter((each) => each.start >= 0 && each.length > 0 && each.start + each.length <= text.length)
     const named = sent.length || initialMentions !== undefined
-    if (suggestion !== undefined && suggested !== null && suggested !== suggestion) onSubmit(text, named ? sent : undefined, suggested)
-    else if (named) onSubmit(text, sent)
-    else onSubmit(text)
-    setBody('')
-    setSuggested(null)
-    setMarked([])
-    setDismissed(null)
+    const write = () => (suggested !== null && suggested !== suggestion ? onSubmit(text, named ? sent : undefined, suggested) : named ? onSubmit(text, sent) : onSubmit(text))
+    // The button that was pressed takes nothing meanwhile: the keyboard waits in the field, from before the
+    // handler is called (what holds the keyboard then is what the host looks for once the comment is written).
+    if (document.activeElement instanceof HTMLButtonElement && root.current?.contains(document.activeElement)) field.current?.focus()
+    draft.send(write, onWritten)
   }
+  /** The suggested change is `text` now: the commented text itself is none (a field that is there only for the change keeps it). */
+  const change = (text: string) => draft.set({ suggested: text === suggestion && offeredChange !== undefined ? null : text, refused: null })
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229 || event.defaultPrevented) return
     // Enter (with or without Shift) is the textarea's own new line; Mod+Enter sends.
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.altKey) {
       event.preventDefault()
       send()
-    } else if (event.key === 'Escape' && onCancel) {
+    } else if (event.key === 'Escape' && (onCancel || busy)) {
       event.preventDefault()
       event.stopPropagation()
-      onCancel()
+      if (!busy) onCancel?.()
     }
   }
   const name = placeholder ?? labels.placeholder
   return (
-    <div className="kui-comment-composer" data-testid={testId}>
-      <Textarea ref={field} value={body} placeholder={name} aria-label={name} rows={1} autoSize={{ minRows: 1, maxRows: 8 }} disabled={disabled} onChange={(event) => {
+    <div ref={root} className="kui-comment-composer" data-testid={testId}>
+      <Textarea ref={field} value={body} placeholder={name} aria-label={name} rows={1} autoSize={{ minRows: 1, maxRows: 8 }} disabled={disabled} readOnly={busy || locked} onChange={(event) => {
           const next = event.target.value
-          if (marked.length) {
-            const edit = editOf(body, next, event.target.selectionStart)
-            setMarked(shiftMentions(marked, edit.from, edit.to, edit.inserted))
-          }
-          setBody(next)
-          setCaret(event.target.selectionStart)
-        }} onSelect={(event) => setCaret(event.currentTarget.selectionStart)} onKeyDown={onKeyDown} data-testid={`${testId}-input`} />
-      {suggestion !== undefined ? <Textarea className="kui-comment-suggestion" value={suggested ?? suggestion} placeholder={labels.suggestion} aria-label={labels.suggestion} rows={1} autoSize={{ minRows: 1, maxRows: 4 }} disabled={disabled} onChange={(event) => setSuggested(event.target.value)} onKeyDown={onKeyDown} data-testid={`${testId}-suggestion`} /> : null}
+          const edit = marked.length ? editOf(body, next, event.target.selectionStart) : null
+          draft.set({ body: next, refused: null, caret: { field, at: event.target.selectionStart }, ...(edit ? { marked: shiftMentions(marked, edit.from, edit.to, edit.inserted) } : {}) })
+        }} onSelect={(event) => moveCaret(event.currentTarget.selectionStart)} onKeyDown={onKeyDown} data-testid={`${testId}-input`} />
+      {suggestion !== undefined ? <Textarea className="kui-comment-suggestion" value={suggested ?? suggestion} placeholder={labels.suggestion} aria-label={labels.suggestion} rows={1} autoSize={{ minRows: 1, maxRows: 4 }} disabled={disabled} readOnly={busy || locked} onChange={(event) => change(event.target.value)} onKeyDown={onKeyDown} data-testid={`${testId}-suggestion`} /> : null}
       {offered.length || searching ? (
         <SuggestionList label={labels.mention} rows={offered.map((person) => ({ key: person.id, label: person.name }))} empty={answered ? labels.peopleNone : labels.peopleSearching} anchor={field} side="below" align="start" keysFrom={field} resetKey={query} wrap tabActivates maxHeight={200} onActivate={mention} onClose={() => setDismissed(caret)} testId={`${testId}-people`} />
       ) : null}
+      {refused !== null ? (
+        <div className="kui-comment-composer-error" role="alert" data-testid={`${testId}-error`}>
+          {refused ? `${labels.notSaved} ${refused}` : labels.notSaved}
+        </div>
+      ) : null}
       <div className="kui-comment-composer-actions">
         {mentions?.((text) => {
-          setBody((now) => now + text)
+          if (busy || locked) return
+          draft.set({ body: draft.now().body + text, refused: null, caret: null })
           field.current?.focus()
         })}
         {cancelButton && onCancel ? (
-          <Button size="xs" onClick={onCancel} data-testid={`${testId}-cancel`}>
+          <Button size="xs" disabled={busy} onClick={onCancel} data-testid={`${testId}-cancel`}>
             {labels.cancel}
           </Button>
         ) : null}
-        <Button size="xs" variant="primary" disabled={disabled || !body.trim()} onClick={send} data-testid={`${testId}-send`}>
+        <Button size="xs" variant="primary" loading={busy} disabled={disabled || busy || locked || !body.trim()} onClick={send} data-testid={`${testId}-send`}>
           {submitLabel ?? labels.send}
         </Button>
       </div>
@@ -683,7 +725,19 @@ export function CommentComposer({ onSubmit, onCancel, placeholder, submitLabel, 
   )
 }
 
+/** The text typed about a comment or a thread that was deleted meanwhile: to read and copy, until the person closes it. */
+function LeftText({ draft, onClose, labels, testId }: { draft: Draft; onClose: () => void; labels?: Partial<CommentLabels>; testId: string }) {
+  return (
+    <div onClick={(event) => event.stopPropagation()}>
+      <CommentField draft={draft} locked cancelButton onSubmit={() => undefined} onCancel={onClose} labels={labels} testId={testId} />
+    </div>
+  )
+}
+
 /* CommentThread */
+
+/** The subscription to nothing. */
+const unwatched = () => () => undefined
 
 export type CommentThreadProps = {
   thread: CommentThreadData
@@ -698,11 +752,15 @@ export type CommentThreadProps = {
   onSelect?: () => void
   /**
    * A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and
-   * `suggestion` with `suggestions`, when the person changed it.
+   * `suggestion` with `suggestions`, when the person changed it. With a promise the field keeps
+   * the text until it is written (`CommentWrite`).
    */
-  onReply?: (body: string, mentions?: CommentMention[], suggestion?: string) => void
-  /** A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). */
-  onEdit?: (comment: string, body: string, mentions?: CommentMention[]) => void
+  onReply?: (body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite
+  /**
+   * A comment's text changed; `mentions` passed when there are any or the comment had `mentions`
+   * (`[]`: none left). With a promise the edit stays open until it is written (`CommentWrite`).
+   */
+  onEdit?: (comment: string, body: string, mentions?: CommentMention[]) => CommentWrite
   /** Deletes one comment (the kit deletes the thread with its first comment, if it does so). */
   onDelete?: (comment: string) => void
   onResolve?: (resolved: boolean) => void
@@ -760,7 +818,18 @@ export type CommentThreadProps = {
 /** A thread (CM-C9): each comment's author, time and text, the replies, and a reply field; reply, edit and delete (own), resolve and reopen. */
 export function CommentThread({ thread, me, canComment = true, compact = false, selected = false, onSelect, onReply, onEdit, onDelete, onResolve, onClose, orphaned = false, showAnchor = false, autoFocus = false, suggestions = false, formatTime = formatCommentTime, people, searchPeople, renderReactions, renderMentions, canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, labels: given, testId = 'comment-thread' }: CommentThreadProps) {
   const labels = useCommentLabels(given)
-  const [editing, setEditing] = useState<string | null>(null)
+  const drafts = useDrafts(usePeopleDrafts(), me)
+  // The edit opened here takes the keyboard; one that was open already does not.
+  const opened = useRef<Draft | null>(null)
+  const canReply = canComment && onReply !== undefined && !thread.resolved
+  // Made for a field that shows, not for every thread listed; one that has text shows without `canReply` too.
+  const reply = useReply(drafts, compact ? null : thread.id, canReply)
+  const hasReply = () => reply !== undefined && !reply.untouched
+  const replyTyped = useSyncExternalStore(reply?.subscribe ?? unwatched, hasReply, hasReply)
+  // An open edit nothing is typed in has the comment's text as it is now (undone, or changed elsewhere).
+  useLayoutEffect(() => {
+    for (const { id, body, mentions } of thread.comments) drafts.edit(thread.id, id)?.follow(body, mentions)
+  }, [drafts, thread])
   const detail = threadDetail?.(thread)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const menuItems = threadMenu?.(thread)
@@ -786,7 +855,7 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
       onActivate(thread)
       return
     }
-    if (event.key === 'Escape' && onClose && !event.defaultPrevented) {
+    if (event.key === 'Escape' && onClose && !event.defaultPrevented && !event.nativeEvent.isComposing && event.keyCode !== 229) {
       event.preventDefault()
       onClose()
     }
@@ -844,6 +913,7 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
         const editable = canComment && (canEdit ? canEdit(comment, thread) : own)
         const deletable = canComment && (canDelete ? canDelete(comment, thread) : own)
         const name = authorName(comment)
+        const edit = drafts.edit(thread.id, comment.id)
         return (
           <div key={comment.id} className="kui-comment" data-comment={comment.id} data-author={comment.author} data-testid={`${testId}-comment`}>
             <div className="kui-comment-byline">
@@ -878,7 +948,7 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
                     size="2xs"
                     onClick={(event) => {
                       event.stopPropagation()
-                      setEditing(comment.id)
+                      opened.current = drafts.openEdit(thread.id, comment)
                     }}
                     data-testid={`${testId}-edit`}
                   />
@@ -904,22 +974,23 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
                 ) : null}
               </span>
             </div>
-            {editing === comment.id && onEdit ? (
+            {edit ? (
               <div onClick={(event) => event.stopPropagation()}>
-                <CommentComposer
-                  initialValue={comment.body}
+                <CommentField
+                  key={edit.id}
+                  draft={edit}
+                  locked={!editable || !onEdit}
                   initialMentions={comment.mentions}
-                  autoFocus
+                  autoFocus={opened.current === edit}
                   cancelButton
                   submitLabel={labels.save}
                   labels={given}
-                  onCancel={() => setEditing(null)}
+                  onCancel={() => drafts.close(edit)}
                   onSubmit={(body, mentions) => {
-                    setEditing(null)
                     if (body === comment.body && sameMentions(mentions, comment.mentions)) return
-                    if (mentions) onEdit(comment.id, body, mentions)
-                    else onEdit(comment.id, body)
+                    return mentions ? onEdit?.(comment.id, body, mentions) : onEdit?.(comment.id, body)
                   }}
+                  onWritten={() => drafts.close(edit)}
                   people={social ? people : undefined}
                   searchPeople={searchPeople}
                   testId={`${testId}-editor`}
@@ -939,19 +1010,23 @@ export function CommentThread({ thread, me, canComment = true, compact = false, 
           </div>
         )
       })}
+      {compact ? null : drafts.editsLeft(thread).map((draft) => <LeftText key={draft.id} draft={draft} onClose={() => drafts.close(draft)} labels={given} testId={`${testId}-left`} />)}
       {compact && replies > 0 ? (
         <div className="kui-comment-replies" data-testid={`${testId}-replies`}>
           {replies === 1 ? labels.oneReply : fill(labels.replies, { count: replies })}
         </div>
       ) : null}
       {thread.resolved && !compact ? <div className="kui-comment-status">{labels.resolved}</div> : null}
-      {!compact && canComment && onReply && !thread.resolved ? (
+      {reply && (canReply || replyTyped) ? (
         <div onClick={(event) => event.stopPropagation()}>
-          <CommentComposer
+          <CommentField
+            key={reply.id}
+            draft={reply}
+            locked={!canReply}
             placeholder={labels.replyPlaceholder}
             autoFocus={autoFocus}
             labels={given}
-            onSubmit={(body, mentions, suggestion) => (suggestion !== undefined ? onReply(body, mentions, suggestion) : mentions ? onReply(body, mentions) : onReply(body))}
+            onSubmit={(body, mentions, suggestion) => (suggestion !== undefined ? onReply?.(body, mentions, suggestion) : mentions ? onReply?.(body, mentions) : onReply?.(body))}
             onCancel={onClose}
             suggestion={suggestions ? (anchor.quote ?? '') : undefined}
             mentions={naming ? renderMentions : undefined}
@@ -1006,24 +1081,41 @@ export type CommentsPanelProps = {
   focusReply?: boolean
   /** New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). */
   onNew?: () => void
-  /** Where a new thread goes: its field shows first, with the anchor's label. */
-  newThread?: CommentAnchor | null
+  /**
+   * Where a new thread goes: its field shows first, with the anchor's label. Its `draft` tells which
+   * start of a comment it is: another one has a field of its own, and this one keeps its text below
+   * it. Without `draft` the object itself tells it: the same object for as long as it is one start.
+   */
+  newThread?: NewThread | null
+  /**
+   * The new comment the person cancelled somewhere else than in its field, such as with Escape while
+   * the document waits for the press that gives its place: told as `newThread` tells it (its `draft`),
+   * its field goes with the text. A comment that only stops being `newThread` keeps its text, and
+   * so does one that was sent when the person cancelled: do not give that one here.
+   */
+  cancelledNew?: NewThread | null
   /**
    * A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in
    * `body`) only when there are any; `suggestion` with `suggestions`, when the person changed it.
+   * With a promise the field keeps the text until it is written (`CommentWrite`): the kit takes
+   * `newThread` away once it is, when it is still the one with the `draft` of `anchor`. `anchor` is
+   * the `newThread` of the comment sent, which need not be the one now: the comment goes there.
    */
-  onAdd?: (anchor: CommentAnchor, body: string, mentions?: CommentMention[], suggestion?: string) => void
+  onAdd?: (anchor: NewThread, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite
   onCancelNew?: () => void
-  /** A reply sent; `mentions` only when there are any; `suggestion` as `onAdd`'s. */
-  onReply?: (thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => void
+  /** A reply sent; `mentions` only when there are any; `suggestion` and the promise as `onAdd`'s. */
+  onReply?: (thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite
   /**
    * The new thread's field and the reply fields have a second field for a suggested change: the
    * text the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s
    * `suggestion`); `'new'`: the new thread's field only. Off by default.
    */
   suggestions?: boolean | 'new'
-  /** A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). */
-  onEdit?: (thread: string, comment: string, body: string, mentions?: CommentMention[]) => void
+  /**
+   * A comment's text changed; `mentions` passed when there are any or the comment had `mentions`
+   * (`[]`: none left). With a promise the edit stays open until it is written (`CommentWrite`).
+   */
+  onEdit?: (thread: string, comment: string, body: string, mentions?: CommentMention[]) => CommentWrite
   onDelete?: (thread: string, comment: string) => void
   onResolve?: (thread: string, resolved: boolean) => void
   /** Whether a thread's place is gone (CM-C4): it stays listed with its quote and label. */
@@ -1181,8 +1273,10 @@ function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
  * More than 50 threads: only those in view and a margin are drawn (the selected thread and the one with
  * the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.
  */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, onAdd, onCancelNew, onReply, suggestions = false, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, cancelledNew = null, onAdd, onCancelNew, onReply, suggestions = false, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
+  const everyone = usePeopleDrafts()
+  const drafts = useDrafts(everyone, me)
   const [ownSort, setOwnSort] = useState<CommentSort>(givenSort ?? 'position')
   const sort = onSortChange ? (givenSort ?? 'position') : ownSort
   const setSort = (next: CommentSort) => {
@@ -1527,7 +1621,13 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
       {searchable ? <TextInput size="2xs" type="search" aria-label={labels.search} placeholder={labels.search} value={search} onChange={(event) => typeSearch(event.target.value)} data-testid={`${testId}-search`} /> : null}
     </div>
   )
-  const empty = threads.length === 0 && !newThread
+  const canAdd = canComment && onAdd !== undefined
+  const { all, current } = useNewComments(drafts, newThread, cancelledNew)
+  // One that may not be sent now is shown for its text alone.
+  const news = all.filter(({ draft }) => canAdd || !draft.untouched)
+  const left = drafts.textLeft(threads)
+  const writing = newThread !== null || news.length > 0 || left.length > 0
+  const empty = threads.length === 0 && !writing
   const row = (thread: CommentThreadData, index: number) => {
     const open = index === at
     return (
@@ -1576,47 +1676,70 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     }
     rows.push(spacer(next, listed.length))
   } else rows = listed.map(row)
+  /** The field of a new comment: the one `newThread` is about, or one started before that has text. */
+  const newField = (comment: NewComment) => {
+    const { anchor, draft } = comment
+    const now = comment === current
+    return (
+      <div key={draft.id} className="kui-comment-thread" data-new="true" data-testid={`${testId}-new-thread`}>
+        {anchor.label || anchor.quote ? (
+          <div className="kui-comment-anchor">
+            {anchor.label ? <span className="kui-comment-anchor-label">{anchor.label}</span> : null}
+            {anchor.quote ? <q className="kui-comment-quote">{anchor.quote}</q> : null}
+          </div>
+        ) : null}
+        <CommentField
+          draft={draft}
+          locked={!canAdd}
+          autoFocus={now}
+          cancelButton
+          labels={given}
+          onSubmit={(text, mentions, suggestion) => (suggestion !== undefined ? onAdd?.(anchor, text, mentions, suggestion) : mentions ? onAdd?.(anchor, text, mentions) : onAdd?.(anchor, text))}
+          onWritten={() => drafts.added()}
+          onCancel={
+            now && !onCancelNew
+              ? undefined
+              : () => {
+                  drafts.close(draft)
+                  if (now) onCancelNew?.()
+                }
+          }
+          suggestion={suggestions ? (anchor.quote ?? '') : undefined}
+          mentions={people?.length || searchPeople ? renderMentions : undefined}
+          people={people}
+          searchPeople={searchPeople}
+          testId={`${testId}-composer`}
+        />
+      </div>
+    )
+  }
   return (
-    <Panel side="right" width={width} title={title} actions={actions} before={filterRow} testId={testId} className="kui-comments-panel" aria-label={labels.title} bodyRef={body} bodyProps={{ className: 'kui-comments-body', 'data-virtual': windowed || undefined }}>
-      {newThread && canComment && onAdd ? (
-        <div className="kui-comment-thread" data-new="true" data-testid={`${testId}-new-thread`}>
-          {newThread.label || newThread.quote ? (
-            <div className="kui-comment-anchor">
-              {newThread.label ? <span className="kui-comment-anchor-label">{newThread.label}</span> : null}
-              {newThread.quote ? <q className="kui-comment-quote">{newThread.quote}</q> : null}
-            </div>
-          ) : null}
-          <CommentComposer
-            autoFocus
-            cancelButton
-            labels={given}
-            onSubmit={(text, mentions, suggestion) => (suggestion !== undefined ? onAdd(newThread, text, mentions, suggestion) : mentions ? onAdd(newThread, text, mentions) : onAdd(newThread, text))}
-            onCancel={onCancelNew}
-            suggestion={suggestions ? (newThread.quote ?? '') : undefined}
-            mentions={people?.length || searchPeople ? renderMentions : undefined}
-            people={people}
-            searchPeople={searchPeople}
-            testId={`${testId}-composer`}
-          />
-        </div>
-      ) : null}
-      {empty ? (
-        <Empty title={labels.empty} image={<MessageSquareIcon size={32} strokeWidth={ICON_STROKE} />} className="kui-comments-empty">
-          {onNew && canComment ? (
-            <Button variant="primary" onClick={onNew} data-testid={`${testId}-empty-new`}>
-              {labels.newComment}
-            </Button>
-          ) : null}
-        </Empty>
-      ) : listed.length === 0 && !newThread ? (
-        <div className="kui-comments-none" data-testid={`${testId}-none`}>
-          {query || (filter !== 'open' && filter !== 'resolved') ? labels.emptyMatch : filter === 'resolved' ? labels.emptyResolved : labels.emptyOpen}
-        </div>
-      ) : listed.length ? (
-        <div ref={list} role="list" className="kui-comments-list" data-testid={`${testId}-list`} onKeyDown={onListKeyDown} onFocus={onListFocus} onBlur={onListBlur}>
-          {rows}
-        </div>
-      ) : null}
-    </Panel>
+    <DraftsProvider value={everyone}>
+      <Panel side="right" width={width} title={title} actions={actions} before={filterRow} testId={testId} className="kui-comments-panel" aria-label={labels.title} bodyRef={body} bodyProps={{ className: 'kui-comments-body', 'data-virtual': windowed || undefined }}>
+        {left.map((draft) => (
+          <div key={draft.id} className="kui-comment-thread" data-left="true">
+            <LeftText draft={draft} onClose={() => drafts.close(draft)} labels={given} testId={`${testId}-left`} />
+          </div>
+        ))}
+        {news.map(newField)}
+        {empty ? (
+          <Empty title={labels.empty} image={<MessageSquareIcon size={32} strokeWidth={ICON_STROKE} />} className="kui-comments-empty">
+            {onNew && canComment ? (
+              <Button variant="primary" onClick={onNew} data-testid={`${testId}-empty-new`}>
+                {labels.newComment}
+              </Button>
+            ) : null}
+          </Empty>
+        ) : listed.length === 0 && !writing ? (
+          <div className="kui-comments-none" data-testid={`${testId}-none`}>
+            {query || (filter !== 'open' && filter !== 'resolved') ? labels.emptyMatch : filter === 'resolved' ? labels.emptyResolved : labels.emptyOpen}
+          </div>
+        ) : listed.length ? (
+          <div ref={list} role="list" className="kui-comments-list" data-testid={`${testId}-list`} onKeyDown={onListKeyDown} onFocus={onListFocus} onBlur={onListBlur}>
+            {rows}
+          </div>
+        ) : null}
+      </Panel>
+    </DraftsProvider>
   )
 }

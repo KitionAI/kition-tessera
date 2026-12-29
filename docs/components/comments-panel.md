@@ -16,7 +16,7 @@ import { CommentsPanel } from '@kition/tessera/ui'
 
 ## Example: Threads
 
-A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides.
+A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor; with a `draft`, a key of its own for every New Comment, each keeps its text until it is written. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides.
 
 ```tsx
 import { useState } from 'react'
@@ -182,12 +182,13 @@ the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 thr
 | `onHover` | `(thread: string \| null) => void` |  | The pointer moved onto a thread's row (its id), or off it (`null`): the kit marks the thread's place while it is hovered. |
 | `focusReply` | `boolean` | `false` | The selected thread's reply field takes the keyboard (New Comment on a place that has a thread opens it for a reply). |
 | `onNew` | `() => void` |  | New Comment (the empty panel's button and the header's): the kit starts a thread on the selection (`comment.add`). |
-| `newThread` | `CommentAnchor \| null` | `null` | Where a new thread goes: its field shows first, with the anchor's label. |
-| `onAdd` | `(anchor: CommentAnchor, body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any; `suggestion` with `suggestions`, when the person changed it. |
+| `newThread` | `NewThread \| null` | `null` | Where a new thread goes: its field shows first, with the anchor's label. Its `draft` tells which start of a comment it is: another one has a field of its own, and this one keeps its text below it. Without `draft` the object itself tells it: the same object for as long as it is one start. |
+| `cancelledNew` | `NewThread \| null` | `null` | The new comment the person cancelled somewhere else than in its field, such as with Escape while the document waits for the press that gives its place: told as `newThread` tells it (its `draft`), its field goes with the text. A comment that only stops being `newThread` keeps its text, and so does one that was sent when the person cancelled: do not give that one here. |
+| `onAdd` | `(anchor: NewThread, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite` |  | A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in `body`) only when there are any; `suggestion` with `suggestions`, when the person changed it. With a promise the field keeps the text until it is written (`CommentWrite`): the kit takes `newThread` away once it is, when it is still the one with the `draft` of `anchor`. `anchor` is the `newThread` of the comment sent, which need not be the one now: the comment goes there. |
 | `onCancelNew` | `() => void` |  |  |
-| `onReply` | `(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A reply sent; `mentions` only when there are any; `suggestion` as `onAdd`'s. |
+| `onReply` | `(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite` |  | A reply sent; `mentions` only when there are any; `suggestion` and the promise as `onAdd`'s. |
 | `suggestions` | `boolean \| 'new'` | `false` | The new thread's field and the reply fields have a second field for a suggested change: the text the anchor's `quote` should become, holding the quote at first (`CommentComposer`'s `suggestion`); `'new'`: the new thread's field only. Off by default. |
-| `onEdit` | `(thread: string, comment: string, body: string, mentions?: CommentMention[]) => void` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). |
+| `onEdit` | `(thread: string, comment: string, body: string, mentions?: CommentMention[]) => CommentWrite` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). With a promise the edit stays open until it is written (`CommentWrite`). |
 | `onDelete` | `(thread: string, comment: string) => void` |  |  |
 | `onResolve` | `(thread: string, resolved: boolean) => void` |  |  |
 | `isOrphaned` | `(thread: CommentThreadData) => boolean` |  | Whether a thread's place is gone (CM-C4): it stays listed with its quote and label. |

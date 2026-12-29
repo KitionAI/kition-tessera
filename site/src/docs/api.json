@@ -1482,17 +1482,17 @@
   "props": [
    {
     "name": "onSubmit",
-    "type": "(body: string, mentions?: CommentMention[], suggestion?: string) => void",
+    "type": "(body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite",
     "required": true,
     "default": null,
-    "doc": "Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after\n`@` that are still whole in the text, at their places in the text sent; it is passed when there\nare any, or when `initialMentions` was given (an edit: `[]` when none are left). `suggestion`\nis the suggested change's text, passed when the person changed it (see `suggestion`)."
+    "doc": "Sends the text (trimmed, not empty); the field empties, with a promise once it resolves\n(`CommentWrite`). `mentions` are the names picked after `@` that are still whole in the text,\nat their places in the text sent; it is passed when there are any, or when `initialMentions`\nwas given (an edit: `[]` when none are left). `suggestion` is the suggested change's text,\npassed when the person changed it (see `suggestion`)."
    },
    {
     "name": "onCancel",
     "type": "() => void",
     "required": false,
     "default": null,
-    "doc": "Escape."
+    "doc": "Escape; not while a comment sent is being written."
    },
    {
     "name": "placeholder",
@@ -1583,7 +1583,20 @@
     "type": "string",
     "required": false,
     "default": "'comment-composer'",
-    "doc": "Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the\nsuggested change's field `${testId}-suggestion`."
+    "doc": "Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the\nsuggested change's field `${testId}-suggestion`, why a comment was not saved `${testId}-error`."
+   }
+  ],
+  "domProps": false
+ },
+ "CommentDrafts": {
+  "description": "Keeps what is typed in the comment fields inside it, by discussion, for as long as it is on the\npage itself: put one around an editor (one document). Each person (`me`) has only what they\ntyped themselves. A thread that closes, or that shows both in\nthe panel and beside its marker, has its text, the write that is going on and why one was refused;\nthe panel has the text about a thread that was deleted, to copy.\n`CommentsPanel` and `CommentMarker` keep them for the threads they show without it.",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "doc": ""
    }
   ],
   "domProps": false
@@ -1842,17 +1855,24 @@
    },
    {
     "name": "newThread",
-    "type": "CommentAnchor | null",
+    "type": "NewThread | null",
     "required": false,
     "default": "null",
-    "doc": "Where a new thread goes: its field shows first, with the anchor's label."
+    "doc": "Where a new thread goes: its field shows first, with the anchor's label. Its `draft` tells which\nstart of a comment it is: another one has a field of its own, and this one keeps its text below\nit. Without `draft` the object itself tells it: the same object for as long as it is one start."
+   },
+   {
+    "name": "cancelledNew",
+    "type": "NewThread | null",
+    "required": false,
+    "default": "null",
+    "doc": "The new comment the person cancelled somewhere else than in its field, such as with Escape while\nthe document waits for the press that gives its place: told as `newThread` tells it (its `draft`),\nits field goes with the text. A comment that only stops being `newThread` keeps its text, and\nso does one that was sent when the person cancelled: do not give that one here."
    },
    {
     "name": "onAdd",
-    "type": "(anchor: CommentAnchor, body: string, mentions?: CommentMention[], suggestion?: string) => void",
+    "type": "(anchor: NewThread, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite",
     "required": false,
     "default": null,
-    "doc": "A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in\n`body`) only when there are any; `suggestion` with `suggestions`, when the person changed it."
+    "doc": "A new thread's first comment sent; `mentions` (the names picked after `@`, at their places in\n`body`) only when there are any; `suggestion` with `suggestions`, when the person changed it.\nWith a promise the field keeps the text until it is written (`CommentWrite`): the kit takes\n`newThread` away once it is, when it is still the one with the `draft` of `anchor`. `anchor` is\nthe `newThread` of the comment sent, which need not be the one now: the comment goes there."
    },
    {
     "name": "onCancelNew",
@@ -1863,10 +1883,10 @@
    },
    {
     "name": "onReply",
-    "type": "(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => void",
+    "type": "(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite",
     "required": false,
     "default": null,
-    "doc": "A reply sent; `mentions` only when there are any; `suggestion` as `onAdd`'s."
+    "doc": "A reply sent; `mentions` only when there are any; `suggestion` and the promise as `onAdd`'s."
    },
    {
     "name": "suggestions",
@@ -1877,10 +1897,10 @@
    },
    {
     "name": "onEdit",
-    "type": "(thread: string, comment: string, body: string, mentions?: CommentMention[]) => void",
+    "type": "(thread: string, comment: string, body: string, mentions?: CommentMention[]) => CommentWrite",
     "required": false,
     "default": null,
-    "doc": "A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left)."
+    "doc": "A comment's text changed; `mentions` passed when there are any or the comment had `mentions`\n(`[]`: none left). With a promise the edit stays open until it is written (`CommentWrite`)."
    },
    {
     "name": "onDelete",
@@ -2104,17 +2124,17 @@
    },
    {
     "name": "onReply",
-    "type": "(body: string, mentions?: CommentMention[], suggestion?: string) => void",
+    "type": "(body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite",
     "required": false,
     "default": null,
-    "doc": "A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and\n`suggestion` with `suggestions`, when the person changed it."
+    "doc": "A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and\n`suggestion` with `suggestions`, when the person changed it. With a promise the field keeps\nthe text until it is written (`CommentWrite`)."
    },
    {
     "name": "onEdit",
-    "type": "(comment: string, body: string, mentions?: CommentMention[]) => void",
+    "type": "(comment: string, body: string, mentions?: CommentMention[]) => CommentWrite",
     "required": false,
     "default": null,
-    "doc": "A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left)."
+    "doc": "A comment's text changed; `mentions` passed when there are any or the comment had `mentions`\n(`[]`: none left). With a promise the edit stays open until it is written (`CommentWrite`)."
    },
    {
     "name": "onDelete",

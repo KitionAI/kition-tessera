@@ -550,7 +550,7 @@ export const DOCS: DocEntry[] = [
     implements: '`KitCommon 1.0`: CM-C3 (the anchor), CM-C4 (a thread whose place is gone keeps its quote and label), CM-C10, CM-C11, CM-S9.',
     when: ['A kit’s comments, toggled by the editor frame’s comments button (`view.comments`); the kit runs the `comment.*` commands from its callbacks.'],
     demos: [
-      { id: 'comments-panel', title: 'Threads', note: 'A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides.' },
+      { id: 'comments-panel', title: 'Threads', note: 'A press, Previous and Next call `onSelect`: the kit selects the thread and shows its anchor (`comment.goto`). `isOrphaned` marks a thread whose place is gone; `newThread` shows a field at the kit’s anchor; with a `draft`, a key of its own for every New Comment, each keeps its text until it is written. All threads show at first, so a file of resolved threads does not look empty. A thread selected from outside scrolls into view; if the filter or search hides it, they are reset. A filter or search the person picks holds, and deselects (`onSelect(null)`) the thread it hides.' },
       { id: 'comments-panel-policy', title: 'Who may edit and delete, and the kit’s own actions', note: '`canEdit` and `canDelete` decide per comment (own comments only by default). `threadActions` adds buttons after Resolve (shown on hover or selection); `threadDetail` adds content under the first comment, always shown; `threadMenu` gives `MenuItem`s for a right-click and More. `onActivate` runs on a double-click on a row (with the comment, on one of its comments) and on Enter while the row has the keyboard; without it a double-click does nothing. CommentThread takes the same props.' },
       { id: 'comments-panel-filters', title: 'Mine, Unread, a sort and a search' },
       { id: 'comments-panel-empty', title: 'No comments yet' },
@@ -564,13 +564,13 @@ export const DOCS: DocEntry[] = [
     summary: 'A comment thread: each comment’s author, time and text, the replies and a reply field; reply, edit and delete the person’s own comments, resolve and reopen.',
     implements: '`KitCommon 1.0`: CM-C5 (the author’s name as the host gives it), CM-C9, CM-C11 (mentions and reactions only with `people`).',
     when: ['Beside a marker when it is pressed, and (compact) in CommentsPanel.'],
-    demos: [{ id: 'comment-thread', title: 'A thread beside its marker'}],
+    demos: [{ id: 'comment-thread', title: 'A thread beside its marker', note: '`onReply`, `onEdit` and `onSubmit` may give back a promise: the field keeps its text and shows itself busy until it resolves; when it rejects, the text stays in the field with the error’s message under it. `CommentDrafts` around an editor keeps the text and the write of a thread that closes meanwhile.' }],
     keyboard: [
       ['Enter', 'Breaks the line.'],
       ['Mod+Enter', 'Sends the reply (or saves an edit), as the Send button does.'],
       ['Escape', 'Closes the thread (`onClose`); in an edit, leaves the edit.'],
     ],
-    api: ['CommentThread', 'CommentComposer'],
+    api: ['CommentThread', 'CommentComposer', 'CommentDrafts'],
   },
   {
     id: 'comment-marker',

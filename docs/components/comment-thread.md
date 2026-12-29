@@ -7,7 +7,7 @@ Category: Editor chrome · Package: `@kition/tessera` (`@kition/tessera/ui`) · 
 Implements `KitCommon 1.0`: CM-C5 (the author’s name as the host gives it), CM-C9, CM-C11 (mentions and reactions only with `people`).
 
 ```ts
-import { CommentThread, CommentComposer } from '@kition/tessera/ui'
+import { CommentThread, CommentComposer, CommentDrafts } from '@kition/tessera/ui'
 ```
 
 ## When to use
@@ -23,6 +23,8 @@ import { CommentThread, CommentComposer } from '@kition/tessera/ui'
 | Escape | Closes the thread (`onClose`); in an edit, leaves the edit. |
 
 ## Example: A thread beside its marker
+
+`onReply`, `onEdit` and `onSubmit` may give back a promise: the field keeps its text and shows itself busy until it resolves; when it rejects, the text stays in the field with the error’s message under it. `CommentDrafts` around an editor keeps the text and the write of a thread that closes meanwhile.
 
 ```tsx
 import { useState } from 'react'
@@ -65,8 +67,8 @@ A thread (CM-C9): each comment's author, time and text, the replies, and a reply
 | `compact` | `boolean` | `false` | The panel's row: the first comment and the count of replies, no reply field. |
 | `selected` | `boolean` | `false` |  |
 | `onSelect` | `() => void` |  | A press on the thread (in the panel: select it and show its anchor). |
-| `onReply` | `(body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and `suggestion` with `suggestions`, when the person changed it. |
-| `onEdit` | `(comment: string, body: string, mentions?: CommentMention[]) => void` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). |
+| `onReply` | `(body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite` |  | A reply sent; `mentions` as `CommentComposer` passes them (only when there are any), and `suggestion` with `suggestions`, when the person changed it. With a promise the field keeps the text until it is written (`CommentWrite`). |
+| `onEdit` | `(comment: string, body: string, mentions?: CommentMention[]) => CommentWrite` |  | A comment's text changed; `mentions` passed when there are any or the comment had `mentions` (`[]`: none left). With a promise the edit stays open until it is written (`CommentWrite`). |
 | `onDelete` | `(comment: string) => void` |  | Deletes one comment (the kit deletes the thread with its first comment, if it does so). |
 | `onResolve` | `(resolved: boolean) => void` |  |  |
 | `onClose` | `() => void` |  | Escape: the thread beside its marker closes. |
@@ -94,8 +96,8 @@ A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as 
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `onSubmit` (required) | `(body: string, mentions?: CommentMention[], suggestion?: string) => void` |  | Sends the text (trimmed, not empty); the field empties. `mentions` are the names picked after `@` that are still whole in the text, at their places in the text sent; it is passed when there are any, or when `initialMentions` was given (an edit: `[]` when none are left). `suggestion` is the suggested change's text, passed when the person changed it (see `suggestion`). |
-| `onCancel` | `() => void` |  | Escape. |
+| `onSubmit` (required) | `(body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite` |  | Sends the text (trimmed, not empty); the field empties, with a promise once it resolves (`CommentWrite`). `mentions` are the names picked after `@` that are still whole in the text, at their places in the text sent; it is passed when there are any, or when `initialMentions` was given (an edit: `[]` when none are left). `suggestion` is the suggested change's text, passed when the person changed it (see `suggestion`). |
+| `onCancel` | `() => void` |  | Escape; not while a comment sent is being written. |
 | `placeholder` | `string` |  |  |
 | `submitLabel` | `string` |  | The send button's label ("Send", "Save"). |
 | `cancelButton` | `boolean` | `false` | A Cancel button beside it (a new thread, an edit). |
@@ -108,7 +110,20 @@ A field for a comment: Enter breaks the line, Mod+Enter (Cmd or Ctrl) sends, as 
 | `searchPeople` | `(query: string) => Promise<CommentPerson[]>` |  | The document's people as a search (CM-C11), over `people`: asked for what follows `@` once the typing pauses; the list says it is searching until the answer, and an answer to a query typed over since is dropped. |
 | `suggestion` | `string` |  | A second field, for the text the commented text should become (a suggested change), holding this text at first (the commented text): `onSubmit` gets its text when the person changed it (empty: delete the text). Absent: no second field. |
 | `labels` | `Partial<CommentLabels>` |  |  |
-| `testId` | `string` | `'comment-composer'` | Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the suggested change's field `${testId}-suggestion`. |
+| `testId` | `string` | `'comment-composer'` | Its test id; the field takes `${testId}-input`, the list of people `${testId}-people`, the suggested change's field `${testId}-suggestion`, why a comment was not saved `${testId}-error`. |
+
+## CommentDrafts props
+
+Keeps what is typed in the comment fields inside it, by discussion, for as long as it is on the
+page itself: put one around an editor (one document). Each person (`me`) has only what they
+typed themselves. A thread that closes, or that shows both in
+the panel and beside its marker, has its text, the write that is going on and why one was refused;
+the panel has the text about a thread that was deleted, to copy.
+`CommentsPanel` and `CommentMarker` keep them for the threads they show without it.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `ReactNode` |  |  |
 
 ## See also
 
