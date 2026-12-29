@@ -53,6 +53,8 @@ export class Draft extends Watched {
   shown = 0
   /** Its field was closed: what is typed next in that place is another draft's. */
   closed = false
+  /** Its comment was written, cancelled, or dropped with nothing typed in it: whichever came first is its one end. */
+  ended = false
   #first: Pick<DraftState, 'body' | 'marked'>
   /** What the comment being edited held when it was last looked at. */
   #source: Pick<DraftState, 'body' | 'marked'>
@@ -105,6 +107,7 @@ export class Draft extends Watched {
     this.set({ refused: null })
     const sent = write()
     const end = () => {
+      this.ended = true
       this.set({ body: '', suggested: null, marked: [], busy: false, caret: null })
       written?.()
     }
@@ -138,6 +141,8 @@ export class Drafts extends Watched {
   #news: readonly NewComment[] = []
   /** The last new comment a component began to draw: it is one of `#news` once the page shows it. */
   #begun: NewComment | null = null
+  /** The last new comment whose field was closed. While `newThread` still is about it, it shows an empty one. */
+  #closed: NewThread | null = null
   /** The last new comment the host told that the person cancelled. */
   #cancelled: NewThread | null = null
   #version = 0
@@ -227,9 +232,16 @@ export class Drafts extends Watched {
   news(start: NewThread | null): { all: readonly NewComment[]; current: NewComment | null } {
     if (!start) return { all: this.#news, current: null }
     const same = (each: NewComment) => sameStart(each.anchor, start)
-    const known = this.#news.find(same) ?? (this.#begun && same(this.#begun) ? this.#begun : (this.#begun = { anchor: start, draft: new Draft() }))
+    const known = this.#news.find(same) ?? (this.#begun && same(this.#begun) ? this.#begun : (this.#begun = { anchor: start, draft: this.#fieldOf(start) }))
     const current = { anchor: start, draft: known.draft }
     return { all: [current, ...this.#news.filter((each) => each !== known)], current }
+  }
+
+  /** A field for `start`, which may have ended with the field it had. */
+  #fieldOf(start: NewThread): Draft {
+    const draft = new Draft()
+    draft.ended = this.#closed !== null && sameStart(this.#closed, start)
+    return draft
   }
 
   /** The page shows the field of `comment`, for the place it has now: a change suggested in it is one of the text there. */
@@ -240,12 +252,24 @@ export class Drafts extends Watched {
     this.#news = before ? this.#news.map((each) => (each.draft === comment.draft ? comment : each)) : [...this.#news, comment]
   }
 
-  /** The panel's `newThread` is about `draft`, until what this gives back is called: the ones nothing is typed in go then, and are answered. */
-  showNew(draft: Draft): () => readonly NewThread[] {
+  /** The places of new comments that are not the panel's `newThread`, found meanwhile, each told by its `draft`. */
+  placed(places: readonly NewThread[]) {
+    let moved = false
+    this.#news = this.#news.map((each) => {
+      const anchor = places.find((place) => place.draft !== undefined && place.draft === each.anchor.draft)
+      if (!anchor || anchor === each.anchor) return each
+      moved = true
+      each.draft.moved(anchor.quote ?? '')
+      return { anchor, draft: each.draft }
+    })
+    if (moved) this.changed()
+  }
+
+  /** The panel's `newThread` is about `draft`, until what this gives back is called. */
+  showNew(draft: Draft): () => void {
     draft.shown += 1
     return () => {
       draft.shown -= 1
-      return this.#dropEmpty()
     }
   }
 
@@ -262,14 +286,20 @@ export class Drafts extends Watched {
 
   /** The comment is written: its field is empty, and goes unless it is still the one `newThread` is about. */
   added() {
-    this.#dropEmpty()
+    this.dropEmpty()
   }
 
-  #dropEmpty(): readonly NewThread[] {
+  /** The new comments nothing is typed in go, but for the one `newThread` is about; answered are those that end with it. */
+  dropEmpty(): readonly NewThread[] {
     const empty = this.#news.filter(({ draft }) => !draft.shown && draft.untouched)
+    if (!empty.length) return []
     this.#news = this.#news.filter((each) => !empty.includes(each))
     this.changed()
-    return empty.map(({ anchor }) => anchor)
+    return empty.flatMap(({ anchor, draft }) => {
+      if (draft.ended) return []
+      draft.ended = true
+      return [anchor]
+    })
   }
 
   /**
@@ -277,7 +307,8 @@ export class Drafts extends Watched {
    * place does. A component that still shows it (a thread beside its marker) has a new one from then on.
    */
   close(draft: Draft) {
-    draft.closed = true
+    draft.closed = draft.ended = true
+    this.#closed = this.#news.find((each) => each.draft === draft)?.anchor ?? this.#closed
     for (const [thread, each] of this.#replies) if (each.draft === draft) this.#drop(thread)
     this.#edits = this.#edits.filter((each) => each.draft !== draft)
     this.#news = this.#news.filter((each) => each.draft !== draft)
@@ -331,10 +362,10 @@ export function useReply(drafts: Drafts, thread: string | null, wanted: boolean)
 
 /**
  * The new comments to show while the panel's `newThread` is `start` (`Drafts.news`), kept once they are
- * on the page; `cancelled` is the one the person cancelled elsewhere, and `onDrop` hears of each that
- * went because nothing was typed in it.
+ * on the page; `places` are the places found for the others meanwhile, `cancelled` is the one the person
+ * cancelled elsewhere, and `onDrop` hears of each that went because nothing was typed in it.
  */
-export function useNewComments(drafts: Drafts, start: NewThread | null, cancelled: NewThread | null, onDrop?: (dropped: NewThread) => void): ReturnType<Drafts['news']> {
+export function useNewComments(drafts: Drafts, start: NewThread | null, places: readonly NewThread[], cancelled: NewThread | null, onDrop?: (dropped: NewThread) => void): ReturnType<Drafts['news']> {
   const news = drafts.news(start)
   const { current } = news
   const draft = current?.draft
@@ -345,16 +376,25 @@ export function useNewComments(drafts: Drafts, start: NewThread | null, cancelle
   useLayoutEffect(() => {
     dropped.current = onDrop
   })
+  useLayoutEffect(() => (draft ? drafts.showNew(draft) : undefined), [drafts, draft])
+  // The place the panel has for the one that is `newThread` is its own.
+  const now = start?.draft
   useLayoutEffect(() => {
-    if (!draft) return undefined
-    const hide = drafts.showNew(draft)
-    return () => {
-      for (const each of hide()) dropped.current?.(each)
-    }
-  }, [drafts, draft])
+    drafts.placed(now === undefined ? places : places.filter((place) => place.draft !== now))
+  }, [drafts, places, now])
   useLayoutEffect(() => {
     if (cancelled) drafts.cancelNew(cancelled)
   }, [drafts, cancelled])
+  // What is left empty ends once the drawing's own cancel did: a comment that is cancelled is not dropped too.
+  useLayoutEffect(() => {
+    for (const each of drafts.dropEmpty()) dropped.current?.(each)
+  }, [drafts, draft])
+  useLayoutEffect(
+    () => () => {
+      for (const each of drafts.dropEmpty()) dropped.current?.(each)
+    },
+    [drafts],
+  )
   return news
 }
 

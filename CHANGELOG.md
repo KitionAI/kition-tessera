@@ -30,7 +30,11 @@ is listed under **Changed** with how to move.
   written before the `newThread` of now too, so a host ends the search for its place. A host that gives no
   `draft` hears of the `newThread` of now alone.
 - `CommentsPanel` `onDropNew`: the new comment whose field went because nothing was typed in it, for a host
-  that keeps something by its `draft`.
+  that keeps something by its `draft`. A new comment ends once: one that was written or cancelled is not
+  dropped as well.
+- `CommentsPanel` `newPlaces`: the places found for new comments that are not `newThread` any more, by their
+  `draft`. The field kept for a comment's text shows its place, and a change suggested in it is one of the
+  text there.
 - A suggested change in a new comment that gets another place is a change of the text at that place.
 - A reply cancelled in the panel after its thread was deleted leaves a thread that still shows beside its
   marker with a new, empty field, whose text is kept as any other.

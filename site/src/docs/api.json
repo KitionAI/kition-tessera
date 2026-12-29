@@ -1861,6 +1861,13 @@
     "doc": "Where a new thread goes: its field shows first, with the anchor's label. Its `draft` tells which\nstart of a comment it is: another one has a field of its own, and this one keeps its text below\nit. Without `draft` the object itself tells it: the same object for as long as it is one start."
    },
    {
+    "name": "newPlaces",
+    "type": "readonly NewThread[]",
+    "required": false,
+    "default": "NO_PLACES",
+    "doc": "The places of new comments that are not `newThread` any more, where the kit found one meanwhile, each\ntold by its `draft`: the field kept for its text shows that place, and a suggested change in it is one\nof the text there. Give the same array until a place changes."
+   },
+   {
     "name": "cancelledNew",
     "type": "NewThread | null",
     "required": false,
@@ -1886,7 +1893,7 @@
     "type": "(dropped: NewThread) => void",
     "required": false,
     "default": null,
-    "doc": "The field of a new comment went because nothing was typed in it: another one is `newThread` now, none\nis, or the panel closed. A host that keeps something by `draft` lets it go, unless it still gives it."
+    "doc": "The field of a new comment went because nothing was typed in it: another one is `newThread` now, none\nis, or the panel closed. A host that keeps something by `draft` lets it go, unless it still gives it.\nA new comment ends once: this does not follow for one that was written or cancelled."
    },
    {
     "name": "onReply",

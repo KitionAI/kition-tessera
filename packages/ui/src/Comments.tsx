@@ -1088,6 +1088,12 @@ export type CommentsPanelProps = {
    */
   newThread?: NewThread | null
   /**
+   * The places of new comments that are not `newThread` any more, where the kit found one meanwhile, each
+   * told by its `draft`: the field kept for its text shows that place, and a suggested change in it is one
+   * of the text there. Give the same array until a place changes.
+   */
+  newPlaces?: readonly NewThread[]
+  /**
    * The new comment the person cancelled somewhere else than in its field, such as with Escape while
    * the document waits for the press that gives its place: told as `newThread` tells it (its `draft`),
    * its field goes with the text. A comment that only stops being `newThread` keeps its text, and
@@ -1112,6 +1118,7 @@ export type CommentsPanelProps = {
   /**
    * The field of a new comment went because nothing was typed in it: another one is `newThread` now, none
    * is, or the panel closed. A host that keeps something by `draft` lets it go, unless it still gives it.
+   * A new comment ends once: this does not follow for one that was written or cancelled.
    */
   onDropNew?: (dropped: NewThread) => void
   /** A reply sent; `mentions` only when there are any; `suggestion` and the promise as `onAdd`'s. */
@@ -1279,12 +1286,15 @@ function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
   return target !== undefined
 }
 
+/** `newPlaces` when there is none. */
+const NO_PLACES: readonly NewThread[] = []
+
 /**
  * The list of threads, on the right (CM-C10): "Comments" and the count, a filter, Previous and Next, the threads, and an empty state.
  * More than 50 threads: only those in view and a margin are drawn (the selected thread and the one with
  * the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.
  */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, cancelledNew = null, onAdd, onCancelNew, onDropNew, onReply, suggestions = false, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, newPlaces = NO_PLACES, cancelledNew = null, onAdd, onCancelNew, onDropNew, onReply, suggestions = false, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
   const everyone = usePeopleDrafts()
   const drafts = useDrafts(everyone, me)
@@ -1633,7 +1643,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     </div>
   )
   const canAdd = canComment && onAdd !== undefined
-  const { all, current } = useNewComments(drafts, newThread, cancelledNew, onDropNew)
+  const { all, current } = useNewComments(drafts, newThread, newPlaces, cancelledNew, onDropNew)
   // One that may not be sent now is shown for its text alone.
   const news = all.filter(({ draft }) => canAdd || !draft.untouched)
   const left = drafts.textLeft(threads)

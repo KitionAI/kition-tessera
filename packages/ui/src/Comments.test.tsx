@@ -1855,6 +1855,77 @@ describe('Comments: what was typed stays until it is written (comment-text-lost)
     expect(allByTest('comments-panel-composer-input').map((each) => (each as HTMLTextAreaElement).value)).toEqual(['', 'About B4'])
   })
 
+  it('ends each new comment once: one that is written or cancelled is not dropped after it', async () => {
+    const ends: string[] = []
+    let write: (draft: string) => void | Promise<void> = () => undefined
+    const draw = (newThread: NewThread | null, cancelledNew: NewThread | null = null, panel = true) => (
+      <CommentDrafts>
+        {panel ? <CommentsPanel threads={[]} me="user:ann" newThread={newThread} cancelledNew={cancelledNew} onAdd={({ draft }) => write(draft!)} onCancelNew={({ draft }) => ends.push(`cancel ${draft}`)} onDropNew={({ draft }) => ends.push(`drop ${draft}`)} /> : null}
+      </CommentDrafts>
+    )
+    const show = (...now: Parameters<typeof draw>) => act(() => root!.render(draw(...now)))
+    const told = () => ends.splice(0)
+    render(draw(null))
+    // Written at once or later, and closed by the host as it is written or after it, with the panel or without.
+    for (const closes of ['in the handler', 'after it', 'with the panel'] as const) {
+      for (const later of [false, true]) {
+        const draft = `${closes} ${later}`
+        write = async () => undefined
+        if (!later) {
+          write = () => {
+            if (closes === 'in the handler') root!.render(draw(null))
+          }
+        }
+        show({ draft })
+        type(field('comments-panel-composer')!, 'Written')
+        await act(async () => press(button('comments-panel-composer')))
+        show(null, null, closes !== 'with the panel')
+        expect(told()).toEqual([])
+      }
+    }
+    show(null)
+    // Cancelled outside its field, empty or not, as the next one starts or none does.
+    for (const text of ['', 'Typed']) {
+      for (const next of [null, 'next'] as const) {
+        const draft = `cancelled ${text} ${next}`
+        show({ draft })
+        if (text) type(field('comments-panel-composer')!, text)
+        show(next && { draft: `${next} ${draft}` }, { draft })
+        expect(told()).toEqual([])
+        show(null, { draft })
+        expect(told()).toEqual(next ? [`drop next ${draft}`] : [])
+      }
+    }
+    // Cancelled in its field, and with nothing typed in it.
+    show({ draft: 'own' })
+    press(byTest('comments-panel-composer-cancel')!)
+    show(null)
+    expect(told()).toEqual(['cancel own'])
+    show({ draft: 'empty' })
+    show(null, null, false)
+    expect(told()).toEqual(['drop empty'])
+  })
+
+  it('shows the place found for a new comment that is kept for its text, and suggests a change of the text there', () => {
+    const sent: unknown[][] = []
+    const draw = (newThread: NewThread | null, newPlaces?: NewThread[]) => <CommentsPanel threads={[]} me="user:ann" newThread={newThread} newPlaces={newPlaces} onAdd={(...given) => void sent.push(given)} suggestions />
+    const suggestions = () => allByTest('comments-panel-composer-suggestion') as HTMLTextAreaElement[]
+    render(draw({ draft: 'a' }))
+    type(field('comments-panel-composer')!, 'About A')
+    act(() => root!.render(draw({ draft: 'b', label: 'C9', quote: 'text of B' })))
+    type(field('comments-panel-composer')!, 'About B')
+    type(suggestions()[0], 'change of B')
+    act(() => root!.render(draw({ draft: 'b', label: 'C9', quote: 'text of B' }, [{ draft: 'a', label: 'B4', quote: 'old' }, { draft: 'b', quote: 'not its place' }, { draft: 'gone', quote: 'x' }])))
+    expect(suggestions().map(({ value }) => value)).toEqual(['change of B', 'old'])
+    expect(allByTest('comments-panel-new-thread').map((each) => each.querySelector('.kui-comment-anchor')!.textContent)).toEqual(['C9text of B', 'B4old'])
+    // A change typed and taken out again deletes the text there.
+    type(suggestions()[1], 'new')
+    type(suggestions()[1], '')
+    press(allByTest('comments-panel-composer-send')[1])
+    expect(sent).toEqual([[{ draft: 'a', label: 'B4', quote: 'old' }, 'About A', undefined, '']])
+    expect(suggestions().map(({ value }) => value)).toEqual(['change of B'])
+  })
+
   it('takes a suggested change for one of the text at the place the comment moved to, and keeps what was typed', () => {
     const sent: unknown[][] = []
     const at = (quote?: string): NewThread => ({ draft: 'one', ...(quote === undefined ? {} : { quote }) })
