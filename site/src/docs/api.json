@@ -1876,10 +1876,10 @@
    },
    {
     "name": "onCancelNew",
-    "type": "() => void",
+    "type": "(cancelled: NewThread) => void",
     "required": false,
     "default": null,
-    "doc": ""
+    "doc": "The person cancelled a new comment in its field, which is gone with its text: `cancelled` is that\ncomment, by its `draft` as in `onAdd`. It need not be the `newThread` of now: the kit takes that away\nonly when it is the one, and ends what it still does for the other (a place it looks for). A host\nthat gives no `draft` hears of the `newThread` of now alone."
    },
    {
     "name": "onReply",

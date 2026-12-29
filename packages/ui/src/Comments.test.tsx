@@ -1729,7 +1729,7 @@ describe('Comments: what was typed stays until it is written (comment-text-lost)
         await add(anchor, body)
         set((current) => (current?.draft === draft ? null : current))
       }
-      return <CommentsPanel threads={[]} me="user:ann" canComment={canComment} newThread={shown} onAdd={onAdd} onCancelNew={() => { cancelled(); set(null) }} suggestions />
+      return <CommentsPanel threads={[]} me="user:ann" canComment={canComment} newThread={shown} onAdd={onAdd} onCancelNew={({ draft }) => { cancelled(draft); set((current) => (current?.draft === draft ? null : current)) }} suggestions />
     }
     const start = (draft: string) => {
       const own = place()
@@ -1810,15 +1810,79 @@ describe('Comments: what was typed stays until it is written (comment-text-lost)
     expect(texts()).toEqual(['', 'About B4'])
     expect(part(0, 'suggestion').value).toBe('A better word')
     press(part(1, 'cancel'))
-    // The host's new comment is the other one still: it hears of no cancel.
-    expect(cancelled).not.toHaveBeenCalled()
+    // The host's new comment is the other one still: it hears which one was cancelled.
+    expect(cancelled.mock.calls).toEqual([['one']])
     expect(now()?.draft).toBe('two')
     act(() => root!.render(<Host />))
     expect(texts()).toEqual([''])
     expect(part(0, 'suggestion').value).toBe('A better word')
     press(part(0, 'cancel'))
-    expect(cancelled).toHaveBeenCalledTimes(1)
+    expect(cancelled.mock.calls).toEqual([['one'], ['two']])
     expect(now()).toBeNull()
+  })
+
+  it('tells a host without `draft` only of the cancel of its own new comment', () => {
+    const onCancelNew = vi.fn()
+    const [first, second] = [{ label: 'B4' }, { label: 'C9' }]
+    const draw = (newThread: NewThread) => <CommentsPanel threads={[]} me="user:ann" newThread={newThread} onAdd={() => undefined} onCancelNew={onCancelNew} />
+    render(draw(first))
+    type(field('comments-panel-composer')!, 'About B4')
+    act(() => root!.render(draw(second)))
+    press(allByTest('comments-panel-composer-cancel')[1])
+    expect(onCancelNew).not.toHaveBeenCalled()
+    expect(allByTest('comments-panel-new-thread')).toHaveLength(1)
+    press(byTest('comments-panel-composer-cancel')!)
+    expect(onCancelNew.mock.calls).toEqual([[second]])
+  })
+
+  it('takes a suggested change for one of the text at the place the comment moved to, and keeps what was typed', () => {
+    const sent: unknown[][] = []
+    const at = (quote?: string): NewThread => ({ draft: 'one', ...(quote === undefined ? {} : { quote }) })
+    const draw = (newThread: NewThread) => <CommentsPanel threads={[]} me="user:ann" newThread={newThread} onAdd={(...given) => void sent.push(given)} suggestions />
+    const suggestion = () => byTest('comments-panel-composer-suggestion') as HTMLTextAreaElement
+    render(draw(at('a')))
+    type(field('comments-panel-composer')!, 'Better so')
+    type(suggestion(), 'c')
+    act(() => root!.render(draw(at('b'))))
+    expect(suggestion().value).toBe('c')
+    // The text of the place before is a change here, and the text here is none.
+    type(suggestion(), 'a')
+    expect(suggestion().value).toBe('a')
+    press(button('comments-panel-composer'))
+    type(field('comments-panel-composer')!, 'Again')
+    type(suggestion(), 'c')
+    act(() => root!.render(draw(at('d'))))
+    type(suggestion(), 'd')
+    press(button('comments-panel-composer'))
+    // A place without a text: there is nothing to change, and what was typed is still there.
+    type(field('comments-panel-composer')!, 'On a pin')
+    type(suggestion(), 'e')
+    act(() => root!.render(draw(at())))
+    expect(suggestion().value).toBe('e')
+    act(() => root!.render(draw(at('e'))))
+    press(button('comments-panel-composer'))
+    expect(sent).toEqual([[at('b'), 'Better so', undefined, 'a'], [at('d'), 'Again'], [at('e'), 'On a pin']])
+  })
+
+  it('has a new field beside the marker when the reply left in the panel is cancelled, and keeps what is typed in it', () => {
+    const draw = (beside: boolean, threads = [THREADS[2]]) => (
+      <CommentDrafts>
+        <CommentsPanel threads={threads} me="user:ann" selected="t1" defaultFilter="all" onReply={() => undefined} />
+        {beside ? <CommentThread thread={THREADS[0]} me="user:ann" onReply={() => undefined} testId="beside" /> : null}
+      </CommentDrafts>
+    )
+    render(draw(true))
+    type(field('beside-reply')!, 'Half a reply')
+    expect(field('comments-panel-left')!.value).toBe('Half a reply')
+    press(byTest('comments-panel-left-cancel')!)
+    expect(byTest('comments-panel-left')).toBeNull()
+    expect(field('beside-reply')!.value).toBe('')
+    type(field('beside-reply')!, 'Another reply')
+    act(() => root!.render(draw(false)))
+    expect(field('comments-panel-left')!.value).toBe('Another reply')
+    // The thread is back: both show the one text.
+    act(() => root!.render(draw(true, [THREADS[0], THREADS[2]])))
+    expect([field('comments-panel-thread-reply')!.value, field('beside-reply')!.value]).toEqual(['Another reply', 'Another reply'])
   })
 
   it('keeps one field for a new comment whose place becomes known while it is sent', async () => {

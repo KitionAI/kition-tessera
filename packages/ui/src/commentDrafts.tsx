@@ -51,6 +51,8 @@ export class Draft extends Watched {
   readonly id = `draft-${++made}`
   /** How many components show it. */
   shown = 0
+  /** Its field was closed: what is typed next in that place is another draft's. */
+  closed = false
   #first: Pick<DraftState, 'body' | 'marked'>
   /** What the comment being edited held when it was last looked at. */
   #source: Pick<DraftState, 'body' | 'marked'>
@@ -78,6 +80,11 @@ export class Draft extends Watched {
   /** The commented text is this: a change made before it was known is one of it, another one stays a change of its own. */
   knows(original: string) {
     if (original && original !== this.#state.original && (this.#state.suggested === null || !this.#state.original)) this.set({ original })
+  }
+
+  /** The comment goes to another place, whose text is this: a change typed before stays, and is one of this text now. */
+  moved(original: string) {
+    if (original !== this.#state.original) this.set({ original })
   }
 
   /** The comment being edited holds this now: an edit nothing was typed in shows it too, and one with text keeps its own. */
@@ -225,10 +232,12 @@ export class Drafts extends Watched {
     return { all: [current, ...this.#news.filter((each) => each !== known)], current }
   }
 
-  /** The page shows the field of `comment`, for the place it has now. */
+  /** The page shows the field of `comment`, for the place it has now: a change suggested in it is one of the text there. */
   placeNew(comment: NewComment) {
     this.#begun = null
-    this.#news = this.#news.some(({ draft }) => draft === comment.draft) ? this.#news.map((each) => (each.draft === comment.draft ? comment : each)) : [...this.#news, comment]
+    const before = this.#news.find(({ draft }) => draft === comment.draft)
+    if (before && before.anchor.quote !== comment.anchor.quote) comment.draft.moved(comment.anchor.quote ?? '')
+    this.#news = before ? this.#news.map((each) => (each.draft === comment.draft ? comment : each)) : [...this.#news, comment]
   }
 
   /** The panel's `newThread` is about `draft`, until what this gives back is called: the ones nothing is typed in go then. */
@@ -261,8 +270,12 @@ export class Drafts extends Watched {
     this.changed()
   }
 
-  /** The field of `draft` closes: its text is written, or the person cancelled it. No other field of that place does. */
+  /**
+   * The field of `draft` closes: its text is written, or the person cancelled it. No other field of that
+   * place does. A component that still shows it (a thread beside its marker) has a new one from then on.
+   */
   close(draft: Draft) {
+    draft.closed = true
     for (const [thread, each] of this.#replies) if (each.draft === draft) this.#drop(thread)
     this.#edits = this.#edits.filter((each) => each.draft !== draft)
     this.#news = this.#news.filter((each) => each.draft !== draft)
@@ -307,7 +320,7 @@ export function useReply(drafts: Drafts, thread: string | null, wanted: boolean)
   // Made when it is asked for: a thread that is only listed has none.
   const fresh = useMemo(() => {
     let draft: Draft | undefined
-    return { of: drafts, in: thread, draft: () => (draft ??= new Draft()) }
+    return { of: drafts, in: thread, draft: () => (draft && !draft.closed ? draft : (draft = new Draft())) }
   }, [drafts, thread])
   const reply = thread === null ? undefined : (drafts.replyTo(thread) ?? (wanted ? fresh.draft() : undefined))
   useLayoutEffect(() => (thread !== null && reply ? drafts.show(thread, reply) : undefined), [drafts, reply, thread])

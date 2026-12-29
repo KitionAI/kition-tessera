@@ -1102,7 +1102,13 @@ export type CommentsPanelProps = {
    * the `newThread` of the comment sent, which need not be the one now: the comment goes there.
    */
   onAdd?: (anchor: NewThread, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite
-  onCancelNew?: () => void
+  /**
+   * The person cancelled a new comment in its field, which is gone with its text: `cancelled` is that
+   * comment, by its `draft` as in `onAdd`. It need not be the `newThread` of now: the kit takes that away
+   * only when it is the one, and ends what it still does for the other (a place it looks for). A host
+   * that gives no `draft` hears of the `newThread` of now alone.
+   */
+  onCancelNew?: (cancelled: NewThread) => void
   /** A reply sent; `mentions` only when there are any; `suggestion` and the promise as `onAdd`'s. */
   onReply?: (thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite
   /**
@@ -1701,7 +1707,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
               ? undefined
               : () => {
                   drafts.close(draft)
-                  if (now) onCancelNew?.()
+                  if (now || anchor.draft !== undefined) onCancelNew?.(anchor)
                 }
           }
           suggestion={suggestions ? (anchor.quote ?? '') : undefined}

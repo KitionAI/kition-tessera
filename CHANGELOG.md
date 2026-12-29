@@ -26,6 +26,12 @@ is listed under **Changed** with how to move.
   same one for as long as the comment is written. Its field is the first of the new comments' fields.
 - `CommentsPanel` `cancelledNew`: the new comment the person cancelled outside its field (Escape while the
   document waits for its place). Its field goes with its text.
+- `CommentsPanel` `onCancelNew` gets the new comment that was cancelled (its anchor with its `draft`), one
+  written before the `newThread` of now too, so a host ends the search for its place. A host that gives no
+  `draft` hears of the `newThread` of now alone.
+- A suggested change in a new comment that gets another place is a change of the text at that place.
+- A reply cancelled in the panel after its thread was deleted leaves a thread that still shows beside its
+  marker with a new, empty field, whose text is kept as any other.
 - An open edit nothing is typed in shows the comment's text as it is now, when it changes meanwhile.
 - Text typed before stays in its field, to read and copy, while a person may not comment, edit or reply,
   and when the comment or the thread it is about was deleted.
