@@ -1,5 +1,5 @@
 /** @jsxRuntime automatic */
-import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { CommentData, CommentMention, CommentThreadData, CommentWrite, NewThread } from './Comments'
 
 const isPending = (write: CommentWrite): write is Promise<unknown> => typeof write === 'object' && typeof write?.then === 'function'
@@ -240,12 +240,12 @@ export class Drafts extends Watched {
     this.#news = before ? this.#news.map((each) => (each.draft === comment.draft ? comment : each)) : [...this.#news, comment]
   }
 
-  /** The panel's `newThread` is about `draft`, until what this gives back is called: the ones nothing is typed in go then. */
-  showNew(draft: Draft): () => void {
+  /** The panel's `newThread` is about `draft`, until what this gives back is called: the ones nothing is typed in go then, and are answered. */
+  showNew(draft: Draft): () => readonly NewThread[] {
     draft.shown += 1
     return () => {
       draft.shown -= 1
-      this.#dropEmpty()
+      return this.#dropEmpty()
     }
   }
 
@@ -265,9 +265,11 @@ export class Drafts extends Watched {
     this.#dropEmpty()
   }
 
-  #dropEmpty() {
-    this.#news = this.#news.filter(({ draft }) => draft.shown || !draft.untouched)
+  #dropEmpty(): readonly NewThread[] {
+    const empty = this.#news.filter(({ draft }) => !draft.shown && draft.untouched)
+    this.#news = this.#news.filter((each) => !empty.includes(each))
     this.changed()
+    return empty.map(({ anchor }) => anchor)
   }
 
   /**
@@ -329,16 +331,27 @@ export function useReply(drafts: Drafts, thread: string | null, wanted: boolean)
 
 /**
  * The new comments to show while the panel's `newThread` is `start` (`Drafts.news`), kept once they are
- * on the page; `cancelled` is the one the person cancelled elsewhere.
+ * on the page; `cancelled` is the one the person cancelled elsewhere, and `onDrop` hears of each that
+ * went because nothing was typed in it.
  */
-export function useNewComments(drafts: Drafts, start: NewThread | null, cancelled: NewThread | null): ReturnType<Drafts['news']> {
+export function useNewComments(drafts: Drafts, start: NewThread | null, cancelled: NewThread | null, onDrop?: (dropped: NewThread) => void): ReturnType<Drafts['news']> {
   const news = drafts.news(start)
   const { current } = news
   const draft = current?.draft
   useLayoutEffect(() => {
     if (current) drafts.placeNew(current)
   })
-  useLayoutEffect(() => (draft ? drafts.showNew(draft) : undefined), [drafts, draft])
+  const dropped = useRef(onDrop)
+  useLayoutEffect(() => {
+    dropped.current = onDrop
+  })
+  useLayoutEffect(() => {
+    if (!draft) return undefined
+    const hide = drafts.showNew(draft)
+    return () => {
+      for (const each of hide()) dropped.current?.(each)
+    }
+  }, [drafts, draft])
   useLayoutEffect(() => {
     if (cancelled) drafts.cancelNew(cancelled)
   }, [drafts, cancelled])

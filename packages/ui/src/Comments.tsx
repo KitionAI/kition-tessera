@@ -1109,6 +1109,11 @@ export type CommentsPanelProps = {
    * that gives no `draft` hears of the `newThread` of now alone.
    */
   onCancelNew?: (cancelled: NewThread) => void
+  /**
+   * The field of a new comment went because nothing was typed in it: another one is `newThread` now, none
+   * is, or the panel closed. A host that keeps something by `draft` lets it go, unless it still gives it.
+   */
+  onDropNew?: (dropped: NewThread) => void
   /** A reply sent; `mentions` only when there are any; `suggestion` and the promise as `onAdd`'s. */
   onReply?: (thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite
   /**
@@ -1279,7 +1284,7 @@ function focusInRow(row: HTMLElement, place: FocusPlace): boolean {
  * More than 50 threads: only those in view and a margin are drawn (the selected thread and the one with
  * the keyboard stay drawn, and Tab goes on to threads not drawn yet), so 2,000 threads open, filter and scroll as a few do.
  */
-export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, cancelledNew = null, onAdd, onCancelNew, onReply, suggestions = false, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
+export function CommentsPanel({ threads, me, canComment = true, filter: heldFilter, onFilterChange, selected = null, onSelect, onNew, newThread = null, cancelledNew = null, onAdd, onCancelNew, onDropNew, onReply, suggestions = false, onEdit, onDelete, onResolve, isOrphaned, formatTime, people, searchPeople, renderReactions, renderMentions, defaultFilter = 'all', canEdit, canDelete, threadActions, threadDetail, threadMenu, onActivate, onHover, focusReply = false, filters = DEFAULT_FILTERS, unreadIds, sort: givenSort, onSortChange, searchable = false, labels: given, width = 320, testId = 'comments-panel' }: CommentsPanelProps) {
   const labels = useCommentLabels(given)
   const everyone = usePeopleDrafts()
   const drafts = useDrafts(everyone, me)
@@ -1628,7 +1633,7 @@ export function CommentsPanel({ threads, me, canComment = true, filter: heldFilt
     </div>
   )
   const canAdd = canComment && onAdd !== undefined
-  const { all, current } = useNewComments(drafts, newThread, cancelledNew)
+  const { all, current } = useNewComments(drafts, newThread, cancelledNew, onDropNew)
   // One that may not be sent now is shown for its text alone.
   const news = all.filter(({ draft }) => canAdd || !draft.untouched)
   const left = drafts.textLeft(threads)

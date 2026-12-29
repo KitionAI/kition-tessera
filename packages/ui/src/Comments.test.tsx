@@ -1835,6 +1835,26 @@ describe('Comments: what was typed stays until it is written (comment-text-lost)
     expect(onCancelNew.mock.calls).toEqual([[second]])
   })
 
+  it('tells the host of a new comment that went with nothing typed in it, and of no other', () => {
+    const onDropNew = vi.fn()
+    const draw = (newThread: NewThread | null, panel = true) => <CommentDrafts>{panel ? <CommentsPanel threads={[]} me="user:ann" newThread={newThread} onAdd={() => undefined} onDropNew={onDropNew} /> : null}</CommentDrafts>
+    const show = (...now: Parameters<typeof draw>) => {
+      onDropNew.mockClear()
+      act(() => root!.render(draw(...now)))
+      return onDropNew.mock.calls.map(([dropped]) => (dropped as NewThread).draft)
+    }
+    render(draw({ draft: 'a' }))
+    expect(show({ draft: 'a', label: 'B4' })).toEqual([])
+    expect(show({ draft: 'b' })).toEqual(['a'])
+    type(field('comments-panel-composer')!, 'About B4')
+    expect(show({ draft: 'c' })).toEqual([])
+    expect(show(null)).toEqual(['c'])
+    show({ draft: 'd' })
+    expect(show({ draft: 'd' }, false)).toEqual(['d'])
+    show({ draft: 'd' })
+    expect(allByTest('comments-panel-composer-input').map((each) => (each as HTMLTextAreaElement).value)).toEqual(['', 'About B4'])
+  })
+
   it('takes a suggested change for one of the text at the place the comment moved to, and keeps what was typed', () => {
     const sent: unknown[][] = []
     const at = (quote?: string): NewThread => ({ draft: 'one', ...(quote === undefined ? {} : { quote }) })

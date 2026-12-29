@@ -29,6 +29,8 @@ is listed under **Changed** with how to move.
 - `CommentsPanel` `onCancelNew` gets the new comment that was cancelled (its anchor with its `draft`), one
   written before the `newThread` of now too, so a host ends the search for its place. A host that gives no
   `draft` hears of the `newThread` of now alone.
+- `CommentsPanel` `onDropNew`: the new comment whose field went because nothing was typed in it, for a host
+  that keeps something by its `draft`.
 - A suggested change in a new comment that gets another place is a change of the text at that place.
 - A reply cancelled in the panel after its thread was deleted leaves a thread that still shows beside its
   marker with a new, empty field, whose text is kept as any other.

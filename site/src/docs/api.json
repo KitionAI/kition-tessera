@@ -1882,6 +1882,13 @@
     "doc": "The person cancelled a new comment in its field, which is gone with its text: `cancelled` is that\ncomment, by its `draft` as in `onAdd`. It need not be the `newThread` of now: the kit takes that away\nonly when it is the one, and ends what it still does for the other (a place it looks for). A host\nthat gives no `draft` hears of the `newThread` of now alone."
    },
    {
+    "name": "onDropNew",
+    "type": "(dropped: NewThread) => void",
+    "required": false,
+    "default": null,
+    "doc": "The field of a new comment went because nothing was typed in it: another one is `newThread` now, none\nis, or the panel closed. A host that keeps something by `draft` lets it go, unless it still gives it."
+   },
+   {
     "name": "onReply",
     "type": "(thread: string, body: string, mentions?: CommentMention[], suggestion?: string) => CommentWrite",
     "required": false,
