@@ -2344,12 +2344,6 @@ select.kui-ribbon-field:disabled {
   border-left: 3px solid var(--kit-primary);
 }
 
-.kui-comment-composer-error {
-  color: var(--kit-danger);
-  font-size: var(--kui-font-size-sm);
-  overflow-wrap: anywhere;
-}
-
 .kui-comment-composer-actions {
   display: flex;
   justify-content: flex-end;

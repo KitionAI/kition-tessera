@@ -21,7 +21,6 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { FocusScope } from 'radix-ui/internal'
-import { composing } from './colorGesture'
 
 /** Where Escape may come from to close a layer: anywhere (the default), or only from inside it or nowhere. */
 export type LayerEscape = 'anywhere' | 'inside'
@@ -89,7 +88,7 @@ const nowhere = (target: EventTarget | null) => target === null || target === do
 const sourceOf = (event: KeyboardEvent): EventTarget | null => (event.target instanceof Node ? event.target : document.activeElement)
 
 function onKeyCapture(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || composing(event) || (event.defaultPrevented && !preventedForStack.has(event))) return
+  if (event.key !== 'Escape' || event.isComposing || (event.defaultPrevented && !preventedForStack.has(event))) return
   const top = escapeTop()
   if (!top) return
   const from = sourceOf(event)
@@ -183,7 +182,7 @@ function handleFor(id: { current: number | null }, options: () => LayerOptions):
     },
     onKeyDown: (event) => {
       const native = 'nativeEvent' in event ? event.nativeEvent : event
-      if (event.key !== 'Escape' || event.defaultPrevented || composing(native)) return
+      if (event.key !== 'Escape' || event.defaultPrevented || native.isComposing) return
       const onEscape = options().onEscape
       if (!onEscape || id.current === null || escapeTop()?.id !== id.current) return
       event.preventDefault()
@@ -237,10 +236,9 @@ export function useRadixLayer(open: boolean, ref: RefObject<Element | null>): La
 
 /**
  * For a Radix layer's `onEscapeKeyDown`: when a layer above it is open, Radix must not close it;
- * the layer above closes instead. An input method's own Escape (it closes its candidates) closes none.
+ * the layer above closes instead.
  */
 export function keepEscapeForAbove(event: KeyboardEvent, layer: LayerHandle) {
-  if (composing(event)) return event.preventDefault()
   if (layer.isTop()) return
   event.preventDefault()
   preventedForStack.add(event)

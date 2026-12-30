@@ -6,6 +6,15 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+### Changed
+
+- The comment components, `layers.tsx` and their texts are those of 0.2.2026122817: a new comment has one text field,
+  and what is typed in it stays when its place comes as another `newThread`. What 0.2.2026123007 added is gone:
+  `CommentDrafts`, `CommentDraftsProps`, `CommentWrite` and `NewThread`; `newPlaces`, `cancelledNew` and `onDropNew` of
+  `CommentsPanel`; `notSaved` of `CommentLabels`; the class `kui-comment-composer-error`. To move: leave the wrapper,
+  these props, the label and the class out, and take `CommentAnchor` for `NewThread`. `onCancelNew` takes no argument:
+  it cancels the `newThread` the host gave. The handlers that write a comment give nothing back.
+
 ## 0.2.2026123007
 
 ### Added

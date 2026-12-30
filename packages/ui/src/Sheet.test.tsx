@@ -53,20 +53,6 @@ describe('Sheet', () => {
     expect(document.querySelector('[data-testid="plain"]')!.className).toBe('kui-sheet')
   })
 
-  it.each([true, false])('stays open for the Escape of an input method (modal: %s)', async (modal) => {
-    const onClose = vi.fn()
-    await mount(createElement(Sheet, { open: true, onClose, modal, title: 'Field', testId: 'typed', children: createElement('input', { 'data-testid': 'typed-in' }) }))
-    const escape = (from: Element, init: KeyboardEventInit) => act(() => void from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })))
-    const input = document.querySelector<HTMLInputElement>('[data-testid="typed-in"]')!
-    for (const from of [input, document.body]) {
-      escape(from, { isComposing: true })
-      escape(from, { keyCode: 229 })
-    }
-    expect(onClose).not.toHaveBeenCalled()
-    escape(input, {})
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
   it('renders children when open', async () => {
     await mount(
       createElement(Sheet, { testId: 'right-sheet',
