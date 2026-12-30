@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.2026123007
+
 ### Added
 
 - The handlers that write a comment (`CommentComposer` `onSubmit`, `CommentThread` and `CommentsPanel`
