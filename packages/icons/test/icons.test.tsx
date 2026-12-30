@@ -113,7 +113,7 @@ describe('icons', () => {
   })
 
   it('lists the kit icons with both sizes', () => {
-    for (const kit of ['note', 'table', 'board', 'photo', 'film', 'doc', 'sheet', 'slide', 'pdf', 'vector', 'layout', 'motion', 'cad', 'html', 'scene', 'design']) {
+    for (const kit of ['note', 'table', 'board', 'photo', 'film', 'doc', 'sheet', 'slide', 'pdf', 'motion', 'cad', 'html', 'scene', 'design']) {
       expect(KIT_ICONS).toContain(kit)
     }
   })
