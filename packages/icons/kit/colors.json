@@ -36,12 +36,6 @@
     "light": "#b64b22",
     "dark": "#ff986b"
   },
-  "layout": {
-    "name": "Layout",
-    "hue": "#d63e95",
-    "light": "#d32f8d",
-    "dark": "#f57bbd"
-  },
   "motion": {
     "name": "Motion",
     "hue": "#b03fd6",
@@ -89,11 +83,5 @@
     "hue": "#0e9a8a",
     "light": "#0c8375",
     "dark": "#3fd1bf"
-  },
-  "vector": {
-    "name": "Vector",
-    "hue": "#6fa313",
-    "light": "#58810f",
-    "dark": "#a6d64a"
   }
 }

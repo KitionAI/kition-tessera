@@ -37,8 +37,6 @@ one suite and any host can reskin them all at once.
 <img src="packages/icons/kit/slide.svg" width="40" height="40" alt="Slide" />
 <img src="packages/icons/kit/pdf.svg" width="40" height="40" alt="PDF" />
 <img src="packages/icons/kit/html.svg" width="40" height="40" alt="HTML" />
-<img src="packages/icons/kit/vector.svg" width="40" height="40" alt="Vector" />
-<img src="packages/icons/kit/layout.svg" width="40" height="40" alt="Layout" />
 <img src="packages/icons/kit/motion.svg" width="40" height="40" alt="Motion" />
 <img src="packages/icons/kit/cad.svg" width="40" height="40" alt="CAD" />
 <img src="packages/icons/kit/scene.svg" width="40" height="40" alt="Scene" />

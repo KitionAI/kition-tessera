@@ -51,7 +51,7 @@ import { version } from '@tessera/packages/package.json'
 import { REPO_URL } from '../routes'
 import { MosaicHero } from './MosaicHero'
 
-const KIT_ORDER = ['note', 'table', 'board', 'photo', 'film', 'doc', 'sheet', 'slide', 'pdf', 'html', 'vector', 'layout', 'motion', 'cad', 'scene', 'design']
+const KIT_ORDER = ['note', 'table', 'board', 'photo', 'film', 'doc', 'sheet', 'slide', 'pdf', 'html', 'motion', 'cad', 'scene', 'design']
 const KIT_NAMES: Record<string, string> = {
   note: 'Note',
   table: 'Table',
@@ -62,8 +62,6 @@ const KIT_NAMES: Record<string, string> = {
   sheet: 'Sheet',
   slide: 'Slide',
   pdf: 'PDF',
-  vector: 'Vector',
-  layout: 'Layout',
   motion: 'Motion',
   cad: 'CAD',
   html: 'HTML',

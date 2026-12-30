@@ -48,6 +48,10 @@ is listed under **Changed** with how to move.
 - The Escape that closes an input method's candidates leaves the thread, the popover and the dialog
   around the field open.
 
+### Removed
+
+- The kit icons and colors `layout` and `vector`: `KIT_ICONS`, `KIT_COLORS` and `icons/kit/` have the other 14.
+
 ## 0.2.2026122817
 
 ### Fixed
