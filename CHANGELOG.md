@@ -6,6 +6,8 @@ is listed under **Changed** with how to move.
 
 ## Unreleased
 
+## 0.2.2026123015
+
 ### Changed
 
 - The comment components, `layers.tsx` and their texts are those of 0.2.2026122817: a new comment has one text field,

@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "kition-tessera-icons"
-version = "0.2.2026123007"
+version = "0.2.2026123015"
 
 [[package]]
 name = "kition-tessera-tokens"
-version = "0.2.2026123007"
+version = "0.2.2026123015"
