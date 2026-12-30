@@ -1,6 +1,6 @@
 # Tessera Icons: every icon
 
-690 icons and 14 kit app icons. Each icon is SVG path data on a 24 × 24 grid, stroked at 1.5 with round caps and joins, so React, a canvas, and a Rust engine draw the same shape.
+690 icons and 16 kit app icons. Each icon is SVG path data on a 24 × 24 grid, stroked at 1.5 with round caps and joins, so React, a canvas, and a Rust engine draw the same shape.
 
 Package: `@kition/tessera` (`@kition/tessera/icons`) and the Rust crate `kition-tessera-icons` · [Search them on the site](https://tessera.kition.ai/icons/) · [Icons guide](guides/icons-guide.md)
 
@@ -721,11 +721,11 @@ Professional tools. They carry accent areas filled with `--kit-icon-accent`; pas
 | `transition-wind` | `TransitionWindIcon` | Animation and transitions | slide, effect | Tessera |
 | `transition-wipe` | `TransitionWipeIcon` | Animation and transitions | slide, effect | Tessera |
 
-## Kit app icons (14)
+## Kit app icons (16)
 
 Full-colour tiles, one per Kition kit, each with a small cut for 16 px (`<kit>-small.svg`). They are Kition trademarks.
 
-`board`, `cad`, `design`, `doc`, `film`, `html`, `motion`, `note`, `pdf`, `photo`, `scene`, `sheet`, `slide`, `table`
+`board`, `cad`, `design`, `doc`, `film`, `html`, `mockup`, `motion`, `music`, `note`, `pdf`, `photo`, `scene`, `sheet`, `slide`, `table`
 
 ```ts
 import photo from '@kition/tessera/icons/kit/photo.svg'

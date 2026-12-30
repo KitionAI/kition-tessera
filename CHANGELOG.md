@@ -42,6 +42,12 @@ is listed under **Changed** with how to move.
 - An open edit nothing is typed in shows the comment's text as it is now, when it changes meanwhile.
 - Text typed before stays in its field, to read and copy, while a person may not comment, edit or reply,
   and when the comment or the thread it is about was deleted.
+- The kit icons and colors `mockup` and `music`: `KIT_ICONS`, `KIT_COLORS` and `icons/kit/` have the 16 kits.
+
+### Changed
+
+- The kit icon and colors `design` are those of Kition Design, a pink poster. The green screens that had the
+  name are `mockup`: an app that shows them for Kition Mockup takes that name.
 
 ### Fixed
 
@@ -50,7 +56,7 @@ is listed under **Changed** with how to move.
 
 ### Removed
 
-- The kit icons and colors `layout` and `vector`: `KIT_ICONS`, `KIT_COLORS` and `icons/kit/` have the other 14.
+- The kit icons and colors `layout` and `vector`.
 
 ## 0.2.2026122817
 

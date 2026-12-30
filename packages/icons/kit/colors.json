@@ -14,9 +14,9 @@
   },
   "design": {
     "name": "Design",
-    "hue": "#00a676",
-    "light": "#00875f",
-    "dark": "#02da96"
+    "hue": "#be185d",
+    "light": "#be185d",
+    "dark": "#f9a8d4"
   },
   "doc": {
     "name": "Doc",
@@ -36,11 +36,23 @@
     "light": "#b64b22",
     "dark": "#ff986b"
   },
+  "mockup": {
+    "name": "Mockup",
+    "hue": "#00a676",
+    "light": "#00875f",
+    "dark": "#02da96"
+  },
   "motion": {
     "name": "Motion",
     "hue": "#b03fd6",
     "light": "#b03fd6",
     "dark": "#d27cf0"
+  },
+  "music": {
+    "name": "Music",
+    "hue": "#0f766e",
+    "light": "#0f766e",
+    "dark": "#5eead4"
   },
   "note": {
     "name": "Note",
